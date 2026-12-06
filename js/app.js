@@ -1,14 +1,14 @@
 // =============================================================
-// app.js — the interface: setup, week simulation, week report, plan, check-in.
-// All numbers come from the pure modules (foods, sim, report, planner, checkin).
+// app.js — the interface: setup, plan, check-in.
+// All numbers come from the pure modules (foods, planner, checkin).
 // =============================================================
 /* global icon, KEYS, storeGet, storeSet, storeRemove, validateProfile, defaultProfile, loadProfile, BUDGET_MIN, BUDGET_MAX,
    TIGHT_WEEK, validateIfThen, KITCHENS, MEALS, PACKS, SOURCES, AISLES, VENUES, mealById, mealStats, fitsDiet, fitsKitchen, round2, ALLERGENS, allergenName, MA_ROUTES, MA_UI,
    FV_TARGET_G, healthyPlate, mealPrice, packPrice, cleanPriceOverrides, setPriceOverrides, PRICE_MIN, PRICE_MAX,
-   DAY_NAMES, DAY_SHORT, SLOT_NAMES, newSim, advance, currentScene, visibleOptions, choose, totals, calibrationQuestions,
-   restoreSim, serializeSim, textOf, moneyLeft, BORROW_STEP, buildReport, shareStats, planWeek, evaluate, swapOptions,
+   DAY_NAMES, DAY_SHORT, SLOT_NAMES,
+   planWeek, evaluate, swapOptions,
    applySwap, applySwapAll, validatePlan, cookLimit, baselineBuyAll, PLAN_SLOTS, prepSessions, rotatePlan, weekdayIndex, orderForFreshness, tightWeek, startToday,
-   validateHistory, HISTORY_MAX, TOOL_ROUTES, EFT_TOOLS,
+   validateHistory, HISTORY_MAX, 
    carryOver, cleanHave, usesOf, toKey, fromKey, addDays, planDay, validateLog, record, summary, weekSums, unslotSpends, validateSpendLog, buildIcs, useFirst, referenceDay */
 (function () {
   "use strict";
@@ -38,8 +38,6 @@
 
   // ---------- state ----------
   let profile = loadProfile();
-  let sim = null;
-  let lastResult = null;       // the decision just made, shown until "Next"
   let busy = false;            // guards against double taps between screens
   let setupStep = 0;           // onboarding wizard step
   let draft = null;            // answers between wizard steps (saved on the last step)
@@ -48,12 +46,6 @@
   setPriceOverrides(storeGet(KEYS.prices, null));
   const loadHave = () => cleanHave(storeGet(KEYS.have, null));
 
-  function loadSim() {
-    if (!profile) return null;
-    const saved = storeGet(KEYS.sim, null);
-    return saved ? restoreSim(saved, validateProfile) : null;
-  }
-  function saveSim() { if (sim) storeSet(KEYS.sim, serializeSim(sim)); }
 
   // ---------- focus + sheet ----------
   function focusHeading() {
@@ -97,7 +89,7 @@
   }
 
   // ---------- router ----------
-  const ROUTES = ["setup", "week", "report", "plan", "today"].concat(typeof TOOL_ROUTES !== "undefined" ? TOOL_ROUTES : [], typeof MA_ROUTES !== "undefined" ? MA_ROUTES : []);
+  const ROUTES = ["setup", "plan", "today"].concat(typeof MA_ROUTES !== "undefined" ? MA_ROUTES : []);
   function currentRoute() {
     const h = location.hash.replace(/^#/, "").split("?")[0];
     return ROUTES.includes(h) ? h : "home";
@@ -112,23 +104,19 @@
   window.addEventListener("hashchange", render);
 
   // Which bottom tab a screen belongs to
-  const TAB_OF = { home: "home", collection: "home", pick: "home", friends: "home", plan: "plan",
-    learn: "learn", goals: "learn", goal: "learn", swaps: "learn", pairs: "learn", cook: "learn", heroes: "learn", quiz: "learn", plate: "learn",
-    today: "tools", week: "tools", report: "tools", tools: "tools", receipt: "tools", realweek: "tools", stalls: "tools", class: "tools" };
+  const TAB_OF = { home: "home", collection: "home", pick: "home", friends: "home", plan: "plan", today: "plan" };
   function setTabs(route) {
     document.querySelectorAll("[data-tab]").forEach(a => {
       if (a.dataset.tab === TAB_OF[route]) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
     // The browser tab names the screen you are on
-    const TITLES = { setup: "Set up", collection: "Meal collection", home: "Home", pick: "Pick for me", friends: "Eating with friends", week: "Practice week", report: "Your week, wrapped", plan: "Plan", today: "Today", tools: "More",
-      receipt: "Scan a receipt", realweek: "My real week", stalls: "Stall price notes", class: "Class mode",
-      learn: "Learn", goals: "I want…", goal: "I want…", swaps: "Smart swaps", pairs: "Foods together", cook: "Cook it better", heroes: "Unsung heroes", quiz: "Which has more?", plate: "Plate check" };
+    const TITLES = { setup: "Set up", collection: "Meal collection", home: "Home", pick: "Pick for me", friends: "Eating with friends", plan: "Plan", today: "Today" };
     document.title = (TITLES[route] ? TITLES[route] + " · " : "") + "Makan Apa?";
   }
 
-  const NO_PROFILE = ["stalls", "class", "learn", "goals", "goal", "swaps", "pairs", "cook", "heroes", "quiz", "plate"];
+  const NO_PROFILE = [];
   // Where the last setup button goes, in words
-  const DEST_NAME = { home: "Done", pick: "Show me a pick", friends: "Done", today: "Go to today", tools: "Go to Tools", receipt: "Scan my receipt", realweek: "See my real week", stalls: "Go to my stall notes", class: "Go to class mode", report: "See my report" };
+  const DEST_NAME = { home: "Done", pick: "Show me a pick", friends: "Done", today: "Go to today" };
   let lastRoute = null;
   let todayDayOverride = null; // a day dot tapped on the Today screen; cleared on any route change
   function render() {
@@ -138,15 +126,11 @@
     closeSheet();
     document.body.classList.toggle("onboarding", !profile && !NO_PROFILE.includes(route));
     document.body.dataset.route = route;
-    // Opening a friend's stall list or a class code needs no budget; everything else asks for setup first,
-    // then carries on to the link that was opened (query included, so the import still happens)
+    // Every screen asks for setup first, then carries on to the link that was opened
     if (!profile && route !== "setup" && !NO_PROFILE.includes(route)) { renderSetup(location.hash.replace(/^#/, "") || "home"); focusHeading(); if (typeof MakanTour !== "undefined") MakanTour.onRender(profile); return; }
     if (route === "setup") renderSetup("home");
-    else if (route === "week") renderWeek();
-    else if (route === "report") renderReport();
     else if (route === "plan") renderPlan();
     else if (route === "today") renderToday();
-    else if (typeof EFT_TOOLS !== "undefined" && EFT_TOOLS.routes.includes(route)) EFT_TOOLS.render(route, toolsUi());
     else if (typeof MA_UI !== "undefined" && MA_UI.routes.includes(route)) MA_UI.render(route, toolsUi());
     focusHeading();
     guard();
@@ -154,11 +138,11 @@
   }
 
   // =============================================================
-  // SETUP (a four-step wizard on first run; one form in the settings sheet)
+  // SETUP (a three-step wizard on first run; one form in the settings sheet, which also has the kitchen)
   // =============================================================
-  // First run: three steps. (The goal for weekly plans has a sensible default and lives in Setup.)
+  // First run: three steps. Kitchen and the plan goal have sensible defaults and live in Setup.
   const STEPS = [
-    { id: "rules", name: "Food rules" }, { id: "allergies", name: "Allergies" }, { id: "kitchen", name: "Kitchen" }, { id: "budget", name: "Budget" }
+    { id: "rules", name: "Food rules" }, { id: "allergies", name: "Allergies" }, { id: "budget", name: "Budget" }
   ];
   function profileFormHtml(p, idPrefix) {
     const k = id => `${idPrefix}-${id}`;
@@ -291,7 +275,7 @@
     const p = draft || profile || defaultProfile();
     if (setupStep >= STEPS.length) setupStep = 0;
     const last = setupStep === STEPS.length - 1;
-    const nextRoute = String(next || "week").split("?")[0];
+    const nextRoute = String(next || "home").split("?")[0];
     view.innerHTML = `
       <div class="page setup">
         <section class="setup-main">
@@ -299,14 +283,14 @@
           <div class="meter step-meter" aria-hidden="true"><span style="width:${((setupStep + 1) / STEPS.length) * 100}%"></span></div>
           <h1>${["Any food rules?", "Any allergies?", "Where do you eat and cook?", "How much is your food week?"][setupStep]}</h1>
           <p class="lead">${["Picks only ever show meals that fit. Everything stays on this device.", "Tick anything you must avoid. Tap Next if none.", "This decides what you can make yourself.", "Every pick fits this. You can change it any time."][setupStep]}</p>
-          ${setupStep === 0 && !profile ? `<p class="promise">${icon("check")} <span><strong>Makan Apa? picks one meal for you, with the reasons.</strong> Four quick questions first, so every pick fits.</span></p>` : ""}
+          ${setupStep === 0 && !profile ? `<p class="promise">${icon("check")} <span><strong>Makan Apa? picks one meal for you, with the reasons.</strong> Three quick questions first, so every pick fits.</span></p>` : ""}
           <p class="setup-pinned small" id="setup-pinned" aria-live="polite"></p>
           <form id="setup-form" novalidate data-step="${STEPS[setupStep].id}">
             ${profileFormHtml(p, "su")}
             <div id="setup-error" role="alert"></div>
             <div class="btn-row wizard-nav">
               ${setupStep > 0 ? `<button class="btn btn-quiet" type="button" id="setup-back">${icon("back")} Back</button>` : ""}
-              <button class="btn" type="submit">${last ? (nextRoute === "plan" ? "Make my plan" : nextRoute === "week" ? "Start the practice week" : DEST_NAME[nextRoute] || "Done") : `Next: ${STEPS[setupStep + 1].name}`} ${icon("arrow")}</button>
+              <button class="btn" type="submit">${last ? (nextRoute === "plan" ? "Make my plan" : DEST_NAME[nextRoute] || "Done") : `Next: ${STEPS[setupStep + 1].name}`} ${icon("arrow")}</button>
             </div>
           </form>
         </section>
@@ -348,7 +332,7 @@
       const changed = !profile || JSON.stringify(profile) !== JSON.stringify(pr);
       profile = pr;
       storeSet(KEYS.profile, profile);
-      if (changed) { storeRemove(KEYS.sim); sim = null; dropPlan("setup changed"); }
+      if (changed) dropPlan("setup changed");
       setupStep = 0;
       draft = null;
       go(target);
@@ -405,7 +389,7 @@
         const changed = JSON.stringify(profile) !== JSON.stringify(pr);
         profile = pr;
         storeSet(KEYS.profile, profile);
-        if (changed) { storeRemove(KEYS.sim); sim = null; lastResult = null; dropPlan("setup changed"); }
+        if (changed) dropPlan("setup changed");
         closeSheet();
         render();
         say(changed ? "Setup saved" : "Nothing changed");
@@ -462,532 +446,6 @@
         setPriceOverrides({}); storeRemove(KEYS.prices); closeSheet(); render(); say("Back to estimated prices");
       });
     });
-  }
-
-  // =============================================================
-  // WEEK SIMULATION
-  // =============================================================
-  function ensureSim() {
-    if (sim) return sim;
-    sim = loadSim();
-    if (!sim) { sim = newSim(profile); advance(sim); saveSim(); }
-    return sim;
-  }
-  // While a result is on screen, the week display stays on the day it happened
-  const shownDay = s => lastResult ? lastResult.day : (s.done ? 7 : (currentScene(s) ? currentScene(s).day : 7));
-
-  function dayStripHtml(s) {
-    const curDay = shownDay(s);
-    const items = [{ d: -1, label: "Prep" }].concat(DAY_SHORT.map((n, i) => ({ d: i, label: n })));
-    return `<ol class="daystrip" aria-label="Week progress">${items.map(it => {
-      const state = it.d < curDay ? "done" : it.d === curDay ? "now" : "next";
-      return `<li class="${state}" ${state === "now" ? 'aria-current="step"' : ""}><span>${it.label}</span></li>`;
-    }).join("")}</ol>`;
-  }
-
-  // The running envelope + metrics (desktop rail and phone sheet share this)
-  function statusHtml(s) {
-    const t = totals(s);
-    const ref = referenceDay();
-    const daysIn = Math.max(1, Math.min(7, shownDay(s) + 1));
-    const left = moneyLeft(s);
-    const pct = Math.min(100, (t.spent / (t.budget + t.borrowed)) * 100);
-    const fvAvg = Math.round(t.days.slice(0, daysIn).reduce((a, d) => a + d.fv, 0) / daysIn);
-    const started = s.decisions.length > 0;
-    return `
-      <div class="envelope">
-        <div class="env-head"><span>${icon("wallet")} Food money</span><span class="num ${left < 5 ? "bad" : ""}">${rm(left)} left</span></div>
-        <div class="meter ${left < 5 ? "over" : ""}" role="img" aria-label="${rm(t.spent)} spent of ${rm(t.budget + t.borrowed)}"><span style="width:${pct}%"></span></div>
-        <div class="env-foot num"><span>${rm(t.spent)} spent</span><span>of ${rm0(t.budget)}${t.borrowed ? ` + ${rm0(t.borrowed)} borrowed` : ""}</span></div>
-      </div>
-      ${started ? `<dl class="metrics">
-        <div><dt>${icon("cloud")} Footprint</dt><dd><span class="num">${kg(t.co2)} CO₂e</span><span class="sub">reference pace ${kg(ref.co2 * daysIn)}</span></dd></div>
-        <div><dt>${icon("leaf")} Fruit &amp; veg</dt><dd><span class="num">${fvAvg} g a day</span><span class="sub">WHO: at least ${FV_TARGET_G} g</span></dd></div>
-        <div><dt>${icon("drop")} Sugary or salty</dt><dd><span class="num">${t.sugary} sugary, ${t.salty} salty</span><span class="sub">picks so far</span></dd></div>
-      </dl>` : `<p class="small muted rail-wait">Footprint and fruit &amp; veg appear after your first decision, so you don't pick by the numbers before you've seen the options.</p>`}`;
-  }
-
-  function receiptHtml(s) {
-    const t = totals(s);
-    if (!s.lines.length) return `<div class="receipt"><p class="receipt-empty">Your receipt fills up as the week goes. Every meal lands here, including the ones your habits decide.</p></div>`;
-    const byDay = {};
-    s.lines.forEach(l => { (byDay[l.day] = byDay[l.day] || []).push(l); });
-    const days = Object.keys(byDay).map(Number).sort((a, b) => a - b);
-    return `<div class="receipt" role="table" aria-label="Receipt">
-      ${days.map(d => `
-        <div class="r-day" role="rowgroup">
-          <div class="r-dayname" role="row"><span role="columnheader">${d < 0 ? "Sunday before" : DAY_NAMES[d]}</span><span role="columnheader" class="r-amt">RM</span></div>
-          ${byDay[d].map(l => `<div class="r-line ${l.kind === "habit" ? "habit" : ""} ${l.kind === "borrow" ? "borrow" : ""}" role="row">
-              <span role="cell">${esc(l.label)}${l.kind === "habit" ? ' <em>habit</em>' : ""}${l.fee ? ` <em>+fee</em>` : ""}</span>
-              <span role="cell" class="r-amt">${l.kind === "borrow" ? "+" + l.borrow.toFixed(2) : l.cash ? l.cash.toFixed(2) : (l.home ? "home" : "–")}</span></div>`).join("")}
-        </div>`).join("")}
-      <div class="r-total" role="row"><span role="cell">Total spent</span><span role="cell" class="r-amt">${t.spent.toFixed(2)}</span></div>
-    </div>`;
-  }
-
-  function optionCost(o) {
-    if (o.kind === "none" || o.kind === "borrow") return null;
-    if (o.cash > 0) return { text: rm(o.cash), soft: false };
-    if (o.kind === "basket" && !o.basket) return { text: "RM 0.00", soft: false };
-    if (o.meal && o.meal.source === "buy") return { text: "RM 0.00", soft: false };
-    if (o.stats && o.stats.rm > 0 && o.kind !== "basket") return { text: `From stock ≈ ${rm(o.stats.rm)}`, soft: true };
-    return { text: "From stock", soft: true };
-  }
-  function optionPreviewHtml(o) {
-    const tag = o.kind === "basket" ? (o.basket ? "Groceries" : "No shop") : o.kind === "prep" ? "Cook ahead" : o.kind === "lunchbox" ? "Lunchbox" :
-      o.kind === "useup" ? "Use it up" : o.meal ? (o.meal.source === "buy" ? VENUES[o.meal.venue] : o.meal.source === "cook" ? "Cook" : "Kettle") : "";
-    const cost = optionCost(o);
-    return `<span class="opt-main"><span class="opt-label">${esc(o.label)}</span>
-      <span class="opt-meta">${tag ? `<span class="opt-tag">${esc(tag)}</span>` : ""}${o.meal && o.meal.rahmah ? `<span class="opt-tag rahmah">Menu Rahmah</span>` : ""}${o.fee ? `<span class="opt-fee">incl. ${rm(o.fee)} ${esc(o.feeLabel)}</span>` : ""}${!o.available ? `<span class="opt-lock">${icon("lock")}${esc(o.reason || "Not available")}</span>` : ""}</span></span>
-      ${cost ? `<span class="opt-price ${cost.soft ? "soft" : ""}">${cost.text}</span>` : ""}`;
-  }
-
-  // What an option really costs: stall price, or ingredients for home food
-  const realCost = o => (o.cash > 0 ? o.cash : (o.stats ? o.stats.rm : 0));
-  const optName = o => (o.meal ? shortName(o.meal) : o.label.toLowerCase());
-  function compareSentence(chosen, others) {
-    if (!chosen.stats || !others.length) return "";
-    const all = [chosen, ...others];
-    const minCost = Math.min(...all.map(realCost));
-    const minCo2 = Math.min(...all.map(o => o.stats.co2));
-    const cheapest = all.find(o => realCost(o) === minCost);
-    const greenest = all.find(o => o.stats.co2 === minCo2);
-    const parts = [];
-    const mine = realCost(chosen);
-    if (mine === minCost) parts.push("The cheapest option here.");
-    else parts.push(`${rm(mine - minCost)} more than ${esc(optName(cheapest))}${cheapest.cash > 0 ? "" : " (ingredient cost)"}.`);
-    if (chosen.stats.co2 === minCo2) parts.push("The lowest footprint here.");
-    else if (minCo2 > 0 && chosen.stats.co2 / minCo2 >= 1.8) parts.push(`About ${Math.round(chosen.stats.co2 / minCo2)}× the footprint of ${esc(optName(greenest))}.`);
-    if (chosen.stats.fv >= 120) parts.push(`${Math.round((chosen.stats.fv / FV_TARGET_G) * 100)}% of today's fruit and veg.`);
-    return parts.join(" ");
-  }
-
-  const SLOT_WORD = { B: "breakfast", L: "lunch", D: "dinner", X: "afternoon", N: "late night" };
-  function meanwhileHtml(res) {
-    const listed = [res.line].concat(res.meanwhile || []).filter(Boolean);
-    const sum = k => listed.reduce((a, l) => a + (l[k] || 0), 0);
-    const cash = round2(sum("cash")), co2 = Math.round(sum("co2") * 100) / 100, fv = Math.round(sum("fv"));
-    const mw = res.meanwhile || [];
-    const habitCash = round2(mw.reduce((a, l) => a + l.cash, 0));
-    return `${mw.length ? `<section class="meanwhile" aria-labelledby="mw-title">
-        <h2 id="mw-title" class="mw-title">${icon("clock")} Meanwhile, your habits filled in ${mw.length} meal${mw.length > 1 ? "s" : ""}</h2>
-        <ul class="mw-list">${mw.map(l => `<li><span class="mw-when">${DAY_SHORT[l.day] || ""} ${SLOT_WORD[l.slot] || ""}</span><span class="mw-what">${esc(l.label)}</span><span class="mw-rm num">${l.cash ? rm(l.cash) : l.home ? "home" : "RM 0.00"}</span></li>`).join("")}</ul>
-        ${habitCash > 0 ? `<p class="small muted">Habits cost ${rm(habitCash)} here without a single decision. That's what a routine does.</p>` : ""}
-      </section>` : ""}
-      <p class="delta small" data-delta-cash="${cash}" data-delta-co2="${co2}" data-delta-fv="${fv}"><strong>Change since your last decision:</strong>
-        <span class="num">${cash ? "−" + rm(cash) : "RM 0.00"}</span> money ·
-        <span class="num">${signedKg(co2)}</span> CO₂e ·
-        <span class="num">${signedG(fv)}</span> fruit &amp; veg</p>`;
-  }
-
-  function resultHtml(res) {
-    const c = res.chosen;
-    const others = res.options.filter(o => o.id !== c.id && o.available && o.stats);
-    let body = "";
-    if (c.kind === "basket") {
-      body = c.basket
-        ? `<p>${rm(c.cash)} now for ${c.basket.length} packs. Meals cooked from them cost about RM 2–3 a plate later in the week, against RM 6–9 at a stall.</p>`
-        : `<p>No groceries this week. Every meal will be bought.</p>`;
-    } else if (c.kind === "prep") {
-      body = `<p>${esc(res.line.label)}. Each box cost about ${rm(c.stats ? c.stats.rm : mealStats(c.meal).rm)} in ingredients.</p>`;
-    } else if (c.kind !== "none" && res.line) {
-      const l = res.line;
-      body = `<dl class="result-figures">
-          <div><dt>Paid</dt><dd class="num">${l.cash ? rm(l.cash) : (l.home ? "From your groceries" : "RM 0.00")}</dd></div>
-          <div><dt>CO₂e</dt><dd class="num">${kg(l.co2)}</dd></div>
-          <div><dt>Fruit &amp; veg</dt><dd class="num">${Math.round(l.fv)} g</dd></div>
-          ${l.sugary || l.salty ? `<div class="watch"><dt>Watch</dt><dd>${l.sugary ? '<span class="tag flag">Sugary</span> ' : ""}${l.salty ? '<span class="tag flag">Salty</span>' : ""}</dd></div>` : ""}
-        </dl>
-        <p class="compare">${compareSentence(c, others)}</p>
-        ${l.binnedRm > 0.5 ? `<p class="note">${rm(l.binnedRm)} of fresh food was still left and won't keep another week.</p>` : ""}`;
-    }
-    const note = c.note ? `<p class="note">${esc(c.note.text)}${sourceLink(c.note.src)}</p>` : "";
-    const social = c.social ? `<p class="note">${esc(c.social)}</p>` : "";
-    const rows = [c, ...others].filter(o => o.stats);
-    const table = others.length ? `
-      <details class="others">
-        <summary>Compare with the other options</summary>
-        <ul class="cmp" aria-label="Options compared">
-          <li class="cmp-head" aria-hidden="true"><span>Option</span><span>Cost</span><span>CO₂e</span><span>Fruit &amp; veg</span></li>
-          ${rows.map(o => `<li class="cmp-row ${o.id === c.id ? "mine" : ""}"><span class="cmp-name">${esc(o.label)}${o.id === c.id ? " <em>(yours)</em>" : ""}</span>
-            <span class="cmp-v"><span class="cmp-k">Cost</span>${o.cash ? rm(o.cash) : `≈${rm(o.stats.rm)} home`}</span>
-            <span class="cmp-v"><span class="cmp-k">CO₂e</span>${o.stats.co2.toFixed(2)} kg</span>
-            <span class="cmp-v"><span class="cmp-k">Fruit &amp; veg</span>${Math.round(o.stats.fv)} g</span></li>`).join("")}
-        </ul>
-      </details>` : "";
-    return `<div class="result">
-        <p class="result-choice">${icon("check")}<span>${esc(c.label)}</span></p>
-        ${body}${meanwhileHtml(res)}${note}${social}${table}
-      </div>`;
-  }
-
-  function calibrationHtml() {
-    const qs = calibrationQuestions();
-    return `
-      <article class="scene calib">
-        <p class="scene-time">${icon("info")} Before the week starts</p>
-        <h1>Guess first</h1>
-        <p class="scene-text">Three quick guesses. You'll see how close you were in your week report, not now.</p>
-        <form id="calib-form">
-          ${qs.map(q => `<fieldset class="field"><legend>${esc(q.text)}</legend><div class="choices">
-            ${q.options.map(o => `<label class="choice"><input type="radio" name="${q.id}" value="${esc(o.id)}"><span>${esc(o.label)}</span></label>`).join("")}
-          </div></fieldset>`).join("")}
-          <div class="btn-row"><button class="btn" type="submit">Lock in my guesses</button><button class="btn btn-quiet" type="button" id="calib-skip">Skip the guesses</button></div>
-        </form>
-      </article>`;
-  }
-
-  function stakeHtml(opts) {
-    const costs = opts.filter(o => o.available && o.kind !== "borrow" && o.kind !== "none").map(realCost);
-    if (costs.length < 2) return "";
-    const lo = Math.min(...costs), hi = Math.max(...costs);
-    if (hi - lo < 0.5) return "";
-    return `<span class="stake">At stake: ${rm(hi - lo)}</span>`;
-  }
-
-  function renderWeek() {
-    const s = ensureSim();
-    if (s.done && !lastResult) { redirect("report"); return; }
-    const sc = currentScene(s);
-    let stage;
-    if (lastResult) {
-      const r = lastResult;
-      stage = `<article class="scene result-scene">
-          <p class="scene-time">${icon("clock")} ${esc(r.time)}</p>
-          <h1>${esc(r.title)}</h1>
-          ${resultHtml(r)}
-          <div class="next-bar"><button class="btn" id="next-btn" type="button">${s.done ? "See my week report" : "Next"} ${icon("arrow")}</button></div>
-        </article>`;
-    } else if (s.guesses === null && s.decisions.length === 0) {
-      stage = calibrationHtml();
-    } else {
-      const opts = visibleOptions(s, sc);
-      const choices = opts.filter(o => o.kind !== "borrow");
-      const borrow = opts.find(o => o.kind === "borrow");
-      const locked = choices.filter(o => o.broke).length;
-      const kindLabel = { curveball: "Curveball", plan: "Plan ahead", extra: "Extra", meal: "" }[sc.kind] || "";
-      stage = `<article class="scene ${sc.kind}">
-          ${sc.kind === "curveball" ? `<div class="curve-bar">${icon("alert")}<span>Curveball</span>${stakeHtml(opts)}</div>` : ""}
-          <p class="scene-time">${icon("clock")} ${esc(sc.time)}${kindLabel && sc.kind !== "curveball" ? `<span class="scene-kind">${kindLabel}</span>` : ""}${sc.kind !== "curveball" ? stakeHtml(opts) : ""}</p>
-          <h1>${esc(textOf(sc.title, s))}</h1>
-          <p class="scene-text">${esc(textOf(sc.text, s))}</p>
-          ${locked ? `<div class="banner bad broke">${icon("wallet")}<div><p><strong>${rm(moneyLeft(s))} left.</strong> ${locked} option${locked > 1 ? "s are" : " is"} locked until you have the money.${borrow ? ` Borrowing unlocks them, but next week starts ${rm0(BORROW_STEP)} short.` : " You've borrowed as much as a housemate will lend."}</p>
-            ${borrow ? `<div class="banner-actions"><button type="button" class="btn btn-quiet" id="borrow-btn">${icon("users")} Borrow ${rm0(BORROW_STEP)} from a housemate</button></div>` : ""}</div></div>` : ""}
-          <ol class="options" aria-label="Your options">
-            ${choices.map((o, i) => o.available
-              ? `<li><button type="button" class="option" data-id="${esc(o.id)}" aria-keyshortcuts="${i + 1}">${optionPreviewHtml(o)}</button></li>`
-              : `<li><div class="option locked ${o.broke ? "broke" : ""}" aria-disabled="true">${optionPreviewHtml(o)}</div></li>`).join("")}
-          </ol>
-          <p class="tiny muted kbd-hint">Prices are shown; footprints are revealed after you choose. Keys 1–${choices.filter(o => o.available).length} pick an option.</p>
-        </article>`;
-    }
-    const left = moneyLeft(s);
-    view.innerHTML = `
-      <div class="page week ${lastResult ? "has-next" : ""}">
-        <div class="week-main">
-          <div class="week-top">${dayStripHtml(s)}</div>
-          <div class="hud" aria-label="This week so far">
-            <span class="hud-item num ${left < 5 ? "bad" : ""}" data-left="${left}">${icon("wallet")}${rm(left)} left</span>
-            <span class="hud-item num" data-co2="${totals(s).co2}">${icon("cloud")}${kg(totals(s).co2)} CO₂e</span>
-            <button type="button" class="btn btn-quiet hud-btn" id="hud-receipt">${icon("receipt")} Receipt</button>
-          </div>
-          ${stage}
-          ${weekSoFarHtml(s)}
-        </div>
-        <aside class="week-rail" aria-labelledby="rail-title">
-          <h2 id="rail-title" class="rail-title">This week</h2>
-          ${statusHtml(s)}
-          <h3 class="rail-sub">${icon("receipt")} Receipt</h3>
-          <div class="rail-receipt" tabindex="0" role="region" aria-label="Receipt so far, scrolls">${receiptHtml(s)}</div>
-        </aside>
-      </div>`;
-    const rr = view.querySelector(".rail-receipt");
-    if (rr) rr.scrollTop = rr.scrollHeight; // newest lines in view
-    wireWeek(s);
-  }
-
-  // Day-by-day running totals (tablet and desktop; phones use the receipt sheet)
-  function weekSoFarHtml(s) {
-    const t = totals(s);
-    const upTo = shownDay(s);
-    const cell = (d, v) => (d <= upTo ? v : '<span class="muted">–</span>');
-    return `<section class="sofar" aria-labelledby="sofar-title">
-      <h2 id="sofar-title" class="sofar-title">Week so far</h2>
-      <div class="sofar-scroll" tabindex="0" role="region" aria-label="Week so far"><table class="sofar-table">
-        <thead><tr><th scope="col"><span class="sr-only">Measure</span></th>${DAY_SHORT.map((d, i) => `<th scope="col" class="${i === upTo ? "now" : ""}">${d}</th>`).join("")}</tr></thead>
-        <tbody>
-          <tr><th scope="row">RM spent</th>${t.days.map((x, d) => `<td class="num">${cell(d, x.cash ? x.cash.toFixed(0) : "0")}</td>`).join("")}</tr>
-          <tr><th scope="row">kg CO₂e</th>${t.days.map((x, d) => `<td class="num">${cell(d, x.co2.toFixed(1))}</td>`).join("")}</tr>
-          <tr><th scope="row">Fruit &amp; veg g</th>${t.days.map((x, d) => `<td class="num ${d <= upTo && x.fv >= FV_TARGET_G ? "met" : ""}">${cell(d, Math.round(x.fv))}</td>`).join("")}</tr>
-        </tbody></table></div>
-      <p class="tiny muted">Meals you don't decide repeat your last choice for that meal, like a real habit.</p>
-    </section>`;
-  }
-
-  function wireWeek(s) {
-    const next = document.getElementById("next-btn");
-    if (next) {
-      next.focus({ preventScroll: true });
-      next.addEventListener("click", () => {
-        if (busy) return;
-        lastResult = null;
-        if (s.done) finishWeek(); else { renderWeek(); focusHeading(); guard(); }
-      });
-    }
-    document.getElementById("hud-receipt").addEventListener("click", () => openSheet("This week", `<div class="rail-in-sheet">${statusHtml(s)}<h3 class="rail-sub">${icon("receipt")} Receipt</h3>${receiptHtml(s)}</div>`));
-    const borrow = document.getElementById("borrow-btn");
-    if (borrow) borrow.addEventListener("click", () => {
-      if (busy) return;
-      try { choose(s, "borrow"); } catch (e) { return; }
-      saveSim(); renderWeek();
-      say(`Borrowed ${rm0(BORROW_STEP)}. ${rm(moneyLeft(s))} left.`);
-      const first = view.querySelector("button.option");
-      if (first) first.focus();
-      guard();
-    });
-    const calib = document.getElementById("calib-form");
-    if (calib) {
-      calib.addEventListener("submit", e => {
-        e.preventDefault();
-        const g = {};
-        calibrationQuestions().forEach(q => { const c = calib.querySelector(`input[name="${q.id}"]:checked`); if (c) g[q.id] = c.value; });
-        s.guesses = g; saveSim(); renderWeek(); focusHeading(); guard();
-      });
-      document.getElementById("calib-skip").addEventListener("click", () => { s.guesses = {}; saveSim(); renderWeek(); focusHeading(); guard(); });
-      return;
-    }
-    view.querySelectorAll("button.option").forEach(btn => btn.addEventListener("click", () => pick(btn.dataset.id)));
-  }
-
-  function pick(optionId) {
-    if (busy || !sim || lastResult) return;
-    const sc = currentScene(sim);
-    if (!sc) return;
-    const before = visibleOptions(sim, sc);
-    const time = sc.time, title = textOf(sc.title, sim), day = sc.day;
-    let res;
-    try { res = choose(sim, optionId); } catch (e) { return; }
-    const chosen = before.find(o => o.id === optionId);
-    lastResult = { time, title, day, options: before, chosen, line: res.line, meanwhile: res.meanwhile || [] };
-    saveSim();
-    if (sim.done) storeSet(KEYS.report, { at: Date.now(), sim: serializeSim(sim) }); // a reload on the last screen keeps the report
-    renderWeek();
-    view.scrollTo(0, 0);
-    say(`Chose ${chosen.label}. ${rm(moneyLeft(sim))} left.`);
-    guard();
-  }
-
-  document.addEventListener("keydown", e => {
-    if (currentRoute() !== "week" || lastResult || busy || sheet.open || e.altKey || e.ctrlKey || e.metaKey) return;
-    if (!/^[1-9]$/.test(e.key)) return;
-    const tag = (document.activeElement && document.activeElement.tagName) || "";
-    if (["INPUT", "TEXTAREA", "SELECT"].includes(tag)) return;
-    const b = view.querySelectorAll("button.option")[Number(e.key) - 1];
-    if (b) { e.preventDefault(); b.click(); }
-  });
-
-  function finishWeek() {
-    storeSet(KEYS.report, { at: Date.now(), sim: serializeSim(sim) });
-    go("report");
-  }
-
-  // =============================================================
-  // WEEK REPORT — one number per card, swipeable on phones
-  // =============================================================
-  function loadFinishedSim() {
-    if (sim && sim.done) return sim;
-    const saved = storeGet(KEYS.report, null);
-    if (!saved || !saved.sim) return null;
-    const s = restoreSim(saved.sim, validateProfile);
-    return s && s.done ? s : null;
-  }
-
-  function renderReport() {
-    const s = loadFinishedSim();
-    if (!s) {
-      const playing = sim || loadSim();
-      const n = playing ? playing.decisions.length : 0;
-      view.innerHTML = `<div class="page narrow empty">
-        <h1>${n ? "Your report is waiting for Sunday" : "No week played yet"}</h1>
-        <p class="lead">${n ? `You've made ${n} decisions so far. Finish the week and your report shows where the money went, your footprint against a reference week, and the one habit worth changing.` : "Play one simulated week, about ten minutes and 16 decisions. Your report shows where the money went, your footprint against a reference week, and the one habit worth changing."}</p>
-        <div class="btn-row"><a class="btn" href="#week">${icon("play")} ${n ? "Carry on with the week" : "Start the week"}</a><a class="btn btn-quiet" href="#plan">${icon("calendar")} Skip to my real plan</a></div></div>`;
-      return;
-    }
-    const r = buildReport(s);
-    const t = r.totals;
-    const maxDayFv = Math.max(FV_TARGET_G, ...t.days.map(d => d.fv));
-    const pct = n => Math.max(2, Math.min(100, n));
-    const right = r.guesses ? r.guesses.filter(g => g.right).length : 0;
-    const cards = [];
-    cards.push(`<section class="wcard money" aria-labelledby="w-money">
-      <h2 id="w-money">Money</h2>
-      <p class="w-big num ${t.borrowed ? "bad" : ""}">${rm(t.spent)}</p>
-      <p class="w-label">spent of your ${rm0(t.budget)} budget${t.borrowed ? `, plus ${rm0(t.borrowed)} borrowed` : `, ${rm(t.left)} left`}</p>
-      <dl class="kv">
-        <div><dt>Groceries</dt><dd class="num">${rm(t.grocery)}</dd></div>
-        <div><dt>Bought food and drinks</dt><dd class="num">${rm(t.spent - t.grocery - t.fees)}</dd></div>
-        <div><dt>Delivery fees and service charges</dt><dd class="num">${rm(t.fees)}</dd></div>
-      </dl>
-      ${r.topSpend.length ? `<p class="small">Biggest: ${r.topSpend.map(l => `${esc(l.label)} (${rm(l.cash)})`).join(", ")}.</p>` : ""}
-    </section>`);
-    cards.push(`<section class="wcard footprint" aria-labelledby="w-co2">
-      <h2 id="w-co2">Footprint</h2>
-      <p class="w-big num">${kg(t.co2)}</p>
-      <p class="w-label">CO₂e this week</p>
-      <div class="bars">
-        <div class="bar-row"><span>You</span><span class="bar"><span style="width:${pct((t.co2 / Math.max(t.co2, r.referenceWeek.co2)) * 100)}%"></span></span><span class="num">${kg(t.co2)}</span></div>
-        <div class="bar-row ref"><span>Reference</span><span class="bar"><span style="width:${pct((r.referenceWeek.co2 / Math.max(t.co2, r.referenceWeek.co2)) * 100)}%"></span></span><span class="num">${kg(r.referenceWeek.co2)}</span></div>
-      </div>
-      <p class="small muted">Reference week: oats and banana, tofu economy rice and home-cooked dhal every day.</p>
-      ${r.topCo2.length ? `<p class="small">Heaviest: ${r.topCo2.map(l => `${esc(l.label)} (${l.co2.toFixed(1)} kg)`).join(", ")}.</p>` : ""}
-    </section>`);
-    cards.push(`<section class="wcard plants" aria-labelledby="w-fv">
-      <h2 id="w-fv">Fruit &amp; veg</h2>
-      <p class="w-big num">${r.fvDaysMet} of 7</p>
-      <p class="w-label">days with WHO's 400 g · ${t.fvPerDay} g a day on average</p>
-      <div class="dayfv" role="img" aria-label="Fruit and vegetables per day: ${t.days.map((d, i) => `${DAY_SHORT[i]} ${Math.round(d.fv)} grams`).join(", ")}">
-        ${t.days.map((d, i) => `<div class="dayfv-col"><span class="dayfv-bar ${d.fv >= FV_TARGET_G ? "met" : ""}" style="height:${pct((d.fv / maxDayFv) * 100)}%"></span><span class="dayfv-label">${DAY_SHORT[i]}</span></div>`).join("")}
-      </div>
-      <p class="small">${t.sugary} sugary and ${t.salty} salty picks.</p>
-    </section>`);
-    if (r.worst) {
-      const alt = r.worst.bestAlt;
-      const save = round2(Math.max(0, r.worst.d.cash - alt.cash));
-      const times = Math.max(1, (r.worst.repeated || 0) + 1);
-      cards.push(`<section class="wcard habit" aria-labelledby="w-habit">
-        <h2 id="w-habit">The habit worth changing</h2>
-        <p class="w-big num">${save > 0 ? rm(save * times) : `${(Math.max(0, r.worst.d.co2 - alt.co2) * times).toFixed(1)} kg`}</p>
-        <p class="w-label">${save > 0 ? "more than the better option" : "more CO₂e than the better option"}${times > 1 ? `, across ${times} meals` : ""}</p>
-        <p class="small"><strong>${esc(r.worst.d.label)}</strong>, ${dayLabel(r.worst.d.day, r.worst.d.slot)}${times > 1 ? `, repeated by habit ${times - 1} more time${times > 2 ? "s" : ""}` : ""}. ${callWhy(r.worst.d, alt, false)}</p>
-        ${r.best ? `<p class="small muted">Best call: ${esc(r.best.d.label)}, ${dayLabel(r.best.d.day, r.best.d.slot)}.</p>` : ""}
-      </section>`);
-    } else if (r.best) {
-      cards.push(`<section class="wcard habit" aria-labelledby="w-habit">
-        <h2 id="w-habit">Best call</h2>
-        <p class="w-big">${esc(r.best.d.label)}</p>
-        <p class="small">${dayLabel(r.best.d.day, r.best.d.slot)}. ${callWhy(r.best.d, r.best.bestAlt, true)}</p>
-      </section>`);
-    }
-    cards.push(`<section class="wcard kitchen" aria-labelledby="w-kit">
-      <h2 id="w-kit">Your kitchen</h2>
-      <p class="w-big num">${t.homeMeals} of ${t.meals}</p>
-      <p class="w-label">meals from your own food</p>
-      ${t.leftover > 0.5
-        ? `<p class="small">${rm(t.leftover)} of groceries are left, ${rm(t.perishableLeft)} of it fresh food that won't last another week. Households cause about 60% of food waste.${sourceLink("UNEP")}</p>`
-        : `<p class="small">${t.grocery > 0 ? "You used up what you bought. Nothing went to waste." : "No groceries, so every meal paid stall prices."}</p>`}
-    </section>`);
-    if (r.guesses) cards.push(`<section class="wcard guesses" aria-labelledby="w-g">
-      <h2 id="w-g">Your guesses</h2>
-      <p class="w-big num">${right} of ${r.guesses.length}</p>
-      <p class="w-label">right before the week</p>
-      <ol class="guess-list">${r.guesses.map(g => {
-        const ans = (g.q.options.find(o => o.id === g.q.answer) || {}).label || "";
-        const mine = (g.q.options.find(o => o.id === g.guess) || {}).label || "";
-        return `<li class="${g.right ? "right" : "wrong"}"><p class="g-q">${g.right ? icon("check") : `<span class="g-x" aria-hidden="true">✗</span>`}<span>${esc(g.q.text)}</span></p>
-          <p class="small">${g.guess === null ? "Skipped." : g.right ? `<span class="sr-only">Right. </span>${esc(ans)}.` : `<span class="sr-only">Wrong. </span>You said ${esc(mine)}; answer: <strong>${esc(ans)}</strong>.`} ${esc(g.q.explain)}</p></li>`;
-      }).join("")}</ol>
-    </section>`);
-    view.innerHTML = `
-      <div class="page report">
-        <header class="report-head">
-          <p class="eyebrow-free muted">Your week, wrapped</p>
-          <h1>${esc(r.archetype.name)}</h1>
-          <p class="lead">${esc(r.archetype.why)} ${esc(r.archetype.tip)}</p>
-          <div class="btn-row">
-            <a class="btn" href="#plan">${icon("calendar")} Plan my real week</a>
-            <button class="btn btn-quiet" type="button" id="share-btn">${icon("download")} Share image</button>
-            <button class="btn btn-ghost" type="button" id="again-btn">${icon("refresh")} Play again</button>
-          </div>
-        </header>
-        <div class="wrapped" tabindex="0" role="region" aria-label="Week report cards, swipe or scroll sideways on phones">${cards.join("")}</div>
-        <p class="tiny muted swipe-hint">Swipe for ${cards.length - 1} more cards.</p>
-        <footer class="report-foot small muted">
-          <p>How to read this: footprints are global averages per kg of food (Poore &amp; Nemecek 2018) applied to our portion estimates; real values vary by farm and supplier. Prices are 2026 Klang Valley estimates unless a source is named. One simulated week, not a verdict on your diet.</p>
-        </footer>
-      </div>`;
-    document.getElementById("again-btn").addEventListener("click", () => {
-      storeRemove(KEYS.sim); sim = null; lastResult = null; go("week");
-    });
-    document.getElementById("share-btn").addEventListener("click", () => shareImage(r));
-  }
-
-  function dayLabel(day, slot) {
-    if (day < 0) return "Sunday before the week";
-    return `${DAY_NAMES[day]} ${SLOT_WORD[slot] || ""}`.trim();
-  }
-  function callWhy(d, alt, good) {
-    if (good) return `${d.cash ? rm(d.cash) : "From home"}, ${d.co2.toFixed(2)} kg CO₂e and ${Math.round(d.fv)} g of fruit and veg: the best fit for your goal (${GOAL_NAME[profile ? profile.goal : "money"].toLowerCase()}).`;
-    const parts = [];
-    if (alt.cash < d.cash) parts.push(`${rm(d.cash - alt.cash)} cheaper`);
-    if (alt.co2 < d.co2) parts.push(`${(d.co2 - alt.co2).toFixed(2)} kg less CO₂e`);
-    if (alt.fv > d.fv) parts.push(`${Math.round(alt.fv - d.fv)} g more fruit and veg`);
-    // Choice labels are often instructions ("Eat a lunchbox you cooked"): name the choice, don't start the sentence with it
-    return `Choosing “${esc(alt.label)}” would have been ${parts.join(", ") || "a better fit for your goal"}.`;
-  }
-
-  // Share image: 1080 × 1350 PNG drawn on a canvas (no network, no tracking).
-  // Every line is measured and shrunk or wrapped to fit its box.
-  function fitText(g, text, x, y, maxW, size, minSize, weight, family) {
-    let s = size;
-    g.font = `${weight} ${s}px ${family}`;
-    while (g.measureText(text).width > maxW && s > minSize) { s -= 2; g.font = `${weight} ${s}px ${family}`; }
-    g.fillText(text, x, y);
-    const w = g.measureText(text).width;
-    window.__shareDebug.push({ text, width: Math.round(w), max: maxW, size: s });
-    return s;
-  }
-  function wrapText(g, text, x, y, max, lh, maxLines = 4) {
-    const words = text.split(" ");
-    const lines = [];
-    let line = "";
-    words.forEach(w => {
-      const test = line ? line + " " + w : w;
-      if (g.measureText(test).width > max && line) { lines.push(line); line = w; } else line = test;
-    });
-    if (line) lines.push(line);
-    lines.slice(0, maxLines).forEach((l, i) => {
-      g.fillText(l, x, y + i * lh);
-      window.__shareDebug.push({ text: l, width: Math.round(g.measureText(l).width), max, size: 0 });
-    });
-    return lines.length;
-  }
-  async function shareImage(r) {
-    try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) { /* ignore */ }
-    window.__shareDebug = [];
-    const c = document.createElement("canvas");
-    c.width = 1080; c.height = 1350;
-    const g = c.getContext("2d");
-    const head = "'Bricolage Grotesque', sans-serif", text = "Inter, sans-serif";
-    g.fillStyle = "#254f3a"; g.fillRect(0, 0, 1080, 1350);
-    g.fillStyle = "#e7f3f0";
-    fitText(g, "Makan Apa?", 80, 120, 920, 40, 28, 600, head);
-    fitText(g, "One simulated student food week in Malaysia", 80, 170, 920, 30, 22, 400, text);
-    g.fillStyle = "#fffdf7"; g.fillRect(80, 220, 920, 1000);
-    g.fillStyle = "#17211e";
-    g.font = `700 72px ${head}`;
-    const name = r.archetype.name;
-    let y = 330;
-    if (g.measureText(name).width <= 820) fitText(g, name, 130, y, 820, 72, 48, 700, head);
-    else { const n = wrapText(g, name, 130, y, 820, 80, 2); y += (n - 1) * 80; }
-    const stats = shareStats(r);
-    stats.forEach((st, i) => {
-      const top = y + 110 + i * 200;
-      g.fillStyle = "#17211e";
-      fitText(g, st.big, 130, top + 60, 820, 88, 48, 700, head);
-      g.fillStyle = "#3c4844";
-      fitText(g, st.label, 130, top + 110, 820, 34, 22, 400, text);
-      g.strokeStyle = "#d5ddd8"; g.setLineDash([10, 10]); g.beginPath(); g.moveTo(130, top + 150); g.lineTo(950, top + 150); g.stroke();
-    });
-    g.setLineDash([]);
-    g.font = `400 26px ${text}`; g.fillStyle = "#5b6863";
-    wrapText(g, "Footprints are global averages (Poore & Nemecek 2018); prices are estimates. One simulated week, not a diet verdict.", 130, 1120, 820, 36, 2);
-    g.fillStyle = "#e7f3f0";
-    fitText(g, "Plan your real week at Makan Apa?", 80, 1290, 920, 30, 22, 400, text);
-    const url = c.toDataURL("image/png");
-    const a = document.createElement("a");
-    a.href = url; a.download = "my-food-week.png";
-    document.body.appendChild(a); a.click(); a.remove();
-    say("Share image downloaded");
   }
 
   // =============================================================
@@ -1618,10 +1076,10 @@
     });
   }
 
-  // Helpers the Tools tab (tools.js) uses
+  // Helpers the Makan Apa screens (makanui.js) use
   function toolsUi() {
     return { view, esc, rm, rm0, icon, say, showError, openSheet, closeSheet, focusHeading, guard, go,
-      profile: () => profile, loadPlan, loadHave, loadFinishedSim, dateLabel, planDayName,
+      profile: () => profile, loadPlan, loadHave, dateLabel, planDayName,
       fitsAll: m => !!profile && fitsDiet(m, profile.diet) && fitsKitchen(m, profile.kitchen), rerender: render };
   }
 

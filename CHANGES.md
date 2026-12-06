@@ -1,3 +1,12 @@
+# v2.0 — focus on Pick, Log and Plan
+
+- Setup is three questions (food rules, allergies, budget). Kitchen keeps its default and lives in Setup.
+- The walkthrough is optional: four steps, opened from Home or Setup, and it can be skipped or closed.
+- Removed Learn's sub-pages (goals, swaps, myths, cooking, heroes, quiz, plate check), receipt scanning, My real week, stall notes, class mode, the practice-week game, `game.html` and `toolkit.html`, and the vendored OCR and QR libraries (about 7 MB). Home keeps one sourced food fact.
+- The bottom bar is Home, Plan and Setup.
+- From the production prep: WebP hero image, a GitHub Actions test workflow, budget and meal-time filters on the collection, and the "Pick my a snack" wording fix.
+- Version notes moved to docs/history/.
+
 # v1.6 — organization and shared identity
 
 - One canonical rice-bowl brand across headers, browser icons, installed icons and first-use welcome.

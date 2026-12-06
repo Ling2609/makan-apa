@@ -13,7 +13,7 @@ const env = setup({ before: fn => { start = fn; }, after: fn => { stop = fn; } }
       const { page, ctx, errors } = await env.newPage({ width, height: width < 700 ? 844 : 900, colorScheme,
         storage: { 'eft2-profile': JSON.stringify({ budget: 120, kitchen: 'shared', goal: 'money', diet: { halal: true, allergies: [] } }), 'ma-picks': JSON.stringify({ guideDone: true }) } });
       try {
-        for (const route of ['index.html', 'app.html#home', 'app.html#pick?slot=L', 'app.html#collection', 'app.html#plan', 'app.html#learn', 'app.html#tools']) {
+        for (const route of ['index.html', 'app.html#home', 'app.html#pick?slot=L', 'app.html#collection', 'app.html#plan', 'app.html#friends']) {
           const label = `${colorScheme} ${width} ${route}`;
           try {
             await page.goto(env.url(route));
@@ -25,7 +25,7 @@ const env = setup({ before: fn => { start = fn; }, after: fn => { stop = fn; } }
         }
       } finally { await ctx.close(); }
     }
-    console.log(`${passed}/70 design combinations passed.`);
+    console.log(`${passed}/60 design combinations passed.`);
     assert.equal(failures.length, 0, failures.join('\n'));
   } finally { await stop(); }
 })().catch(error => { console.error(error.message); process.exitCode = 1; });

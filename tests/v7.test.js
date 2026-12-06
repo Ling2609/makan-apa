@@ -8,44 +8,17 @@ const path = require("node:path");
 const F = require("../js/foods.js");
 const St = require("../js/storage.js");
 const W = require("../js/week.js");
-const S = require("../js/sim.js");
-const R = require("../js/report.js");
 const P = require("../js/planner.js");
 const C = require("../js/checkin.js");
 const RC = require("../js/receipt.js");
-const CC = require("../js/classcode.js");
-const SL = require("../js/stalls.js");
-const RW = require("../js/realweek.js");
 const FIX = require("./fixtures/receipts.js");
 
 const profile = over => St.validateProfile({ ...St.defaultProfile(), ...over });
 const PROFILES = [];
 for (const kitchen of ["hostel", "shared", "home"]) for (const vegetarian of [false, true])
   for (const goal of ["money", "health", "planet"]) PROFILES.push(profile({ kitchen, goal, diet: { halal: true, vegetarian } }));
-function play(p, pick = () => 0) {
-  const s = S.newSim(p); S.advance(s); s.guesses = {};
-  let n = 0;
-  while (!s.done) { const o = S.visibleOptions(s, S.currentScene(s)).filter(x => x.available); S.choose(s, o[Math.min(pick(n), o.length - 1)].id); n++; }
-  return { s, n };
-}
 
 // ================= Round A regressions =================
-test("H2: breakfast off means no breakfast scene, no breakfast cost, and 14 meals in the report", () => {
-  for (const pick of [() => 0, n => n % 3, () => 2]) {
-    const { s, n } = play(profile({ breakfast: false }), pick);
-    assert.ok(!s.decisions.some(d => d.slot === "B"), "no breakfast decision");
-    assert.ok(!s.lines.some(l => l.slot === "B" && l.day >= 0), "no breakfast line at all");
-    const t = S.totals(s);
-    assert.equal(t.meals, 14);
-    assert.ok(t.homeMeals + t.boughtMeals + t.skipped <= 14);
-    const r = R.buildReport(s);
-    if (r.archetype.id === "prepper") assert.match(r.archetype.why, /of your 14 meals/);
-  }
-  const on = play(profile({ breakfast: true })).s;
-  assert.equal(S.totals(on).meals, 21);
-  assert.ok(on.decisions.some(d => d.slot === "B"));
-});
-
 test("H4: the tight-week preset never offers a plan it can't keep", () => {
   for (const p of PROFILES) {
     const tw = P.tightWeek(p, St.TIGHT_WEEK);
@@ -57,23 +30,6 @@ test("H4: the tight-week preset never offers a plan it can't keep", () => {
   }
   const hostelVeg = P.tightWeek(profile({ kitchen: "hostel", diet: { halal: true, vegetarian: true } }), St.TIGHT_WEEK);
   assert.equal(hostelVeg.raised, true, "a hostel vegetarian week can't be done for RM 70");
-});
-
-test("M8: a saved week with impossible days, slots or decisions is rejected instead of crashing", () => {
-  const { s } = play(profile({}));
-  const good = JSON.parse(JSON.stringify(S.serializeSim(s)));
-  assert.ok(S.restoreSim(good, St.validateProfile));
-  const bad = [
-    x => { x.lines[3].day = 9; }, x => { x.lines[3].day = -2; }, x => { x.lines[3].slot = "Q"; }, x => { x.lines[3].label = 5; },
-    x => { x.lines.push({ day: 1, slot: "N", kind: "borrow", label: "b", cash: 0, co2: 0, fv: 0, borrow: "lots" }); },
-    x => { x.decisions[0] = { sceneId: 3 }; }, x => { x.decisions[0].day = 12; }, x => { x.decisions[0].alternatives = [{ cash: "x" }]; }
-  ];
-  bad.forEach((mut, i) => {
-    const x = JSON.parse(JSON.stringify(good)); mut(x);
-    let restored;
-    assert.doesNotThrow(() => { restored = S.restoreSim(x, St.validateProfile); }, `case ${i}`);
-    assert.equal(restored, null, `case ${i} rejected`);
-  });
 });
 
 test("M9: cook-ahead sessions never fall before the shop; the grocery reminder comes first", () => {
@@ -143,15 +99,6 @@ test("M14: skipped home meals carry their rice, oats and dhal into next week", (
   Object.keys(withLog).forEach(k => assert.ok(P.KEEPS.includes(k)));
   const ate = P.carryOver(ev, plan, C.validateLog(null));
   assert.deepEqual(ate, base, "no log, no change");
-});
-
-test("L17: locked options name ingredients in plain words", () => {
-  const s = S.newSim(profile({}));
-  S.advance(s);
-  s.inventory = { rice: 100 };
-  const all = W.SCENES.flatMap(sc => S.sceneOptions(s, sc));
-  all.filter(o => o.reason && /Not in your kitchen/.test(o.reason)).forEach(o => assert.ok(!/rootveg|beans\b|soymilk/.test(o.reason), o.reason));
-  assert.equal(W.ingredientName("rootveg"), "carrots");
 });
 
 test("L18: Healthy Plate needs vegetables; bread and peanut butter is no-cook, not toast", () => {
@@ -274,193 +221,10 @@ test("receipt: saved spends are validated (bad dates, amounts and junk dropped)"
 });
 
 // ================= My real week =================
-test("real week: categories, days, budget, and no double counting with the check-in", () => {
-  const spends = RC.validateSpendLog([
-    { id: "aaaa1", date: "2026-10-20", store: "Kopitiam", items: [{ label: "Nasi lemak", rm: 8.5, category: "meal" }, { label: "Kopi O", rm: 4.4, category: "drink" }], total: 13.9 },
-    { id: "aaaa2", date: "2026-10-21", store: "Mydin", items: [{ label: "Beras 5kg", rm: 13, category: "groceries" }], total: 13 },
-    { id: "aaaa3", date: "2026-10-01", store: "Old", items: [{ label: "Old", rm: 99, category: "meal" }], total: 99 }
-  ]);
-  const w = RW.realWeek({ spends, today: new Date(2026, 9, 24), budget: 120 });
-  assert.equal(w.from, "2026-10-18");
-  assert.equal(w.total, 26.9);
-  assert.equal(w.byCat.meal, 8.5); assert.equal(w.byCat.drink, 4.4); assert.equal(w.byCat.groceries, 13);
-  assert.equal(w.days.find(d => d.key === "2026-10-20").rm, 12.9 + 1);
-  assert.equal(w.receipts, 2);
-  // with a plan: receipt-linked check-in entries aren't counted again; a grocery receipt replaces the estimate
-  const plan = P.planWeek(profile({})).plan;
-  const log = C.validateLog({ groceries: true, days: { 2: { L: { status: "other", rm: 8.5, label: "Nasi lemak", src: "receipt" }, D: { status: "other", rm: 6, label: "Chapati" } } } });
-  const w2 = RW.realWeek({ spends, today: new Date(2026, 9, 24), budget: 120, plan, start: "2026-10-18", log, mealById: F.mealById, mealPrice: F.mealPrice });
-  assert.equal(w2.total, 26.9 + 6);
-  assert.equal(w2.estimatedGroceries, 0);
-  const w3 = RW.realWeek({ spends: [], today: new Date(2026, 9, 24), budget: 120, plan, start: "2026-10-18", log, mealById: F.mealById, mealPrice: F.mealPrice });
-  assert.equal(w3.estimatedGroceries, P.evaluate(plan).grocery, "no grocery receipt: the list's estimate, flagged");
-});
-
-test("real week: tips only say what the numbers support", () => {
-  const spends = RC.validateSpendLog([1, 2, 3].map(i => ({ id: "bt00" + i, date: "2026-10-2" + i, items: [{ label: "Bubble tea", rm: 11, category: "drink" }, { label: "Delivery fee", rm: 4, category: "fees" }], total: 15 })));
-  const w = RW.realWeek({ spends, today: new Date(2026, 9, 24), budget: 40 });
-  assert.ok(w.tips.some(t => /Drinks and snacks were RM 33.00/.test(t)));
-  assert.ok(w.tips.some(t => /delivery fees/.test(t)));
-  assert.ok(w.tips.some(t => /Bubble tea came up 3 times/.test(t)));
-  assert.ok(w.tips.some(t => /RM 5.00 over your RM 40 budget/.test(t)));
-  assert.deepEqual(RW.realWeek({ spends: [], today: new Date(), budget: 100 }).tips, []);
-});
-
-// ================= B: class codes =================
-const studentCode = (o = {}, tag = "", seed = 0.5) => CC.encodeStudent(CC.studentValues({
-  report: { spent: 132, budget: 120, co2: 12.34, fvDaysMet: 4, archetypeId: "hawk" }, budget: 120, kitchen: "shared", goal: "money",
-  quizAsked: true, quizRight: 2, swaps: 3, adherence: 72, ...o }, () => seed), tag);
-
-test("class code: round-trips, survives retyping, and holds only banded aggregates", () => {
-  const code = studentCode({}, "BIO101");
-  assert.match(code, /^EFT1-S-BIO101-[0-9A-Z]{5}(-[0-9A-Z]{1,5})+$/);
-  const d = CC.decode(code);
-  assert.ok(d.ok);
-  assert.equal(d.tag, "BIO101");
-  const v = CC.describeStudent(d.values);
-  assert.deepEqual([v.costPct, v.budgetBand, v.co2, v.fvDays, v.archetype, v.quiz, v.swaps, v.adherence, v.kitchen, v.goal],
-    [110, "RM 120–159", 12.3, 4, "hawk", 2, 3, 70, "shared", "money"]);
-  // lower case, spaces for hyphens, no hyphens, O for 0 and I/L for 1 in the payload
-  const payload = code.slice("EFT1-S-BIO101-".length);
-  assert.ok(CC.decode(code.toLowerCase()).ok);
-  assert.ok(CC.decode(code.replace(/-/g, " ")).ok);
-  assert.ok(CC.decode(code.replace(/-/g, "")).ok);
-  assert.ok(CC.decode("EFT1-S-BIO101-" + payload.replace(/0/g, "O").replace(/1/g, "l")).ok);
-  assert.ok(CC.decode("Here's mine: " + code + " thanks").ok);
-  // no tag
-  assert.ok(CC.decode(studentCode()).ok);
-  assert.equal(CC.decode(studentCode()).tag, "");
-  // no simulated week: the week fields say "not included"
-  const none = CC.describeStudent(CC.decode(studentCode({ report: null, quizAsked: false, adherence: undefined })).values);
-  assert.deepEqual([none.played, none.costPct, none.co2, none.quiz, none.adherence], [false, null, null, null, null]);
-  // the code is short enough to type
-  assert.ok(code.length <= 36);
-});
-
-test("class code: any single-character change, swap or truncation is caught", () => {
-  const code = studentCode({}, "BIO101");
-  const B32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
-  let caught = 0, total = 0;
-  for (let i = "EFT1-S-BIO101-".length; i < code.length; i++) {
-    if (code[i] === "-") continue;
-    for (const ch of B32) {
-      if (ch === code[i]) continue;
-      total++;
-      if (!CC.decode(code.slice(0, i) + ch + code.slice(i + 1)).ok) caught++;
-    }
-  }
-  assert.equal(caught, total, "CRC-16 catches every single-character error");
-  assert.equal(CC.decode(code.slice(0, -2)).ok, false);
-  assert.equal(CC.decode(code.replace("BIO101", "BIO102")).ok, false, "editing the tag breaks the checksum");
-  assert.equal(CC.decode(code.replace("EFT1", "EFT2")).error.includes("newer version"), true);
-  assert.equal(CC.decode("hello").ok, false);
-  const swapped = code.split("-"); const last = swapped.length - 2; swapped[last] = swapped[last].split("").reverse().join("");
-  if (swapped.join("-") !== code) assert.equal(CC.decode(swapped.join("-")).ok, false);
-});
-
-test("class import: pasted chat or CSV, duplicates, rejects, other classes and summaries", () => {
-  const a = studentCode({}, "BIO101", 0.1), b = studentCode({ swaps: 9 }, "BIO101", 0.2), other = studentCode({}, "CHE200", 0.3);
-  const summary = CC.encodeClass(CC.classValues(CC.aggregate([a, b]), null, () => 0.4), "BIO101");
-  const bad = a.slice(0, -1) + (a.slice(-1) === "A" ? "B" : "A");
-  const csv = `name,code\n"Student 1",${a}\n"Student 2",${b}\n"Again",${a.toLowerCase()}\nx,${bad}\ny,${other}\nz,${summary}\n`;
-  const r = CC.importCodes([], csv, "BIO101");
-  assert.equal(r.added, 2); assert.equal(r.duplicates, 1); assert.equal(r.rejected.length, 1); assert.equal(r.otherTag, 1); assert.equal(r.summaries, 1);
-  const again = CC.importCodes(r.codes, a, "BIO101");
-  assert.equal(again.added, 0); assert.equal(again.duplicates, 1);
-  assert.equal(CC.importCodes([], other + "\n" + a, "").added, 2, "no tag filter: every class");
-  // the same results from two students are two codes (random part differs)
-  assert.notEqual(studentCode({}, "", 0.1), studentCode({}, "", 0.9));
-});
-
-test("class aggregate: medians, histograms, archetypes and the group challenge", () => {
-  const codes = [];
-  for (let i = 0; i < 20; i++) codes.push(studentCode({ report: { spent: 60 + i * 5, budget: 100, co2: 8 + i * 0.5, fvDaysMet: i % 8, archetypeId: i < 12 ? "prepper" : "delivery" },
-    quizRight: i % 4, adherence: 40 + i * 3 }, "", (i + 1) / 21));
-  codes.push(studentCode({ report: null }, "", 0.99)); // joined but didn't finish the week
-  const agg = CC.aggregate(codes, { type: 1, target: 35 });
-  assert.equal(agg.n, 21); assert.equal(agg.played, 20);
-  assert.equal(agg.cost.p50, 107.5);
-  assert.equal(agg.overPct, 55);
-  assert.equal(agg.hist.cost.reduce((s, x) => s + x.n, 0), 20);
-  assert.equal(agg.hist.fv.reduce((s, x) => s + x.n, 0), 20);
-  assert.deepEqual(agg.archetypes.map(a => [a.id, a.n]), [["prepper", 12], ["delivery", 8]]);
-  assert.equal(agg.challenge.met, agg.fvMean * 10 >= 35);
-  assert.equal(CC.aggregate([], null).n, 0);
-  assert.equal(CC.aggregate(["junk"], null).n, 0);
-  const co2 = CC.challengeStatus(agg, { type: 2, target: 120 });
-  assert.equal(co2.met, agg.co2.p50 * 10 < 120);
-});
-
-test("class summary: a lecturer's code round-trips and a student compares privately", () => {
-  const codes = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6].map((s, i) => studentCode({ report: { spent: 90 + i * 10, budget: 120, co2: 9 + i, fvDaysMet: i, archetypeId: "hawk" } }, "", s));
-  const agg = CC.aggregate(codes, { type: 3, target: 30 });
-  const code = CC.encodeClass(CC.classValues(agg, { type: 3, target: 30 }, () => 0.5), "BIO101");
-  const d = CC.decode(code);
-  assert.ok(d.ok); assert.equal(d.type, "C");
-  const cls = CC.describeClass(d.values);
-  assert.equal(cls.n, 6);
-  assert.equal(cls.cost.p50, Math.round(agg.cost.p50 / 5) * 5);
-  assert.equal(cls.topArchetype, "hawk");
-  assert.match(cls.challenge.text, /30% of the class over budget/);
-  const me = CC.describeStudent(CC.decode(studentCode({ report: { spent: 200, budget: 120, co2: 30, fvDaysMet: 0, archetypeId: "delivery" } })).values);
-  const rows = CC.compareToClass(me, cls);
-  assert.equal(rows[0].where, "higher than most of the class");
-  assert.equal(rows[2].where, "fewer than the class average");
-  assert.equal(CC.importCodes([], code, "").summaries, 1, "a summary is never counted as a student");
-});
-
-// ================= C: stall notes =================
-const stall = (over = {}) => ({ id: "kafe12ab", name: "Kafe Kolej 12", area: "UM", items: [{ name: "Nasi lemak ayam", rm: 6, date: "2026-10-01" }, { name: "Teh tarik", rm: 2.2, date: "2026-10-10" }], ...over });
-
-test("stalls: merging keeps the newest price per item, adds new stalls and items, never duplicates", () => {
-  const mine = [stall()];
-  const theirs = [
-    stall({ id: "zzzz9999", name: "kafe kolej 12!", area: "um", items: [{ name: "NASI LEMAK AYAM", rm: 6.5, date: "2026-10-20" }, { name: "Teh tarik", rm: 2.5, date: "2026-09-01" }, { name: "Milo ais", rm: 3, date: "2026-10-20" }] }),
-    { id: "mamak777", name: "Mamak Bistro", area: "SS15", items: [{ name: "Roti canai", rm: 1.6, date: "2026-10-22" }] }
-  ];
-  const r = SL.mergeStalls(mine, theirs);
-  assert.equal(r.stalls.length, 2); assert.equal(r.added, 1); assert.equal(r.updated, 1);
-  const k = r.stalls.find(s => s.id === "kafe12ab");
-  assert.equal(k.items.find(i => i.name === "Nasi lemak ayam").rm, 6.5, "newer price wins");
-  assert.equal(k.items.find(i => i.name === "Teh tarik").rm, 2.2, "older price loses");
-  assert.ok(k.items.some(i => i.name === "Milo ais"));
-  const again = SL.mergeStalls(r.stalls, theirs);
-  assert.equal(again.added + again.updated, 0, "merging twice changes nothing");
-  assert.deepEqual(SL.mergeStalls(mine, []).stalls, SL.validateStalls(mine));
-});
-
-test("stalls: share links round-trip; tampered, cut or hostile links are rejected", () => {
-  const list = [stall({ map: "https://maps.app.goo.gl/abc" }), { id: "mamak777", name: "Mamak Bistro", area: "", items: [{ name: "Roti canai", rm: 1.6, date: "2026-10-22" }] }];
-  const code = SL.encodeStalls(list);
-  const d = SL.decodeStalls(code);
-  assert.ok(d.ok);
-  assert.deepEqual(d.stalls, SL.validateStalls(list));
-  const [body, chk] = code.split(".");
-  assert.ok(SL.decodeStalls(`https://x.example/app.html#stalls?import=${body}&c=${chk}`).ok);
-  assert.equal(SL.decodeStalls(body.slice(0, -4) + "." + chk).ok, false);
-  assert.equal(SL.decodeStalls(body.replace(/^./, c => (c === "A" ? "B" : "A")) + "." + chk).ok, false);
-  assert.equal(SL.decodeStalls("nonsense").ok, false);
-  // hostile content: script map links, absurd prices and bad dates are dropped by validation
-  const evil = SL.validateStalls([{ name: "<img src=x onerror=alert(1)>", map: "javascript:alert(1)", items: [{ name: "x", rm: 9999, date: "2026-10-01" }, { name: "y", rm: 2, date: "tomorrow" }] }]);
-  assert.equal(evil[0].map, undefined);
-  assert.equal(evil[0].items.length, 0);
-  assert.equal(SL.cleanMapLink("http://maps.google.com/x"), "", "https only");
-  assert.equal(SL.cleanMapLink("https://evil.example/maps"), "");
-  assert.ok(SL.cleanMapLink("https://www.google.com/maps/place/x"));
-});
-
-test("stalls: newest stall prices feed My prices, converted to the app's meals", () => {
-  const list = [stall(), { id: "mamak777", name: "Mamak", area: "", items: [{ name: "Roti canai", rm: 1.6, date: "2026-10-22" }, { name: "Nasi lemak biasa", rm: 4, date: "2026-10-23" }] }];
-  const match = n => { const c = RC.categorize(n); return c.mealId && RC.PRICE_PIECES[c.mealId] ? c.mealId : null; };
-  const p = SL.stallMealPrices(list, match, (id, rm) => RC.priceFromLine(id, rm, 1));
-  assert.equal(p.roticanai.rm, 3.2);
-  assert.equal(p.nasilemak.rm, 4, "the newer of two stalls' prices");
-  assert.equal(p.tehtarik.rm, 2.2);
-});
-
-// ================= plumbing =================
 test("browser scripts share one global scope: no top-level name is declared twice", () => {
-  const files = ["icons", "foods", "storage", "week", "sim", "report", "planner", "checkin", "receipt", "realweek", "stalls", "classcode", "tools"];
+  const html = fs.readFileSync(path.join(__dirname, "..", "app.html"), "utf8");
+  const files = [...html.matchAll(/<script src="js\/([\w-]+)\.js"><\/script>/g)].map(m => m[1]);
+  assert.ok(files.length > 5);
   const seen = {};
   files.forEach(f => {
     const src = fs.readFileSync(path.join(__dirname, "..", "js", f + ".js"), "utf8");
@@ -471,14 +235,3 @@ test("browser scripts share one global scope: no top-level name is declared twic
   });
 });
 
-test("vendored OCR and QR files exist, and the heavy ones are cached lazily, not on install", () => {
-  const { FILES } = require("../sw.js");
-  ["vendor/tesseract/tesseract.min.js", "vendor/tesseract/worker.min.js", "vendor/tesseract/tesseract-core-lstm.wasm.js", "vendor/tesseract/lang/eng.traineddata.gz",
-    "vendor/qr/qrcode.js", "vendor/qr/jsQR.js"].forEach(f => {
-    assert.ok(fs.existsSync(path.join(__dirname, "..", f)), f);
-    assert.ok(!FILES.includes(f), `${f} must not be precached`);
-  });
-  const sw = fs.readFileSync(path.join(__dirname, "..", "sw.js"), "utf8");
-  assert.match(sw, /cache: "reload"/);
-  assert.match(sw, /skip-waiting/);
-});
