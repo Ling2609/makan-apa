@@ -31,7 +31,7 @@ These references informed composition and interaction decisions; no third-party 
 
 ## Hero asset
 
-Generated using the built-in image-generation tool. Project asset: `assets/food/kopitiam-hero.png`.
+Generated using the built-in image-generation tool. Project asset: `assets/food/kopitiam-hero.webp`.
 
 Prompt:
 

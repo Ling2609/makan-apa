@@ -38,6 +38,7 @@ New searchable meal collection, device-local favourites, quick filters and recip
 ## What you can do
 
 - **Pick for me:** one meal for breakfast, lunch, dinner or a snack, from about 60 everyday Malaysian meals. You see the price, the time, up to three reasons and the usual allergens.
+- **Browse within a budget:** filter the meal collection by meal time and estimated price per serving. Home has a shortcut to meals at RM5 or less.
 - **Not this:** tell it why (too pricey, not in the mood, don't have the stuff, never again) and the next pick listens.
 - **I'll eat this:** logs it. Home shows today's meals, money left this week and fruit and veg so far.
 - **Eating with friends:** everyone's allergies, rules and price limit together, one place for all of you.
@@ -60,8 +61,8 @@ Or open `index.html` directly. Offline mode and installing as an app need the se
 ```bash
 npm install
 npx playwright install chromium    # first time only, or set CHROMIUM_PATH
-npm run test:unit                  # 146 unit tests: pick engine incl. an allergen sweep, practice week with every allergy set, money and variety, group picks, quiz and knowledge data, planner, check-in, receipts, class codes, stalls, collection filters and favourites
-npm run test:e2e                   # 59 end-to-end tests: first run, pick → eat → Home, allergies on screen, friends, Learn, phone layouts and primary actions, every screen at 5 widths × light/dark (axe, overflow, 44px targets)
+npm run test:unit                  # 147 unit tests: pick engine incl. an allergen sweep, practice week with every allergy set, money and variety, group picks, quiz and knowledge data, planner, check-in, receipts, class codes, stalls, collection filters and favourites
+npm run test:e2e                   # 60 end-to-end tests: first run, pick → eat → Home, allergies on screen, friends, Learn, phone layouts and primary actions, every screen at 5 widths × light/dark (axe, overflow, 44px targets)
 npm run data                       # rebuild js/knowledge.js from js/knowledge.json and js/swapsdata.json
 ```
 
