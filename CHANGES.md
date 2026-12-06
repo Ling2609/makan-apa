@@ -1,3 +1,14 @@
+# v2.1 — visual polish
+
+- One new stylesheet (`css/polish.css`) loaded last; no features, routes or saved data changed.
+- Phone bottom bar spreads Home, Plan and Setup across the full width (they were squeezed into the left side).
+- Meal switcher on Pick and the Plan sections are segmented tracks that always fit at 360 px.
+- Collection: search and sort get the full width on phones, so "Lowest estimated cost" is no longer cut off.
+- Small labels are sentence case instead of spaced capitals; Today's slots are lighter, with a dashed "to log" edge.
+- Cards share one border tone and a soft layered shadow; the page has a faint paper grain in both themes.
+- Buttons: hover only on mouse and trackpad (no sticky hover on phones), a quick press-down on tap, clearer disabled state, filled star when a meal is saved.
+- Every screen gets the same short entrance, and the pick card lands just after it. All motion is off with reduced motion and during the walkthrough.
+
 # v2.0 — focus on Pick, Log and Plan
 
 - Setup is three questions (food rules, allergies, budget). Kitchen keeps its default and lives in Setup.

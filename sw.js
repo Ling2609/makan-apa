@@ -1,10 +1,10 @@
 // Service worker: makes the whole site work offline after the first visit.
 // Strategy: precache every file on install; serve from cache first, refresh the cache in the background.
 // Bump CACHE when files change so returning users get the new version.
-const CACHE = "makan-v11";
+const CACHE = "makan-v12";
 const FILES = [
   "./", "index.html", "app.html", "manifest.webmanifest",
-  "css/layout.css", "css/workspace.css", "css/experience.css", "css/refined.css", "css/base.css", "css/app.css", "css/landing.css", "css/print.css",
+  "css/layout.css", "css/workspace.css", "css/polish.css", "css/experience.css", "css/refined.css", "css/base.css", "css/app.css", "css/landing.css", "css/print.css",
   "js/tour.js", "js/foodart.js", "js/collection.js", "js/main.js", "js/icons.js", "js/foods.js", "js/storage.js", "js/week.js",
   "js/planner.js", "js/checkin.js", "js/receipt.js", "js/knowledge.js", "js/makan.js", "js/makanui.js", "js/app.js",
   "assets/food/kopitiam-hero.webp", "assets/fonts/inter-latin-wght-normal.woff2", "assets/fonts/bricolage-grotesque-latin-wght-normal.woff2",
