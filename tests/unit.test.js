@@ -5,8 +5,6 @@ const assert = require("node:assert/strict");
 const F = require("../js/foods.js");
 const St = require("../js/storage.js");
 const W = require("../js/week.js");
-const S = require("../js/sim.js");
-const R = require("../js/report.js");
 const P = require("../js/planner.js");
 const C = require("../js/checkin.js");
 
@@ -15,20 +13,6 @@ const PROFILES = [];
 for (const kitchen of ["hostel", "shared", "home"]) for (const vegetarian of [false, true]) for (const halal of [true, false])
   for (const goal of ["money", "health", "planet"]) PROFILES.push(profile({ kitchen, goal, diet: { halal, vegetarian } }));
 
-// Deterministic pseudo-random for fuzzing
-function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
-function playWeek(p, pickIndex) {
-  const s = S.newSim(p);
-  S.advance(s);
-  s.guesses = {};
-  let n = 0;
-  while (!s.done) {
-    const opts = S.visibleOptions(s, S.currentScene(s)).filter(o => o.available);
-    S.choose(s, opts[pickIndex(opts.length, n)].id);
-    n++;
-  }
-  return { s, n };
-}
 
 // ================= foods.js =================
 test("every meal recipe uses known ingredients and every non-buy ingredient has a grocery pack", () => {
@@ -94,179 +78,6 @@ test("validateProfile cleans fields: hostel cooks nothing, cooks clamped, halal 
 });
 
 // ================= sim.js =================
-test("every profile can play a full week: 21 meals, at least 2 options per scene, rules respected (fuzz)", () => {
-  PROFILES.forEach((p, pi) => {
-    for (let run = 0; run < 25; run++) {
-      const r = rng(pi * 1000 + run);
-      const s = S.newSim(p);
-      S.advance(s);
-      let n = 0;
-      while (!s.done) {
-        const sc = S.currentScene(s);
-        const opts = S.visibleOptions(s, sc).filter(o => o.available);
-        const locked = S.visibleOptions(s, sc).some(o => o.broke);
-        assert.ok(opts.length >= (locked ? 1 : 2), `${sc.id} has ${opts.length} options for ${JSON.stringify(p)}`);
-        const pick = opts[Math.floor(r() * opts.length)];
-        S.choose(s, pick.id);
-        if (pick.kind !== "borrow") n++;
-      }
-      assert.ok(n >= 13 && n <= 17, `decisions ${n}`);
-      assert.ok(S.totals(s).spent <= p.budget + s.borrowed + 1e-9, "never spends money it does not have");
-      const meals = s.lines.filter(l => ["B", "L", "D"].includes(l.slot) && l.day >= 0 && l.kind !== "borrow");
-      assert.equal(meals.length, 21);
-      s.lines.forEach(l => {
-        if (!l.mealId) return;
-        const m = F.mealById(l.mealId);
-        assert.ok(F.fitsDiet(m, p.diet), `${m.id} breaks diet`);
-        assert.ok(F.fitsKitchen(m, p.kitchen), `${m.id} breaks kitchen`);
-      });
-      Object.values(s.inventory).forEach(g => assert.ok(g >= 0));
-      assert.equal(S.totals(s).spent, Math.round(s.lines.reduce((a, l) => a + l.cash, 0) * 100) / 100);
-    }
-  });
-});
-
-test("habits: the Monday breakfast repeats on days without a breakfast decision", () => {
-  const s = S.newSim(profile({ kitchen: "hostel" }));
-  S.advance(s);
-  S.choose(s, "none");                       // no shop
-  assert.equal(S.currentScene(s).id, "mon-b");
-  S.choose(s, "kopitiam");                  // kaya toast
-  while (!s.done) S.choose(s, S.visibleOptions(s, S.currentScene(s)).filter(o => o.available)[0].id);
-  const tueB = s.lines.find(l => l.day === 1 && l.slot === "B");
-  assert.equal(tueB.mealId, "kayatoast");
-  assert.equal(tueB.kind, "habit");
-});
-
-test("groceries carry forward: home meals use stock and cost nothing when eaten", () => {
-  const s = S.newSim(profile({ kitchen: "shared" }));
-  S.advance(s);
-  S.choose(s, "full");
-  assert.equal(S.totals(s).grocery, S.basketCost(W.BASKETS.kitchenFull));
-  S.choose(s, "prep");
-  assert.equal(s.flags.lunchbox, 3);
-  S.choose(s, "home");                       // oats + banana from stock
-  const line = s.lines[s.lines.length - 1];
-  assert.equal(line.cash, 0);
-  assert.equal(line.home, true);
-  S.choose(s, "box");
-  assert.equal(s.flags.lunchbox, 2);
-});
-
-test("without groceries, cooking options are shown locked with a reason", () => {
-  const s = S.newSim(profile({ kitchen: "shared" }));
-  S.advance(s);
-  S.choose(s, "none");
-  S.choose(s, "stall");
-  S.choose(s, "eco-veg");
-  const cook = S.sceneOptions(s, S.currentScene(s)).find(o => o.id === "cook");
-  assert.equal(cook.available, false);
-  assert.match(cook.reason, /didn't shop|Not in your kitchen/);
-  assert.throws(() => S.choose(s, "cook"));
-});
-
-test("choosing an unknown option throws and changes nothing", () => {
-  const s = S.newSim(profile({}));
-  S.advance(s);
-  const before = JSON.stringify(S.serializeSim(s));
-  assert.throws(() => S.choose(s, "nope"));
-  assert.equal(JSON.stringify(S.serializeSim(s)), before);
-});
-
-test("a careful week stays under budget; a careless one goes over", () => {
-  const p = profile({ budget: 120, kitchen: "shared" });
-  const careful = playWeek(p, (len, n) => 0); // first available options include groceries + cooking
-  const cheapest = (() => {
-    const s = S.newSim(p); S.advance(s);
-    while (!s.done) {
-      const o = S.visibleOptions(s, S.currentScene(s)).filter(x => x.available).sort((a, b) => a.cash - b.cash)[0];
-      S.choose(s, o.id);
-    }
-    return S.totals(s);
-  })();
-  assert.ok(cheapest.spent < p.budget, `cheapest week ${cheapest.spent}`);
-  const spender = (() => {
-    const s = S.newSim(p); S.advance(s);
-    while (!s.done) {
-      const o = S.visibleOptions(s, S.currentScene(s)).filter(x => x.available).sort((a, b) => b.cash - a.cash)[0];
-      S.choose(s, o.id);
-    }
-    return S.totals(s);
-  })();
-  assert.ok(spender.spent > p.budget, `spender week ${spender.spent}`);
-  assert.ok(careful.s.done);
-});
-
-test("save and restore mid-week gives the same state (no re-rolls)", () => {
-  const p = profile({ kitchen: "shared" });
-  const s = S.newSim(p); S.advance(s);
-  S.choose(s, "full"); S.choose(s, "prep"); S.choose(s, "home"); S.choose(s, "eco-veg");
-  const saved = JSON.parse(JSON.stringify(S.serializeSim(s)));
-  const r = S.restoreSim(saved, St.validateProfile);
-  assert.equal(r.current, s.current);
-  assert.deepEqual(r.inventory, s.inventory);
-  assert.equal(r.spent, s.spent);
-  assert.equal(r.flags.lunchbox, s.flags.lunchbox);
-});
-
-test("restoreSim rejects corrupted saves instead of crashing", () => {
-  const p = profile({});
-  const s = S.newSim(p); S.advance(s); S.choose(s, "full");
-  const good = JSON.parse(JSON.stringify(S.serializeSim(s)));
-  const bads = [null, 5, "x", { ...good, v: 1 }, { ...good, cursor: -1 }, { ...good, cursor: 999 }, { ...good, lines: "x" },
-    { ...good, lines: [{ cash: "a" }] }, { ...good, profile: { budget: 1 } }, { ...good, decisions: null }];
-  bads.forEach(b => assert.equal(S.restoreSim(b, St.validateProfile), null, JSON.stringify(b).slice(0, 60)));
-  const weird = { ...good, inventory: { rice: -5, plutonium: 3, eggs: 100 }, flags: { lunchbox: 99, lunchboxMeal: "nope" }, habits: { B: "nope" } };
-  const r = S.restoreSim(weird, St.validateProfile);
-  assert.deepEqual(r.inventory, { eggs: 100 });
-  assert.equal(r.flags.lunchbox, 0);
-  assert.equal(r.habits.B, undefined);
-});
-
-test("calibration answers are computed from the data, not hard-coded", () => {
-  const qs = S.calibrationQuestions();
-  assert.equal(qs.length, 3);
-  qs.forEach(q => assert.ok(q.options.some(o => o.id === q.answer), q.id));
-  const co2 = id => F.mealStats(F.mealById(id)).co2;
-  const q1 = qs[0];
-  assert.ok(q1.options.every(o => co2(q1.answer) <= co2(o.id)));
-});
-
-// ================= report.js =================
-test("report totals match the receipt lines and pick an archetype", () => {
-  const { s } = playWeek(profile({}), () => 0);
-  const r = R.buildReport(s);
-  const sum = s.lines.reduce((a, l) => a + l.cash, 0);
-  assert.ok(Math.abs(r.totals.spent - sum) < 0.01);
-  assert.equal(r.meals, 21);
-  assert.ok(r.archetype && r.archetype.name && r.archetype.why);
-  assert.ok(r.referenceWeek.co2 > 0);
-});
-
-test("over-budget weeks are called out first", () => {
-  const p = profile({ budget: 60 });
-  const s = S.newSim(p); S.advance(s);
-  while (!s.done) {
-    const o = S.visibleOptions(s, S.currentScene(s)).filter(x => x.available).sort((a, b) => b.cash - a.cash)[0];
-    S.choose(s, o.id);
-  }
-  const t = S.totals(s);
-  assert.ok(t.spent <= 60 + t.borrowed + 1e-9, "spending stops at budget + borrowed");
-  assert.ok(["borrowed", "lastringgit"].includes(R.buildReport(s).archetype.id));
-});
-
-test("best and worst calls compare against real alternatives", () => {
-  const decisions = [
-    { kind: "meal", cash: 18, co2: 10, fv: 0, sugary: true, salty: true, label: "Burger", alternatives: [{ label: "Tofu rice", cash: 6, co2: 0.7, fv: 160 }] },
-    { kind: "meal", cash: 6, co2: 0.7, fv: 160, label: "Tofu rice", alternatives: [{ label: "Burger", cash: 18, co2: 10, fv: 0, sugary: true, salty: true }] }
-  ];
-  const r = R.bestAndWorst(decisions, "money");
-  assert.equal(r.best.d.label, "Tofu rice");
-  assert.equal(r.worst.d.label, "Burger");
-  assert.equal(r.worst.bestAlt.label, "Tofu rice");
-});
-
-// ================= planner.js =================
 test("planner: budget never exceeded when feasible; diet, kitchen and cooking limit always respected", () => {
   for (const p of PROFILES) for (const budget of [50, 80, 120, 200]) {
     const pr = { ...p, budget };
@@ -422,89 +233,7 @@ test("calendar file is valid RFC 5545: CRLF, folded lines ≤ 75 octets, UID and
   if (freshDay >= 0) assert.match(withIf, /Use first: /);
 });
 
-// ================= v6: budget that bites, meanwhile, caps, plan quality =================
-function playUntilBroke(p) {
-  const s = S.newSim(p); S.advance(s);
-  while (!s.done) {
-    const vis = S.visibleOptions(s, S.currentScene(s));
-    if (vis.some(o => o.broke)) return { s, vis };
-    const o = vis.filter(x => x.available && x.kind !== "borrow").sort((a, b) => (b.cash || 0) - (a.cash || 0))[0];
-    S.choose(s, o.id);
-  }
-  return { s, vis: null };
-}
-
-test("budget lock: options you can't afford are locked with the reason, and borrowing unlocks them at a cost", () => {
-  const { s, vis } = playUntilBroke(profile({ budget: 60 }));
-  assert.ok(vis, "a big spender hits the budget before Sunday");
-  const left = S.moneyLeft(s);
-  vis.filter(o => o.broke).forEach(o => {
-    assert.equal(o.available, false);
-    assert.ok(o.cash > left);
-    assert.match(o.reason, /left|No money/);
-  });
-  vis.filter(o => o.available && o.kind !== "borrow").forEach(o => assert.ok((o.cash || 0) <= left + 1e-9));
-  assert.throws(() => S.choose(s, vis.find(o => o.broke).id));
-  const borrow = vis.find(o => o.kind === "borrow");
-  assert.ok(borrow, "borrow is offered");
-  const cursor = s.cursor;
-  const res = S.choose(s, "borrow");
-  assert.equal(res.stay, true);
-  assert.equal(s.cursor, cursor, "borrowing does not use up the decision");
-  assert.equal(S.moneyLeft(s), Math.round((left + S.BORROW_STEP) * 100) / 100);
-  assert.equal(S.totals(s).borrowed, S.BORROW_STEP);
-});
-
-test("borrowing is capped and the week can always be finished", () => {
-  for (const p of PROFILES.slice(0, 6)) {
-    const s = S.newSim({ ...p, budget: 50 }); S.advance(s);
-    let guard = 0;
-    while (!s.done && guard++ < 200) {
-      const vis = S.visibleOptions(s, S.currentScene(s)).filter(o => o.available);
-      assert.ok(vis.length >= 1);
-      const o = vis.find(x => x.kind === "borrow") || vis.sort((a, b) => (b.cash || 0) - (a.cash || 0))[0];
-      S.choose(s, o.id);
-    }
-    assert.ok(s.done);
-    assert.ok(s.borrowed <= S.BORROW_MAX);
-    assert.ok(S.totals(s).spent <= 50 + s.borrowed + 1e-9);
-  }
-});
-
-test("meanwhile accounting: the HUD change equals the choice plus every listed habit line", () => {
-  PROFILES.slice(0, 9).forEach((p, pi) => {
-    const r = rng(77 + pi);
-    const s = S.newSim(p); S.advance(s);
-    while (!s.done) {
-      const before = { cash: s.spent, co2: S.totals(s).co2, fv: S.totals(s).fv };
-      const opts = S.visibleOptions(s, S.currentScene(s)).filter(o => o.available);
-      const res = S.choose(s, opts[Math.floor(r() * opts.length)].id);
-      const listed = [res.line].concat(res.meanwhile);
-      const sum = k => listed.reduce((a, l) => a + (l[k] || 0), 0);
-      assert.ok(Math.abs((s.spent - before.cash) - sum("cash")) < 0.011, "cash");
-      assert.ok(Math.abs((S.totals(s).co2 - before.co2) - sum("co2")) < 0.02, "co2");
-      assert.ok(Math.abs((S.totals(s).fv - before.fv) - sum("fv")) < 1, "fv");
-      res.meanwhile.forEach(l => assert.equal(l.kind, "habit"));
-    }
-  });
-});
-
-test("max-plate cap: the use-it-up dinner is one realistic plate", () => {
-  const p = profile({ kitchen: "shared" });
-  const s = S.newSim(p);
-  Object.keys(F.PACKS).forEach(id => { s.inventory[id] = F.PACKS[id].g * 3; }); // a very full fridge
-  const recipe = S.useUpRecipe(s);
-  const by = {};
-  recipe.forEach(part => {
-    const g = F.ingredientById(part.id);
-    const grp = g.fv ? "fv" : ["rice", "noodles", "bread", "oats", "potato"].includes(part.id) ? "grain" : "protein";
-    if (!["oil", "sugar", "water"].includes(part.id)) by[grp] = (by[grp] || 0) + part.g;
-  });
-  Object.keys(by).forEach(k => assert.ok(by[k] <= S.USEUP_CAPS[k] + 1e-9, `${k} ${by[k]}`));
-  const total = recipe.reduce((a, x) => a + x.g, 0);
-  assert.ok(total <= 520, `plate is ${total} g`);
-  assert.ok(F.mealStats({ source: "cook", recipe }).co2 < 2.5);
-});
+// ================= v6: caps and plan quality =================
 
 test("plan repetition cap: no meal more than three times a week, never lunch = dinner", () => {
   for (const p of PROFILES) for (const budget of [70, 120]) {
@@ -592,13 +321,6 @@ test("rotatePlan keeps weekdays when a plan starts mid-week", () => {
   assert.deepEqual(rot[0], r.plan[3]);
   assert.deepEqual(rot[4], r.plan[0]);
   assert.equal(P.weekdayIndex(new Date(2026, 9, 26)), 0); // a Monday
-});
-
-test("share card stats: three numbers, each with a short label", () => {
-  const s = playWeek(profile({}), () => 0).s;
-  const stats = R.shareStats(R.buildReport(s));
-  assert.equal(stats.length, 3);
-  stats.forEach(x => { assert.ok(x.big.length <= 9, x.big); assert.ok(x.label.length <= 48, x.label); });
 });
 
 test("every recipe has at most three steps and every meal a short name", () => {

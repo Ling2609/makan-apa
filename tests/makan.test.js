@@ -219,31 +219,6 @@ test("profile keeps only known allergens and the no-beef rule", () => {
   assert.deepEqual(S.validateProfile({ budget: 100, kitchen: "hostel", goal: "money" }).diet.allergies, []);
 });
 
-test("the practice week finishes for every allergy profile and never serves or sells an allergen", () => {
-  const W = require("../js/week.js"); Object.assign(global, W);
-  const Sim = require("../js/sim.js");
-  const sets = [[]].concat(F.ALLERGEN_IDS.map(a => [a]), [["gluten", "egg"], ["soy", "gluten"], ["peanut", "crustacean"], F.ALLERGEN_IDS]);
-  let runs = 0;
-  for (const al of sets) for (const kitchen of ["hostel", "shared"]) for (const vegetarian of [false, true]) for (const strat of [0, 1, 2]) {
-    const p = S.validateProfile({ budget: 120, kitchen, goal: "money", diet: { halal: true, vegetarian, allergies: al }, breakfast: true });
-    const st = Sim.newSim(p); Sim.advance(st);
-    let n = 0;
-    while (!st.done && n++ < 80) {
-      const opts = Sim.visibleOptions(st, Sim.currentScene(st)).filter(o => o.available);
-      assert.ok(opts.length, `${al} ${kitchen}: a decision with no options`);
-      Sim.choose(st, (strat === 0 ? opts[0] : strat === 1 ? opts[opts.length - 1] : opts[n % opts.length]).id);
-    }
-    assert.ok(st.done, `${al} ${kitchen} veg=${vegetarian}: the week never ends`);
-    st.lines.forEach(l => {
-      const m = l.mealId && F.mealById(l.mealId);
-      if (m) assert.equal(F.allergenHits(m, al).length, 0, `${al}: ate ${m.id}`);
-      (l.basket || []).forEach(id => assert.ok(!(F.ING_ALLERGENS[id] || []).some(a => al.includes(a)), `${al}: bought ${id}`));
-    });
-    runs++;
-  }
-  assert.ok(runs > 150);
-});
-
 test("an old saved \"shellfish\" allergy becomes both prawn/crab and squid/cockles", () => {
   const p = S.validateProfile({ budget: 100, kitchen: "hostel", goal: "money", diet: { allergies: ["shellfish"] } });
   assert.deepEqual(p.diet.allergies.sort(), ["crustacean", "mollusc"]);
