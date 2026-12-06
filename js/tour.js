@@ -1,16 +1,12 @@
-// First-use walkthrough. No sample meals are logged or plans created by the tour.
+// Optional walkthrough, opened from Home or Setup. No sample meals are logged or plans created by the tour.
 const MakanTour = (() => {
   'use strict';
   const KEY = 'ma-tour-v1';
   const steps = [
     { route: 'home', target: '#pick-now', tag: '01 / YOUR NEXT MEAL', title: 'Start with “makan apa?”', text: 'This button picks one meal for your budget, food rules and time of day. Eating with friends? The group option combines everyone’s rules.', icon: 'plate' },
     { route: 'pick?slot=L', target: '.pick-card', tag: '02 / UNDERSTAND YOUR PICK', title: 'A meal. And the reasons.', text: 'Check the price, why it fits and the usual allergens. Save a favourite, ask for another pick, or log it with “I’ll eat this”. This tour won’t log anything for you.', icon: 'check' },
-    { route: 'home', target: '.today-card', tag: '03 / YOUR DAY, AT A GLANCE', title: 'Small choices add up.', text: 'Log breakfast, lunch, dinner or a snack here. Your weekly money and today’s fruit and vegetables update from your entries. Plan helps you organise a whole week and its shopping list.', icon: 'wallet' },
-    { route: 'home', target: '[data-tab="plan"]', tag: '04 / THINK AHEAD', title: 'A whole week. One plan.', text: 'Plan builds a week of meals around your budget, kitchen and food rules. It also prepares a shopping list, cooking-ahead ideas and a daily check-in. Open it when you’re ready; the tour won’t create a plan.', icon: 'calendar' },
-    { route: 'collection', target: '.collection-filters', tag: '05 / FIND YOUR FAVOURITES', title: 'Your own little menu.', text: 'Search meals, sort by cost or time, and filter for quick options. Save meals to find them again. Your current dietary and kitchen rules still apply.', icon: 'star' },
-    { route: 'learn', target: '.learn-grid', tag: '06 / FOOD FOR THOUGHT', title: 'Curiosity looks good on you.', text: 'Explore local swaps, food myths, cooking tips and the plate check. Every fact includes an evidence label, so you can see how well it is supported.', icon: 'leaf' },
-    { route: 'tools', target: '.tool-list', tag: '07 / THE HANDY EXTRAS', title: 'A toolkit for real life.', text: 'More is home to receipts, spending, stall prices, your plan check-in and the practice-week game. Open each tool when you need it; no need to do everything at once.', icon: 'more' },
-    { route: 'tools', target: '#replay-tour', tag: '08 / YOU’RE READY', title: 'Your table is ready.', text: 'This guide will now stay out of your way. Find “Show me around” here in More, or in Setup, whenever you want another walkthrough.', icon: 'check' }
+    { route: 'home', target: '.today-card', tag: '03 / YOUR DAY, AT A GLANCE', title: 'Small choices add up.', text: 'Log breakfast, lunch, dinner or a snack here. Your weekly money and today’s fruit and vegetables update from your entries.', icon: 'wallet' },
+    { route: 'home', target: '[data-tab="plan"]', tag: '04 / THINK AHEAD', title: 'A whole week. One plan.', text: 'Plan builds a week of meals around your budget, kitchen and food rules, with a shopping list. Replay this guide any time from Setup.', icon: 'calendar' }
   ];
   const raw = storeGet(KEY, null);
   let state = { completed: !!(raw && raw.completed === true), setupAcknowledged: !!(raw && raw.setupAcknowledged === true), step: raw && Number.isInteger(raw.step) && raw.step >= 0 && raw.step < steps.length ? raw.step : 0 };
@@ -21,7 +17,7 @@ const MakanTour = (() => {
     if (dialog) return;
     dialog = document.createElement('dialog'); dialog.id = 'app-tour'; dialog.className = 'app-tour';
     dialog.setAttribute('aria-labelledby', 'tour-title'); dialog.setAttribute('aria-describedby', 'tour-description');
-    dialog.addEventListener('cancel', e => { e.preventDefault(); if (replay) close(); });
+    dialog.addEventListener('cancel', e => { e.preventDefault(); finish(); });
     document.body.appendChild(dialog);
 
   }
@@ -41,7 +37,7 @@ const MakanTour = (() => {
   }
   function welcome() {
     active = true; previousFocus = document.activeElement;
-    show(`<div class="tour-card tour-welcome"><div class="tour-welcome-art">${mascot()}<span>YOUR MAKAN MATE</span></div><p class="eyebrow">BEFORE WE TAKE YOUR ORDER</p><h2 id="tour-title">New here?<br><em>Pull up a chair.</em></h2><p id="tour-description">We’ll help you set your food rules, then show you how meal picks, your budget and the other tools fit together. This first walkthrough is required; after that it’s yours to replay whenever you like.</p><div class="tour-welcome-note">${icon('lock')} No sign-up. Your choices stay on this device.</div><button class="btn" type="button" data-tour-next>First, my food rules ${icon('arrow')}</button></div>`);
+    show(`<div class="tour-card tour-welcome"><div class="tour-welcome-art">${mascot()}<span>YOUR MAKAN MATE</span></div><p class="eyebrow">BEFORE WE TAKE YOUR ORDER</p><h2 id="tour-title">New here?<br><em>Pull up a chair.</em></h2><p id="tour-description">We’ll help you set your food rules, then show you how meal picks, your budget and the other tools fit together. You can skip this and replay it whenever you like.</p><div class="tour-welcome-note">${icon('lock')} No sign-up. Your choices stay on this device.</div><button class="btn" type="button" data-tour-next>First, my food rules ${icon('arrow')}</button></div>`);
     dialog.querySelector('[data-tour-next]').addEventListener('click', () => {
       state.setupAcknowledged = true; save(); close();
       if (!document.querySelector('#setup-form')) location.hash = 'home';
@@ -126,27 +122,30 @@ const MakanTour = (() => {
     document.body.classList.add('tour-open');
     const target = targetFor(step);
     reveal(target);
-    show(`<div class="tour-spotlight" aria-hidden="true"></div><div class="tour-card"><div class="tour-card-top"><span class="tour-symbol" aria-hidden="true">${icon(step.icon)}</span>${replay ? '<button type="button" class="btn btn-ghost" data-tour-close aria-label="Close walkthrough">Close</button>' : '<span class="tour-required">FIRST-VISIT GUIDE</span>'}</div><p class="eyebrow">${step.tag}</p><h2 id="tour-title">${step.title}</h2><p id="tour-description">${step.text}</p><div class="tour-progress" role="img" aria-label="Step ${state.step + 1} of ${steps.length}">${steps.map((_,i)=>`<span class="${i <= state.step ? 'done' : ''}"></span>`).join('')}</div><div class="tour-controls"><button type="button" class="btn btn-ghost" data-tour-back ${state.step === 0 ? 'disabled' : ''}>${icon('back')} Back</button><span class="tour-count">${state.step + 1} / ${steps.length}</span><button type="button" class="btn" data-tour-next>${state.step === steps.length - 1 ? 'Let’s makan' : 'Next'} ${icon('arrow')}</button></div></div>`);
+    show(`<div class="tour-spotlight" aria-hidden="true"></div><div class="tour-card"><div class="tour-card-top"><span class="tour-symbol" aria-hidden="true">${icon(step.icon)}</span><button type="button" class="btn btn-ghost" data-tour-close aria-label="Close walkthrough">${replay ? 'Close' : 'Skip'}</button></div><p class="eyebrow">${step.tag}</p><h2 id="tour-title">${step.title}</h2><p id="tour-description">${step.text}</p><div class="tour-progress" role="img" aria-label="Step ${state.step + 1} of ${steps.length}">${steps.map((_,i)=>`<span class="${i <= state.step ? 'done' : ''}"></span>`).join('')}</div><div class="tour-controls"><button type="button" class="btn btn-ghost" data-tour-back ${state.step === 0 ? 'disabled' : ''}>${icon('back')} Back</button><span class="tour-count">${state.step + 1} / ${steps.length}</span><button type="button" class="btn" data-tour-next>${state.step === steps.length - 1 ? 'Let’s makan' : 'Next'} ${icon('arrow')}</button></div></div>`);
     position();
     if (target) track(target);
     dialog.querySelector('[data-tour-back]').addEventListener('click', () => { if (state.step > 0) { state.step--; if (!replay) save(); draw(); } });
-    dialog.querySelector('[data-tour-close]')?.addEventListener('click', close);
+    dialog.querySelector('[data-tour-close]')?.addEventListener('click', finish);
     dialog.querySelector('[data-tour-next]').addEventListener('click', () => {
       if (state.step < steps.length - 1) { state.step++; if (!replay) save(); draw(); return; }
-      state.completed = true; state.setupAcknowledged = true; state.step = 0;
-      const persisted = save(); close();
-      document.getElementById('announcer').textContent = persisted ? 'Walkthrough complete. Replay it from More or Setup.' : 'Walkthrough complete. Storage is unavailable, so this device may show it again next time.';
+      finish();
       location.hash = 'home';
     });
+  }
+  // Closing, skipping or finishing all end the guide for good on this device
+  function finish() {
+    state.completed = true; state.setupAcknowledged = true; state.step = 0;
+    save(); close();
+    document.getElementById('announcer').textContent = 'Guide closed. Replay it any time from Setup.';
   }
   function onRender(profile) {
     runtimeProfile = profile || loadProfile();
     if (queued) return; queued = true;
     requestAnimationFrame(() => {
       queued = false;
-      if (!hasProfile()) { if (!state.completed && !state.setupAcknowledged && !active) welcome(); else if (!state.completed && state.setupAcknowledged && !document.querySelector('#setup-form')) location.hash = 'home'; return; }
-      if (!state.completed && !active) { active = true; replay = false; previousFocus = document.activeElement; }
-      if (active) draw();
+      // The guide never starts by itself: people open it from Home or Setup
+      if (active && hasProfile()) draw();
     });
   }
   function start() {

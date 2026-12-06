@@ -1,13 +1,12 @@
 // =============================================================
-// makanui.js — Makan Apa? screens: Home, Pick for me, Eating with friends, Learn (goals, swaps,
-// pairings, cooking, unsung heroes, "Which has more?", Plate check).
+// makanui.js — Makan Apa? screens: Home, Pick for me, Eating with friends, Meal collection.
 // The maths lives in makan.js and the sourced facts in knowledge.js; this is the interface.
 // app.js passes `ui` (its helpers and state) to render().
 // =============================================================
 /* global KEYS, storeGet, storeSet, MEALS, mealById, mealStats, VENUES, ALLERGENS, allergenName, healthyPlate, FV_TARGET_G, SOURCES,
    KNOWLEDGE, SWAPDATA, MK_SLOT_NAME, HOME_ITEMS, mkSlotForHour, pick, validateAte, logAte, weekState, mealBudgetFor, groupPick,
    quizQuestions, plateCheck, keyOf, ingShort, planDay, validateLog, record, summary, toKey, addDays, PLAN_SLOTS, defaultProfile, validateHistory, evaluate */
-const MA_ROUTES = ["home", "collection", "pick", "friends", "learn", "goals", "goal", "swaps", "pairs", "cook", "heroes", "quiz", "plate"];
+const MA_ROUTES = ["home", "collection", "pick", "friends"];
 
 const MA_UI = (function () {
   "use strict";
@@ -170,14 +169,14 @@ const MA_UI = (function () {
     ui.view.innerHTML = `<div class="page home">
       <section class="home-hero">
         <p class="eyebrow">${new Date().toLocaleDateString("en-MY", { weekday: "long", day: "numeric", month: "short" })}</p>
-        <div class="home-hero-copy"><span class="menu-kicker">YOUR DAILY FOOD COMPANION</span><h1>What’s on<br><em>your plate?</em></h1>
-        <p class="lead">One good meal, matched to your budget and food rules.</p>
-        <a class="btn btn-hero" href="#pick?slot=${slot}" id="pick-now">${ui.icon("plate")} Pick my ${slotWord(slot)}</a>
+        <div class="home-hero-copy"><h1>What’s for<br><em>${slot === "S" ? "a snack" : slotWord(slot)}?</em></h1>
+        <p class="lead">Get a meal that fits your budget and food rules.</p>
+        <a class="btn btn-hero" href="#pick?slot=${slot}" id="pick-now">${ui.icon("plate")} ${slot === "S" ? "Pick a snack" : `Pick my ${slotWord(slot)}`}</a>
         <div class="home-alt">
           <a class="btn btn-quiet" href="#friends">${ui.icon("users")} With friends</a>
           <a class="btn btn-quiet" href="#plan">${ui.icon("calendar")} Plan my week</a>
-        </div><p class="home-footnote">${ui.icon("check")} Your rules. Your budget. Always.</p></div>
-        <div class="home-food-scene" aria-hidden="true"><img src="assets/food/kopitiam-hero.png" alt="" width="1536" height="1024"><span class="food-sticker">makan<br><strong>time!</strong></span><span class="scene-label">A little local flavour</span></div>
+        </div></div>
+        <div class="home-food-scene" aria-hidden="true"><img src="assets/food/kopitiam-hero.webp" alt="" width="1536" height="1024"></div>
       </section>
       ${guide ? `<section class="card guide" aria-labelledby="guide-h">
         <h2 id="guide-h" class="card-title">${ui.icon("info")} How it works</h2>
@@ -209,10 +208,10 @@ const MA_UI = (function () {
         <p class="tiny muted gauge-note">${ui.rm0(prof.budget)} a week, ${st.mode === "plan" ? "from your plan's check-in" : st.fromPlan ? "from meals you logged and your plan's check-in since Monday" : "from meals you logged since Monday"}. Fruit and veg: WHO suggests at least ${FV_TARGET_G} g a day${sourceA("WHO_D")}.</p>
         ${planNext ? `<p class="small plan-next">${ui.icon("calendar")} Your plan says ${slotWord(planNext)}: <strong>${ui.esc(mealById(st.plan.plan[st.idx][planNext]).name)}</strong>.</p>` : ""}
       </section>`}
-      <section class="home-quick-menu" aria-labelledby="quick-menu-title"><div class="quick-menu-label"><p class="eyebrow">LET’S MAKE IT EASY</p><h2 id="quick-menu-title">Make it<br><em>your kind.</em></h2></div><button type="button" class="quick-mood" data-quick-mood="quick"><span class="mood-icon">${ui.icon("bolt")}</span><strong>Between classes.</strong><small>15 minutes or less</small><span class="mood-arrow" aria-hidden="true">↗</span></button><button type="button" class="quick-mood" data-quick-mood="light"><span class="mood-icon">${ui.icon("leaf")}</span><strong>Keep it light.</strong><small>A lighter meal mood</small><span class="mood-arrow" aria-hidden="true">↗</span></button><button type="button" class="quick-mood" data-quick-mood="cook"><span class="mood-icon">${ui.icon("pot")}</span><strong>Made by me.</strong><small>Cook or kettle options</small><span class="mood-arrow" aria-hidden="true">↗</span></button></section>
-      <section class="home-discover card"><div><p class="eyebrow">THE EVERYDAY MENU</p><h2>Keep your favourites close.</h2><p class="muted small">Browse meals that fit your food rules, or return to something you love.</p></div><div class="btn-row"><a class="btn btn-quiet" href="#collection">${ui.icon("plate")} Explore meals</a><a class="btn btn-ghost" href="#collection?saved=1">${ui.icon("star")} Saved meals</a></div></section>
-      ${guide ? "" : `<a class="fact-teaser" href="#heroes?i=${heroI}"><span class="ft-label">${ui.icon("star")} Did you know?</span>
-        <span class="ft-text"><strong>${ui.esc(hero.name)}${hero.zh ? ` ${ui.esc(hero.zh)}` : ""}:</strong> ${ui.esc(firstSentence(hero.fact))}</span>${ui.icon("arrow")}</a>`}
+      <section class="home-quick-menu" aria-labelledby="quick-menu-title"><div class="quick-menu-label"><h2 id="quick-menu-title">Pick by mood</h2></div><button type="button" class="quick-mood" data-quick-mood="quick"><span class="mood-icon">${ui.icon("bolt")}</span><strong>Between classes.</strong><small>15 minutes or less</small><span class="mood-arrow" aria-hidden="true">↗</span></button><button type="button" class="quick-mood" data-quick-mood="light"><span class="mood-icon">${ui.icon("leaf")}</span><strong>Keep it light.</strong><small>A lighter meal mood</small><span class="mood-arrow" aria-hidden="true">↗</span></button><button type="button" class="quick-mood" data-quick-mood="cook"><span class="mood-icon">${ui.icon("pot")}</span><strong>Made by me.</strong><small>Cook or kettle options</small><span class="mood-arrow" aria-hidden="true">↗</span></button></section>
+      <section class="home-discover card"><div><h2>Meal collection</h2></div><div class="btn-row"><a class="btn btn-quiet" href="#collection">${ui.icon("plate")} Explore meals</a><a class="btn btn-ghost" href="#collection?max=5">${ui.icon("wallet")} RM5 or less</a><a class="btn btn-ghost" href="#collection?saved=1">${ui.icon("star")} Saved meals</a><button type="button" class="btn btn-ghost" data-replay-tour>${ui.icon("info")} Show me around</button></div></section>
+      ${guide ? "" : `<p class="fact-teaser"><span class="ft-label">${ui.icon("star")} Did you know?</span>
+        <span class="ft-text"><strong>${ui.esc(hero.name)}${hero.zh ? ` ${ui.esc(hero.zh)}` : ""}:</strong> ${ui.esc(firstSentence(hero.fact))}</span></p>`}
     </div>`;
     $$("[data-quick-mood]").forEach(b => b.addEventListener("click", () => {
       const p = loadPrefs();
@@ -716,282 +715,51 @@ const MA_UI = (function () {
     });
   }
 
-  // ---------- one card per screen, with Previous / Next (each card has its own address) ----------
-  let lastPager = null;
-  function pagerPage({ route, back, backLabel, title, lead, items, itemHtml, filters, extraQuery = "" }) {
-    const q = query();
-    const n = items.length;
-    const i = Math.max(0, Math.min(n - 1, Number.parseInt(q.get("i"), 10) || 0));
-    const key = `${route}?${extraQuery}`;
-    const turned = lastPager && lastPager.key === key && lastPager.i !== i;
-    lastPager = { key, i };
-    const href = j => `#${route}?${extraQuery}${extraQuery ? "&" : ""}i=${j}`;
-    ui.view.innerHTML = `<div class="page narrow pager-page">
-      <div class="pick-head">${backTo(back, backLabel)}<h1>${title}</h1></div>
-      ${lead ? `<p class="small muted pager-lead">${lead}</p>` : ""}
-      ${filters || ""}
-      ${n ? `<article class="card pager-card" aria-roledescription="card" aria-label="${i + 1} of ${n}">${itemHtml(items[i], i)}</article>
-      <nav class="pager-nav" aria-label="${ui.esc(title.replace(/<[^>]+>/g, ""))}: cards">
-        ${i > 0 ? `<a class="btn btn-quiet" href="${href(i - 1)}" rel="prev">${ui.icon("back")} Previous</a>` : `<span class="btn btn-quiet" aria-disabled="true">${ui.icon("back")} Previous</span>`}
-        <span class="pager-count num" aria-live="polite">${i + 1} of ${n}</span>
-        ${i < n - 1 ? `<a class="btn" href="${href(i + 1)}" rel="next">Next ${ui.icon("arrow")}</a>` : `<a class="btn" href="${back}">Done ${ui.icon("check")}</a>`}
-      </nav>` : `<p class="muted">Nothing here for your food rules.</p>`}
-    </div>`;
-    // Turning a card: focus stays with the cards (not back at the page title) and the position is read out
-    if (turned) setTimeout(() => { const c = $(".pager-card"); if (c) { c.setAttribute("tabindex", "-1"); c.focus({ preventScroll: true }); } ui.say(`${i + 1} of ${n}`); }, 0);
-  }
-
-  const LEARN_TILES = [
-    { href: "#goals", icon: "star", title: "I want…", sub: "Foods for eyes, energy, bones and more" },
-    { href: "#swaps", icon: "swap", title: "Smart swaps", sub: "Imported “superfoods” vs cheaper local food" },
-    { href: "#pairs", icon: "alert", title: "Myth or real?", sub: "Foods that “clash” (食物相克), tested" },
-    { href: "#cook", icon: "pot", title: "Cook it better", sub: "Keep more of the vitamins" },
-    { href: "#heroes", icon: "leaf", title: "Unsung local heroes", sub: "Cheap local foods, surprising facts" },
-    { href: "#quiz", icon: "dice", title: "Which has more?", sub: "5 quick questions" },
-    { href: "#plate", icon: "plate", title: "Plate check", sub: "Is it suku-suku separuh?" }
-  ];
-  function renderLearn() {
-    const L = loadLearn();
-    ui.view.innerHTML = `<div class="page learn">
-      <div class="section-masthead learn-masthead"><div><p class="eyebrow">A LITTLE FOOD FOR THOUGHT</p><h1>Learn about food</h1><p class="lead">Practical food knowledge, with the evidence behind it.</p></div><span class="masthead-doodle" aria-hidden="true">${ui.icon("leaf")}<small>stay curious.</small></span></div>
-      <ul class="learn-grid">${LEARN_TILES.map((t, i) => `${i === 0 ? '<li class="hub-group-label"><h2>Everyday food knowledge</h2><p>Explore ingredients, habits and local alternatives.</p></li>' : i === 5 ? '<li class="hub-group-label"><h2>Try it yourself</h2><p>Put what you learn into practice.</p></li>' : ""}<li><a class="learn-tile" href="${t.href}"><span class="tile-number" aria-hidden="true">0${i + 1}</span>${ui.icon(t.icon)}<span><strong>${t.title}</strong><small>${t.sub}${t.href === "#quiz" && L.best !== null ? ` · best ${L.best}/5` : ""}</small></span></a></li>`).join("")}
-        <li><button type="button" class="learn-tile" id="badges-help" aria-haspopup="dialog">${ui.icon("info")}<span><strong>Evidence labels</strong><small>What “strong”, “some”, “lab only” and “myth” mean</small></span></button></li></ul>
-    </div>`;
-    $("#badges-help").addEventListener("click", () => ui.openSheet("Evidence labels", `<ul class="ev-legend-list">${["strong", "some", "lab", "myth"].map(k => `<li>${badge(k)} <span>${LEVEL[k].tip}</span></li>`).join("")}</ul>
-      <p class="small muted">Every tip links to its source. Nutrient numbers come from official food tables (USDA FoodData Central, Malaysia's MyFCD); prices from KPDN PriceCatcher or a named shop on a named date.</p>`));
-  }
-  function renderGoals() {
-    ui.view.innerHTML = `<div class="page narrow">
-      <div class="pick-head">${backTo("#learn", "Learn")}<h1>I want…</h1></div>
-      <ul class="goal-grid">${KNOWLEDGE.goals.map(g => `<li><a class="goal-tile" href="#goal?id=${g.id}">${ui.icon(GOAL_ICON[g.id] || "leaf")}<span>${ui.esc(g.title)}</span>${ui.icon("arrow")}</a></li>`).join("")}</ul>
-    </div>`;
-  }
-  const GOAL_ICON = { eyes: "eye", iron: "bolt", bones: "bone", digestion: "leaf", muscle: "dumbbell", bloodpressure: "heart", focus: "book" };
-  function loadLearn() {
-    const raw = storeGet(KEYS.learn, null) || {};
-    return { best: Number.isInteger(raw.best) && raw.best >= 0 && raw.best <= 5 ? raw.best : null, played: Number.isInteger(raw.played) && raw.played >= 0 ? raw.played : 0 };
-  }
-
-  const COST = { low: "Cheap", mid: "Mid-price", high: "Pricey" };
-  const EASY = { everywhere: "Easy to find", "wet market": "Wet market", supermarket: "Supermarket", imported: "Imported" };
-  const COST_RANK = { low: 0, mid: 1, high: 2 }, EASY_RANK = { everywhere: 0, "wet market": 1, supermarket: 2, imported: 3 };
-  function foodFits(f, prof) {
-    if (prof.diet.halal && f.halal === false) return false;
-    if (prof.diet.vegetarian && f.vegetarian === false) return false;
-    if ((f.allergens || []).some(a => prof.diet.allergies.includes(a))) return false;
-    return true;
-  }
-  function renderGoal() {
-    const prof = ui.profile() || defaultProfile();
-    const q = query();
-    const g = KNOWLEDGE.goals.find(x => x.id === q.get("id")) || KNOWLEDGE.goals[0];
-    const tab = q.get("tab") === "know" ? "know" : "foods";
-    const fits = g.foods.filter(f => foodFits(f, prof));
-    const hidden = g.foods.length - fits.length;
-    const from = q.get("from");
-    const tabs = `<nav class="tabs-inline" aria-label="${ui.esc(g.title)}">
-        <a href="#goal?id=${g.id}" ${tab === "foods" ? 'aria-current="page"' : ""}>Foods that help (${fits.length})</a>
-        <a href="#goal?id=${g.id}&tab=know" ${tab === "know" ? 'aria-current="page"' : ""}>Good to know (${(g.cautions || []).length})</a>
-      </nav>`;
-    const rest = g.plain.slice(firstSentence(g.plain).length).trim();
-    const head = `<details class="goal-about"><summary>${ui.esc(firstSentence(g.plain))}${rest ? ` <span class="more">More</span>` : ""}</summary>${rest ? `<p class="small">${ui.esc(rest)}</p>` : ""}${evLine(g.evidence)}</details>${tabs}
-      ${tab === "foods" && hidden ? `<p class="tiny muted">${hidden} food${hidden > 1 ? "s" : ""} hidden for your food rules or allergies. Cheapest and easiest first.</p>` : tab === "foods" ? `<p class="tiny muted">Cheapest and easiest first.</p>` : ""}
-      ${from ? `<div class="banner" role="status">${ui.icon("info")}<p>Instead of ${ui.esc(from)}, try this.</p></div>` : ""}`;
-    if (tab === "know") {
-      pagerPage({ route: "goal", extraQuery: `id=${g.id}&tab=know`, back: "#goals", backLabel: "I want…", title: `${ui.icon(GOAL_ICON[g.id] || "leaf")} ${ui.esc(g.title)}`, filters: head,
-        items: g.cautions || [], itemHtml: c => `<p>${ui.esc(c.text)}</p>${evLine(c.evidence)}` });
-    } else {
-      pagerPage({ route: "goal", extraQuery: `id=${g.id}`, back: "#goals", backLabel: "I want…", title: `${ui.icon(GOAL_ICON[g.id] || "leaf")} ${ui.esc(g.title)}`, filters: head,
-        items: fits, itemHtml: (f, i) => foodHtml(f, i, fits, g) });
-    }
-    ui.view.querySelector(".pager-page h1").classList.add("icon-h1");
-    $$("[data-hard]").forEach(b => b.addEventListener("click", () => {
-      const i = Number(b.dataset.hard);
-      const f = fits[i];
-      const alt = fits.findIndex((x, j) => j !== i && COST_RANK[x.cost] <= COST_RANK[f.cost] && EASY_RANK[x.easy] <= EASY_RANK[f.easy] && (COST_RANK[x.cost] < COST_RANK[f.cost] || EASY_RANK[x.easy] < EASY_RANK[f.easy]));
-      const box = ui.view.querySelector(`[data-alt="${i}"]`);
-      const sw = KNOWLEDGE.swaps.find(s => s.from.toLowerCase().replace(/\s*\(.*\)$/, "") === f.name.toLowerCase().replace(/\s*\(.*\)$/, ""));
-      if (alt >= 0) { location.hash = `goal?id=${g.id}&i=${alt}&from=${encodeURIComponent(f.name)}`; return; }
-      box.hidden = false;
-      box.innerHTML = sw ? `<p class="small"><strong>Swap:</strong> ${ui.esc(sw.from)} → ${ui.esc(sw.to)}. ${ui.esc(sw.why)}</p>${evLine(sw.evidence)}`
-        : `<p class="small">This is already one of the cheapest and easiest foods for this goal. Small amounts count too.</p>`;
-      box.setAttribute("tabindex", "-1"); box.focus();
-    }));
-  }
-  function foodHtml(f, i) {
-    return `<h2 class="card-title">${ui.esc(f.name)}${f.zh ? ` <span class="zh">${ui.esc(f.zh)}</span>` : ""}${f.ms && f.ms !== f.name ? ` <span class="muted small">${ui.esc(f.ms)}</span>` : ""}</h2>
-      <p class="food-tags"><span class="tag">${COST[f.cost] || ""}</span><span class="tag">${EASY[f.easy] || ""}</span>${f.halal === false ? `<span class="tag flag">Not halal</span>` : ""}${(f.allergens || []).length ? `<span class="tag">Contains ${f.allergens.map(allergenName).join(", ").toLowerCase()}</span>` : ""}</p>
-      <p>${ui.esc(f.why)}</p>
-      ${evLine(f.evidence)}
-      <button type="button" class="btn btn-ghost hard-btn" data-hard="${i}">${ui.icon("wallet")} Too pricey or hard to find?</button>
-      <div class="alt" data-alt="${i}" hidden></div>`;
-  }
-
-  function renderSwaps() {
-    const byId = id => SWAPDATA.foods.find(f => f.id === id);
-    const extra = SWAPDATA.swaps.filter(s => !KNOWLEDGE.swaps.some(k => k.fromId === s.from && k.toId === s.to))
-      .map(v => ({ v, a: byId(v.from), b: byId(v.to) })).filter(x => x.a && x.b);
-    const items = KNOWLEDGE.swaps.map(s => ({ s, a: byId(s.fromId), b: byId(s.toId), v: SWAPDATA.swaps.find(x => x.from === s.fromId && x.to === s.toId) })).concat(extra);
-    const priceRow = (a, b) => a && b ? `<p class="tiny muted">Prices: ${ui.esc(a.name)} about RM ${a.rmPerKg.toFixed(2)}/kg${srcBits(a.priceSource)}; ${ui.esc(b.name)} about RM ${b.rmPerKg.toFixed(2)}/kg${srcBits(b.priceSource)}. Per 100 g raw.</p>` : "";
-    const nm = (name, zh, ms) => `<span>${ui.esc(name)}${ms && ms !== name ? ` <span class="ms">${ui.esc(ms)}</span>` : ""}${zh ? ` <span class="zh">${ui.esc(zh)}</span>` : ""}</span>`;
-    const more = inner => `<details class="card-more"><summary>Prices and sources</summary>${inner}</details>`;
-    pagerPage({ route: "swaps", back: "#learn", backLabel: "Learn", title: "Smart swaps",
-      lead: "Imported “superfoods” vs local food: what the numbers say, including where the local food loses.",
-      items, itemHtml: x => x.s
-        ? `<h2 class="swap-title">${nm(x.s.from, x.s.fromZh, x.a && x.a.local)} ${ui.icon("arrow")} ${nm(x.s.to, x.s.toZh, x.b && x.b.local)}</h2>${avoidTag([x.s.to])}<p>${ui.esc(x.s.why)}</p>${x.v && (x.v.wins || x.v.loses) ? winLose(x.v) : ""}${evLine({ ...x.s.evidence, url: "", source: "" }).replace(/<p class="ev-line">/, '<p class="ev-line">')}${more(`${priceRow(x.a, x.b)}${evLine(x.s.evidence)}`)}`
-        : `<h2 class="swap-title">${nm(x.a.name, x.a.zh, x.a.local)} ${ui.icon("arrow")} ${nm(x.b.name, x.b.zh, x.b.local)}</h2><p>${ui.esc(x.v.verdict)}</p>${winLose(x.v)}
-           ${more(`${priceRow(x.a, x.b)}<p class="ev-line">${badge("strong")} ${srcLink({ source: x.a.nutrientSource.name, url: x.a.nutrientSource.url })} · ${srcLink({ source: x.b.nutrientSource.name, url: x.b.nutrientSource.url })}</p>`)}` });
-  }
-  const srcBits = s => s && s.url ? ` (<a class="src" href="${ui.esc(s.url)}" target="_blank" rel="noopener">source${s.date ? ", " + ui.esc(s.date) : ""}</a>)` : "";
-  // "vitC per 100 g", "vitC per RM", … → "vitamin C" (both), "per ringgit only: iron"
-  const NUT = { vitC: "vitamin C", vitA: "vitamin A", vitK: "vitamin K", vitA_RE: "vitamin A" };
-  function nutList(list) {
-    const per100 = new Set(), perRm = new Set();
-    (list || []).forEach(x => { const m = /^(.+?) per (100 g|RM)$/i.exec(String(x).trim()); if (!m) { per100.add(String(x)); perRm.add(String(x)); return; } (m[2] === "RM" ? perRm : per100).add(m[1]); });
-    const name = k => NUT[k] || k;
-    const both = [...per100].filter(k => perRm.has(k)).map(name);
-    const only100 = [...per100].filter(k => !perRm.has(k)).map(name);
-    const onlyRm = [...perRm].filter(k => !per100.has(k)).map(name);
-    return [both.join(", "), only100.length ? `per 100 g only: ${only100.join(", ")}` : "", onlyRm.length ? `per ringgit only: ${onlyRm.join(", ")}` : ""].filter(Boolean).join("; ");
-  }
-  const winLose = v => `<div class="winlose">${(v.wins || []).length ? `<p class="small">${ui.icon("check")} <strong class="good">Local wins:</strong> ${ui.esc(nutList(v.wins))}</p>` : ""}${(v.loses || []).length ? `<p class="small">${ui.icon("x")} <strong class="bad">Local loses:</strong> ${ui.esc(nutList(v.loses))}</p>` : ""}</div>`;
-
-  // Allergens of the foods named in swaps and heroes (so they're flagged for people who avoid them)
+  // Allergens of foods named in the daily fact (so they're skipped for people who avoid them)
   const NAMED_ALLERGENS = { "ikan bilis": ["fish"], tempeh: ["soy"], tauhu: ["soy"], "calcium-set tofu": ["soy"], "egg yolk": ["egg"], eggs: ["egg"], "ikan kembung": ["fish"], salmon: ["fish"], milk: ["milk"] };
   const namedAllergens = name => NAMED_ALLERGENS[String(name).toLowerCase().replace(/\s*\(.*\)$/, "")] || [];
-  function avoidTag(names) {
-    const prof = ui.profile();
-    if (!prof) return "";
-    const hit = [...new Set(names.flatMap(namedAllergens))].filter(a => prof.diet.allergies.includes(a));
-    return hit.length ? `<p class="tag flag avoid">${ui.icon("alert")} Contains ${hit.map(allergenName).join(", ").toLowerCase()}, which you avoid</p>` : "";
-  }
-  const VERDICT = { caution: { label: "Real caution", icon: "alert" }, good: { label: "Better together", icon: "check" }, myth: { label: "Myth", icon: "x" } };
-  function renderPairs() {
-    const f = ["caution", "good", "myth"].includes(query().get("f")) ? query().get("f") : "all";
-    const items = KNOWLEDGE.pairings.filter(p => f === "all" || p.verdict === f);
-    const filters = `<nav class="tabs-inline" aria-label="Show">${[["all", "All"], ["myth", "Myths"], ["caution", "Real cautions"], ["good", "Better together"]]
-      .map(([k, l]) => `<a href="#pairs${k === "all" ? "" : `?f=${k}`}" ${f === k ? 'aria-current="page"' : ""}>${l}</a>`).join("")}</nav>`;
-    pagerPage({ route: "pairs", extraQuery: f === "all" ? "" : `f=${f}`, back: "#learn", backLabel: "Learn", title: "Myth or real?",
-      lead: "Most “foods that clash” (食物相克) warnings don't hold up when tested. A few real ones do.", filters, items,
-      itemHtml: p => `<p class="verdict ${p.verdict}">${ui.icon(VERDICT[p.verdict].icon)} ${VERDICT[p.verdict].label}</p>
-        <h2 class="card-title">${ui.esc(p.a)} <span aria-hidden="true">+</span><span class="sr-only">with</span> ${ui.esc(p.b)}</h2><p>${ui.esc(p.text)}</p>${evLine(p.evidence)}` });
-  }
-  function renderCook() {
-    pagerPage({ route: "cook", back: "#learn", backLabel: "Learn", title: "Cook it better", lead: "The same vegetables can give you more or less, depending on how you cook them.",
-      items: KNOWLEDGE.cooking, itemHtml: c => `<h2 class="card-title">${ui.esc(c.food)}</h2><p>${ui.esc(c.tip)}</p>${c.keeps ? `<p class="tiny muted">Keeps: ${ui.esc(c.keeps)}</p>` : ""}${evLine(c.evidence)}` });
-  }
-  function renderHeroes() {
-    pagerPage({ route: "heroes", back: "#learn", backLabel: "Learn", title: "Unsung local heroes", lead: "Cheap, local and easy to overlook. Each fact is checked against its source.",
-      items: KNOWLEDGE.heroes, itemHtml: h => `<h2 class="card-title">${ui.esc(h.name)}${h.zh ? ` <span class="zh">${ui.esc(h.zh)}</span>` : ""}</h2>${avoidTag([h.name])}<p>${ui.esc(h.fact)}</p>${evLine(h.evidence)}` });
-  }
 
-  // ---------- Which has more? ----------
-  let quiz = null;
-  function renderQuiz() {
-    if (!quiz) quiz = { seed: Date.now(), i: 0, score: 0, answered: null, qs: null };
-    if (!quiz.qs) quiz.qs = quizQuestions(SWAPDATA, String(quiz.seed), 5);
-    const qs = quiz.qs;
-    if (quiz.i >= qs.length) {
-      const L = loadLearn();
-      const best = Math.max(L.best || 0, quiz.score);
-      if (!quiz.saved) { storeSet(KEYS.learn, { best, played: L.played + 1 }); quiz.saved = true; }
-      ui.view.innerHTML = `<div class="page narrow quiz-page">
-        ${backTo("#learn", "Learn")}
-        <h1>${quiz.score}/${qs.length}</h1>
-        <p class="lead">${quiz.score === qs.length ? "Perfect. You know your food." : quiz.score >= 3 ? "Nice. A few surprises in there?" : "The cheap local foods often win. Now you know."} Best so far: ${best}/${qs.length}.</p>
-        <div class="btn-row"><button type="button" class="btn" id="again">${ui.icon("refresh")} Play again</button><a class="btn btn-quiet" href="#swaps">${ui.icon("swap")} See smart swaps</a></div>
-      </div>`;
-      $("#again").addEventListener("click", () => { quiz = null; renderQuiz(); ui.focusHeading(); });
-      return;
-    }
-    const q = qs[quiz.i];
-    const a = quiz.answered;
-    ui.view.innerHTML = `<div class="page narrow quiz-page">
-      ${backTo("#learn", "Learn")}
-      <p class="eyebrow">Question ${quiz.i + 1} of ${qs.length} · Score ${quiz.score}</p>
-      <h1>${ui.esc(q.prompt)}</h1>
-      <div class="quiz-options">${q.options.map(o => `<button type="button" class="quiz-opt ${a ? (o.id === q.answer ? "right" : o.id === a ? "wrong" : "") : ""}" data-ans="${o.id}" ${a ? "disabled" : ""}>
-        <span class="qo-name">${ui.esc(o.name)}</span>${o.zh ? `<span class="zh">${ui.esc(o.zh)}</span>` : ""}${a && o.id === q.answer ? `<span class="qo-mark">${ui.icon("check")} More</span>` : ""}</button>`).join("")}</div>
-      <div id="quiz-out" aria-live="polite">${a ? `<div class="card quiz-explain"><p><strong>${a === q.answer ? "Right!" : "Not this time."}</strong> ${ui.esc(q.explain)}</p>
-        <p class="ev-line">${badge("strong")} ${q.sources.map(s => srcLink({ source: s.name, url: s.url })).join(" · ")}</p>
-        <button type="button" class="btn" id="next-q">${quiz.i + 1 < qs.length ? `Next question ${ui.icon("arrow")}` : `See my score ${ui.icon("arrow")}`}</button></div>` : ""}</div>
-    </div>`;
-    $$("[data-ans]").forEach(b => b.addEventListener("click", () => {
-      quiz.answered = b.dataset.ans;
-      if (quiz.answered === q.answer) quiz.score++;
-      renderQuiz();
-      const n = $("#next-q"); if (n) n.focus();
-      ui.say(quiz.answered === q.answer ? "Right" : "Not this time");
-    }));
-    const n = $("#next-q");
-    if (n) n.addEventListener("click", () => { quiz.i++; quiz.answered = null; renderQuiz(); ui.focusHeading(); });
-  }
-
-  // ---------- Plate check ----------
-  let plate = { carb: 2, protein: 1, veg: 1, fruit: 0 };
-  const PLATE_GROUPS = [
-    { k: "carb", name: "Rice, noodles, bread" }, { k: "protein", name: "Fish, chicken, egg, tofu, dhal" },
-    { k: "veg", name: "Vegetables" }, { k: "fruit", name: "Fruit" }
-  ];
-  function renderPlate() {
-    const r = plateCheck(plate);
-    const deg = k => Math.round((r.shares[k] || 0) * 360);
-    const c1 = deg("carb"), c2 = c1 + deg("protein");
-    ui.view.innerHTML = `<div class="page narrow plate-page">
-      ${backTo("#learn", "Learn")}
-      <h1>Plate check</h1>
-      <p class="lead">Malaysia's Healthy Plate is “suku-suku separuh”: a quarter carbs, a quarter protein, half fruit and vegetables.${sourceA("PLATE")}</p>
-      <div class="plate-wrap">
-        <div class="plate-vis" role="img" aria-label="Your plate: ${Math.round(r.shares.carb * 100)}% carbs, ${Math.round(r.shares.protein * 100)}% protein, ${Math.round(r.shares.fv * 100)}% fruit and vegetables"
-          style="background: conic-gradient(var(--plate-carb) 0 ${c1}deg, var(--plate-protein) ${c1}deg ${c2}deg, var(--plate-fv) ${c2}deg 360deg)"></div>
-        <ul class="plate-legend">
-          <li><span class="sw carb"></span>Carbs ${Math.round(r.shares.carb * 100)}%</li>
-          <li><span class="sw protein"></span>Protein ${Math.round(r.shares.protein * 100)}%</li>
-          <li><span class="sw fv"></span>Fruit &amp; veg ${Math.round(r.shares.fv * 100)}%</li>
-        </ul>
-      </div>
-      <ul class="plate-steppers">${PLATE_GROUPS.map(g => `<li><span class="ps-name"><span class="sw ${g.k === "fruit" || g.k === "veg" ? "fv" : g.k}" aria-hidden="true"></span> ${g.name}</span>
-        <div class="stepper" role="group" aria-label="${g.name}: scoops"><button type="button" data-g="${g.k}" data-d="-1" aria-label="One scoop less of ${g.name}">−</button><output aria-live="polite">${plate[g.k]}</output><button type="button" data-g="${g.k}" data-d="1" aria-label="One scoop more of ${g.name}">+</button></div></li>`).join("")}</ul>
-      <div class="banner ${r.ok ? "good" : "warn"}" id="plate-out">${ui.icon(r.ok ? "check" : "info")}<div>${r.notes.map(n => `<p>${ui.esc(n)}</p>`).join("")}</div></div>
-    </div>`;
-    $$("[data-g]").forEach(b => b.addEventListener("click", () => {
-      plate[b.dataset.g] = Math.max(0, Math.min(6, plate[b.dataset.g] + Number(b.dataset.d)));
-      const sel = `[data-g="${b.dataset.g}"][data-d="${b.dataset.d}"]`;
-      renderPlate();
-      const again = $(sel); if (again) again.focus();
-    }));
-  }
-
-  // A browsable collection complements the one-pick flow without changing its engine.
   function savedMeals() { return MealCollection.cleanSaved(storeGet(KEYS.saved, [])); }
   function renderCollection() {
     const q = query();
     ui.view.innerHTML = `<div class="page collection-page">${backTo("#home", "Home")}
-      <div class="collection-masthead"><p class="eyebrow">PULL UP A CHAIR</p><h1>The everyday <em>menu.</em></h1><span class="collection-doodle" aria-hidden="true">✳</span></div>
+      <div class="collection-masthead"><h1>Meal collection</h1></div>
       <p class="lead">Every meal here fits your saved dietary rules and kitchen. Save the ones you'd come back for.</p>
       <form id="collection-form" class="collection-filters" role="search">
         <label>Find a meal<input type="search" id="meal-search" placeholder="Try rice, tofu, noodles…" maxlength="100" autocomplete="off"></label>
         <label>Sort by<select id="meal-sort"><option value="price">Lowest estimated cost</option><option value="time">Quickest first</option><option value="name">Meal name</option></select></label>
+        <label>Meal time<select id="meal-slot"><option value="">Any meal time</option><option value="B">Breakfast</option><option value="L">Lunch</option><option value="D">Dinner</option><option value="S">Snack or supper</option></select></label>
+        <label>Price per serving<select id="meal-max-cost"><option value="">Any price</option>${[3, 5, 8, 10].map(max => `<option value="${max}" ${q.get("max") === String(max) ? "selected" : ""}>${ui.rm0(max)} or less</option>`).join("")}</select></label>
         <label class="collection-check"><input type="checkbox" id="saved-only" ${q.get("saved") === "1" ? "checked" : ""}> Saved only</label>
         <label class="collection-check"><input type="checkbox" id="quick-only"> 15 minutes or less</label>
       </form><p class="small muted" id="collection-count" role="status"></p><div class="meal-grid" id="meal-results"></div>
       <p class="small muted">Illustrations are decorative, not ingredient or portion guides. Costs are estimates per serving, including ingredients you may already own. Stall recipes vary: confirm ingredients and cross-contact with the seller.</p></div>`;
     $("#collection-form").addEventListener("submit", e => e.preventDefault());
     $("#meal-search").addEventListener("input", updateCollection);
-    ["#meal-sort", "#saved-only", "#quick-only"].forEach(sel => $(sel).addEventListener("change", updateCollection));
+    ["#meal-sort", "#meal-slot", "#meal-max-cost", "#saved-only", "#quick-only"].forEach(sel => $(sel).addEventListener("change", updateCollection));
     updateCollection();
   }
   function updateCollection() {
     const saved = savedMeals();
+    const maxCost = $("#meal-max-cost").value;
     const rows = MealCollection.search(ui.profile(), { query: $("#meal-search").value, sort: $("#meal-sort").value,
+      slot: $("#meal-slot").value, maxCost: maxCost ? Number(maxCost) : undefined,
       saved, onlySaved: $("#saved-only").checked, quick: $("#quick-only").checked });
     $("#collection-count").textContent = `${rows.length} meal${rows.length === 1 ? "" : "s"} · ${saved.length} saved on this device`;
     $("#meal-results").innerHTML = rows.length ? rows.map(({meal: m, cost}) => `<article class="card meal-tile">
       <div class="meal-tile-art">${FoodArt.plate(m)}<span class="illustration-note">Meal illustration</span><span class="meal-time">${m.min} min</span></div><div class="meal-tile-top"><span class="meal-source">${ui.esc(whereLine(m))}</span><button type="button" class="btn btn-ghost" data-save-meal="${ui.esc(m.id)}" aria-pressed="${saved.includes(m.id)}" aria-label="Save ${ui.esc(m.name)}">${ui.icon("star")} ${saved.includes(m.id) ? "Saved" : "Save"}</button></div>
-      <p class="eyebrow">${ui.esc(whereLine(m))} · ${m.min} min</p><h2>${ui.esc(m.name)}</h2>
+      <h2>${ui.esc(m.name)}</h2>
       <div class="meal-tile-bottom"><strong class="num">${ui.rm(cost)}<span class="small muted"> / serving</span></strong><button class="btn btn-quiet" type="button" data-meal-details="${ui.esc(m.id)}">Details</button></div></article>`).join("") : `<div class="card collection-empty"><h2>${$("#saved-only").checked ? "Your saved meals will live here" : "No meals match just yet"}</h2><p>Try a different search or clear the filters. Your dietary rules always apply.</p><button class="btn btn-quiet" id="clear-collection" type="button">Clear filters</button></div>`;
     const clear = $("#clear-collection");
-    if (clear) clear.addEventListener("click", () => { $("#meal-search").value = ""; $("#saved-only").checked = false; $("#quick-only").checked = false; updateCollection(); $("#meal-search").focus(); });
+    if (clear) clear.addEventListener("click", () => {
+      $("#meal-search").value = "";
+      $("#meal-slot").value = "";
+      $("#meal-max-cost").value = "";
+      $("#saved-only").checked = false;
+      $("#quick-only").checked = false;
+      updateCollection();
+      $("#meal-search").focus();
+    });
     $$("[data-save-meal]").forEach(b => b.addEventListener("click", () => {
       const id = b.dataset.saveMeal, old = savedMeals();
       if (!storeSet(KEYS.saved, old.includes(id) ? old.filter(x => x !== id) : old.concat(id))) { ui.say("Could not save. Device storage may be full or blocked."); return; }
@@ -1017,15 +785,6 @@ const MA_UI = (function () {
     else if (route === "collection") renderCollection();
     else if (route === "pick") renderPick();
     else if (route === "friends") renderFriends();
-    else if (route === "learn") renderLearn();
-    else if (route === "goals") renderGoals();
-    else if (route === "goal") renderGoal();
-    else if (route === "swaps") renderSwaps();
-    else if (route === "pairs") renderPairs();
-    else if (route === "cook") renderCook();
-    else if (route === "heroes") renderHeroes();
-    else if (route === "quiz") renderQuiz();
-    else if (route === "plate") renderPlate();
   }
   return { routes: MA_ROUTES, render };
 })();

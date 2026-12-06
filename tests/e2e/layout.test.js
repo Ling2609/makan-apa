@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const {setup}=require('./helpers');
 const env=setup(test);
 const profile=JSON.stringify({budget:120,kitchen:'shared',goal:'money',diet:{halal:true,allergies:[]}});
-const selectors=['#pick-now','.pick-card','.today-card','[data-tab="plan"]','.collection-filters','.learn-grid','.tool-list','#replay-tour'];
+const selectors=['#pick-now','.pick-card','.today-card','[data-tab="plan"]'];
 async function aligned(page,index){
   await page.waitForTimeout(280);
   const result=await page.evaluate(selector=>{
@@ -21,26 +21,26 @@ async function aligned(page,index){
 test('tour borders follow exact target geometry, including first step, Plan navigation, scroll and resize',async()=>{
   for(const colorScheme of ['light','dark'])for(const width of [360,390,768,1440]){
     const {page,ctx,errors}=await env.newPage({width,height:900,colorScheme,storage:{'eft2-profile':profile,'ma-tour-v1':'null'}});
-    await page.goto(env.url('app.html#home'));await page.waitForSelector('.tour-count');
-    for(let i=0;i<8;i++){await page.waitForFunction(n=>document.querySelector('.tour-count')?.textContent===`${n} / 8`,i+1);await aligned(page,i);await page.locator('[data-tour-next]').click();}
+    await page.goto(env.url('app.html#home'));await page.waitForSelector('#pick-now');await page.locator('.home [data-replay-tour]').click();await page.waitForSelector('.tour-count');
+    for(let i=0;i<4;i++){await page.waitForFunction(n=>document.querySelector('.tour-count')?.textContent===`${n} / 4`,i+1);await aligned(page,i);await page.locator('[data-tour-next]').click();}
     assert.deepEqual(errors,[]);await ctx.close();
   }
   const {page,ctx}=await env.newPage({width:1440,height:900,storage:{'eft2-profile':profile,'ma-tour-v1':'null'}});
-  await page.goto(env.url('app.html#home'));await page.waitForSelector('.tour-count');
+  await page.goto(env.url('app.html#home'));await page.waitForSelector('#pick-now');await page.locator('.home [data-replay-tour]').click();await page.waitForSelector('.tour-count');
   for(const width of [390,1024,360,1440]){await page.setViewportSize({width,height:900});await aligned(page,0);await page.evaluate(()=>document.getElementById('view').scrollBy(0,20));await aligned(page,0);}
   await ctx.close();
 });
 test('header stays fixed, app content alone scrolls, route changes reset content, and landing header stays fixed',async()=>{
   for(const width of [390,1440]){
     const {page,ctx,errors}=await env.newPage({width,height:844,storage:{'eft2-profile':profile}});
-    for(const route of ['home','collection','plan','learn','tools','pick?slot=L']){
+    for(const route of ['home','collection','plan','friends','pick?slot=L']){
       await page.goto(env.url('app.html#'+route));await page.waitForSelector('main h1',{state:'attached'});
       await page.evaluate(()=>document.getElementById('view').scrollTo(0,300));
       const state=await page.evaluate(()=>{const m=document.getElementById('view'),h=document.querySelector('.topbar').getBoundingClientRect();return {page:scrollY,scroll:m.scrollTop,possible:m.scrollHeight-m.clientHeight,header:h.top,contentTop:m.getBoundingClientRect().top,headerBottom:h.bottom,horizontal:m.scrollWidth-m.clientWidth}});
       assert.equal(state.page,0,route+' scrolls the document');assert.equal(state.header,0,route+' header moved');assert.ok(Math.abs(state.contentTop-state.headerBottom)<1,route+' content/header mismatch');assert.ok(state.horizontal<=1,route+' horizontal content overflow');
       if(state.possible>0)assert.ok(state.scroll>0,route+' content cannot scroll');
     }
-    await page.locator('[data-tab="learn"]:visible').first().click();await page.waitForTimeout(300);assert.equal(await page.locator('#view').evaluate(e=>e.scrollTop),0);
+    await page.locator('[data-tab="plan"]:visible').first().click();await page.waitForTimeout(300);assert.equal(await page.locator('#view').evaluate(e=>e.scrollTop),0);
     await page.goto(env.url('index.html'));await page.evaluate(()=>window.scrollTo(0,500));assert.equal(await page.locator('.l-top').evaluate(e=>e.getBoundingClientRect().top),0);
     assert.deepEqual(errors,[]);await ctx.close();
   }

@@ -15,3 +15,12 @@ README.md uses [Name](https://github.com/USERNAME). Landing-page credits live in
 ## Updating an existing checkout
 
 Copy these updated files into your existing repository folder. Preserve its .git directory. Run git add ., git commit -m "Update Makan Apa branding", then git push.
+
+## Release verification
+
+Run the Verify Makan Apa workflow before publishing. After Pages deploys,
+open the actual HTTPS site and finish setup. Check that a meal can be picked,
+saved and logged, and that the RM5 filter works from Home. Reload online to
+let the service worker install, then reload offline and confirm the
+dashboard and food image still load. For updates, accept the reload prompt
+and verify that previously saved meals and settings are still present.

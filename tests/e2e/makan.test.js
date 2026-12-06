@@ -1,4 +1,4 @@
-// Makan Apa? in the browser: first run, Pick for me end to end, allergies on screen, friends, Learn pages, quiz.
+// Makan Apa? in the browser: first run, Pick for me end to end, allergies on screen, friends, phone layouts.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { setup, settle, checkScreen, finishSetup } = require("./helpers");
@@ -6,7 +6,7 @@ const { setup, settle, checkScreen, finishSetup } = require("./helpers");
 const env = setup(test);
 const profile = over => JSON.stringify({ budget: 120, kitchen: "shared", goal: "money", diet: { halal: true, vegetarian: false, noBeef: false, allergies: [] }, campusLunch: false, breakfast: true, cooks: 6, rahmah: false, preset: "normal", ...over });
 
-test("first run: 4 short steps, allergies saved, then Home with one big pick button and a guide", async () => {
+test("first run: 3 short steps, allergies saved, then Home with one big pick button and a guide", async () => {
   const { page, ctx, errors } = await env.newPage({ width: 390 });
   await page.goto(env.url("app.html"));
   await page.waitForSelector("#setup-form[data-step=rules]");
@@ -127,48 +127,15 @@ test("friends: edit a friend in the panel, the result page respects everyone", a
   await ctx.close();
 });
 
-test("Learn: one card per screen with Previous/Next, a goal's 'too pricey' jumps to a cheaper food, quiz scores", async () => {
-  const { page, ctx, errors } = await env.newPage({ width: 390 });
-  await page.goto(env.url("app.html#swaps"));
-  await page.waitForSelector(".pager-card");
-  assert.match(await page.textContent(".pager-count"), /^1 of \d+/);
-  await settle(page);
-  await page.click(".pager-nav a[rel=next]");
-  await page.waitForFunction(() => /^2 of/.test(document.querySelector(".pager-count").textContent));
-  await page.goto(env.url("app.html#pairs?f=myth"));
-  await page.waitForSelector(".verdict.myth");
-  assert.equal(await page.locator(".verdict:not(.myth)").count(), 0);
-  // A pricier food on the eyes page offers a cheaper one (sweet potato is wet market; kangkung is everywhere)
-  await page.goto(env.url("app.html#goal?id=eyes&i=3"));
-  await page.waitForSelector("[data-hard]");
-  await settle(page);
-  await page.click("[data-hard]");
-  await page.waitForSelector("[role=status] >> text=Instead of");
-  // Quiz: answer 5, see a score
-  await page.goto(env.url("app.html#quiz"));
-  for (let i = 0; i < 5; i++) {
-    await page.waitForSelector("[data-ans]");
-    await settle(page);
-    await page.locator("[data-ans]").first().click();
-    await page.waitForSelector("#next-q");
-    assert.match(await page.textContent(".quiz-explain"), /per 100 g/);
-    await page.click("#next-q");
-  }
-  await page.waitForSelector("#again");
-  assert.match(await page.textContent("main h1"), /^\d\/5$/);
-  assert.deepEqual(errors, []);
-  await ctx.close();
-});
-
 test("phone layouts have no horizontal overflow; compact tools fit and editorial screens scroll", async () => {
   const { page, ctx, errors } = await env.newPage({ width: 390, height: 844, storage: { "eft2-profile": profile({ diet: { halal: true, allergies: ["peanut"] } }), "ma-picks": JSON.stringify({ guideDone: true }) } });
   const over = {};
-  for (const r of ["home", "pick?slot=L", "friends", "learn", "goals", "goal?id=bones", "swaps", "pairs", "cook", "heroes", "quiz", "plate"]) {
+  for (const r of ["home", "pick?slot=L", "friends"]) {
     await page.goto(env.url("app.html#" + r));
     await page.waitForSelector("main h1", { state: "attached" });
     await page.waitForTimeout(150);
     const d = await page.evaluate(() => document.getElementById("view").scrollHeight - document.getElementById("view").clientHeight);
-    const editorial = ["home", "pick?slot=L", "learn"].includes(r);
+    const editorial = ["home", "pick?slot=L"].includes(r);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${r}: no sideways scrolling`);
     if (!editorial && d > 40) over[r] = d;
     if (r === "pick?slot=L") { await page.locator("#eat-this").scrollIntoViewIfNeeded(); assert.ok(await page.locator("#eat-this").isVisible()); }

@@ -1,10 +1,10 @@
-// The whole loop as a student would do it on a phone: onboarding → calibration → the week →
-// report → plan (swap, print, calendar) → start → daily check-in. Every screen is checked
+// The whole loop as a student would do it on a phone: setup → plan (swap, print, calendar) →
+// start → daily check-in. Every screen is checked
 // for serious/critical axe issues, sideways scrolling, clipped text and 44px targets.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const { setup, settle, checkScreen, finishSetup, onboard, openMore, decide, playWeek, snapshotStorage } = require("./helpers");
+const { setup, settle, checkScreen, finishSetup, openMore, snapshotStorage } = require("./helpers");
 
 const env = setup(test);
 
@@ -13,10 +13,10 @@ test("full loop on a phone, with downloads, keyboard and sheets", async () => {
 
   await page.goto(env.url("index.html"));
   await checkScreen(page, "flow landing");
-  await page.goto(env.url("app.html#week"));
+  await page.goto(env.url("app.html#plan"));
   await page.waitForSelector("#setup-form");
   await checkScreen(page, "flow setup");
-  for (const step of ["allergies", "kitchen", "budget"]) { await settle(page); await page.click("#setup-form button[type=submit]"); await page.waitForSelector(`#setup-form[data-step=${step}]`); }
+  for (const step of ["allergies", "budget"]) { await settle(page); await page.click("#setup-form button[type=submit]"); await page.waitForSelector(`#setup-form[data-step=${step}]`); }
 
   // Invalid budget is caught in-page, not with a pop-up
   await page.fill("#su-budget", "5");
@@ -28,59 +28,8 @@ test("full loop on a phone, with downloads, keyboard and sheets", async () => {
   await page.waitForSelector("#setup-error:empty", { state: "attached" });   // the error clears as soon as you edit
   await settle(page);
   await page.click("#setup-form button[type=submit]");
-  await page.waitForSelector("#calib-form");
-  await checkScreen(page, "flow calibration");
-  await settle(page);
-  await page.locator("#calib-form input[name=q1]").first().check({ force: true });
-  await page.click("#calib-form button[type=submit]");
-
-  // First decision with the keyboard (key 1), then check the result screen
-  await page.waitForSelector("button.option");
-  await checkScreen(page, "flow scene");
-  await settle(page);
-  await page.keyboard.press("1");
-  await page.waitForSelector("#next-btn");
-  await checkScreen(page, "flow result");
-  const receiptLines = await page.locator(".r-line").count();
-  assert.ok(receiptLines >= 0);
-  // Double tap: a second click straight after the screen changes must be ignored
-  await page.click("#next-btn");
-  await page.locator("button.option").first().click({ timeout: 2000 }).catch(() => {});
-  await page.waitForTimeout(100);
-  const stillOnScene = await page.locator("button.option").count();
-  assert.ok(stillOnScene > 0, "a double tap skipped a whole scene");
-
-  // A few more decisions, then reload: the week resumes where it was
-  for (let i = 0; i < 3; i++) await decide(page, 1);
-  const title = await page.textContent("h1");
-  await page.reload();
-  await page.waitForSelector("button.option");
-  assert.equal(await page.textContent("h1"), title, "reload did not resume the same scene");
-
-  // The receipt sheet on phones: opens, closes with Escape, gives focus back
-  const receiptBtn = page.locator("#hud-receipt");
-  if (await receiptBtn.isVisible()) {
-    await settle(page);
-    await receiptBtn.click();
-    await page.waitForSelector("#sheet[open]");
-    await checkScreen(page, "flow receipt sheet");
-    await page.keyboard.press("Escape");
-    await page.waitForFunction(() => !document.getElementById("sheet").open);
-    assert.equal(await page.evaluate(() => document.activeElement.id), "hud-receipt", "focus did not return to the opener");
-  }
-
-  const decisions = await playWeek(page, i => i % 2);
-  assert.ok(decisions >= 8, `only ${decisions} decisions after resume`);
-  await checkScreen(page, "flow report");
-
-  const [png] = await Promise.all([page.waitForEvent("download"), page.click("#share-btn")]);
-  assert.equal(png.suggestedFilename(), "my-food-week.png");
-  const pngHead = fs.readFileSync(await png.path()).subarray(0, 8);
-  assert.deepEqual([...pngHead], [137, 80, 78, 71, 13, 10, 26, 10]);
 
   // Plan
-  await settle(page);
-  await page.click("text=Plan my real week");
   await page.waitForSelector("#plan-start");
   await checkScreen(page, "flow plan");
   const totals = await page.evaluate(() => JSON.parse(localStorage.getItem("eft2-plan")));
@@ -158,9 +107,9 @@ test("full loop on a phone, with downloads, keyboard and sheets", async () => {
 
 test("settings: the sheet says what a change resets, and closing it keeps progress (saving with ticks: see v7 H3)", async () => {
   const { page, ctx, errors } = await env.newPage({ width: 1440, height: 900 });
-  await page.goto(env.url("app.html#week"));
-  await onboard(page, { skipGuesses: true });
-  await decide(page, 0);
+  await page.goto(env.url("app.html#plan"));
+  await finishSetup(page);
+  await page.waitForSelector("#plan-start");
   await settle(page);
   await page.click("#open-settings");
   await page.waitForSelector("#settings-form");
@@ -168,7 +117,7 @@ test("settings: the sheet says what a change resets, and closing it keeps progre
   await page.keyboard.press("Escape");
   await page.waitForFunction(() => !document.getElementById("sheet").open);
   assert.equal(await page.evaluate(() => document.activeElement.id), "open-settings");
-  assert.ok(await page.evaluate(() => localStorage.getItem("eft2-sim")), "closing settings must not reset the week");
+  assert.ok(await page.evaluate(() => localStorage.getItem("eft2-plan")), "closing settings must not reset the plan");
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -183,13 +132,13 @@ test("corrupted or hostile storage falls back to a clean start", async () => {
     theme: "neon"
   };
   const { page, ctx, errors } = await env.newPage({ width: 390, storage });
-  for (const route of ["week", "report", "plan", "today"]) {
+  for (const route of ["home", "pick", "plan", "today"]) {
     await page.goto(env.url("app.html#" + route));
     await page.waitForSelector("main#view > *");
     assert.equal(await page.locator("img[src=x]").count(), 0);
   }
-  await page.goto(env.url("app.html#week"));
-  await page.waitForSelector("#setup-form, button.option");
+  await page.goto(env.url("app.html#home"));
+  await page.waitForSelector("#setup-form, #pick-now");
   assert.deepEqual(errors, []);
   await ctx.close();
 });

@@ -55,27 +55,3 @@ test("when no week started today fits, the sheet says the exact extra cost, reco
   await ctx.close();
 });
 
-test("receipt: a line naming a different dish is flagged, unticked, and its price is not saved", async () => {
-  const { page, ctx, errors } = await env.newPage({ width: 390, storage: { "eft2-profile": profile({}) } });
-  await page.goto(env.url("app.html#receipt"));
-  await page.waitForSelector("#rc-text");
-  await page.fill("#rc-text", "Nasi Lemak Ayam Goreng Berempah 9.50\nTeh tarik 2.20");
-  await settle(page);
-  await page.click("#rc-text-form button[type=submit]");
-  await page.waitForSelector("#rc-prices");
-  const nl = page.locator("#rc-prices .check-line", { hasText: "Nasi lemak" });
-  assert.match(await nl.textContent(), /Not the same meal\?/);
-  assert.equal(await nl.locator("input").isChecked(), false);
-  const teh = page.locator("#rc-prices .check-line", { hasText: "Teh tarik" });
-  assert.doesNotMatch(await teh.textContent(), /Not the same meal/);
-  await teh.locator("input").check();
-  await page.click("#rc-form button[type=submit]");
-  const check = await page.waitForSelector("#rc-total-check, .rw-head", { timeout: 5000 });
-  if (await check.evaluate(el => el.id === "rc-total-check")) await page.click("#rc-total-check [data-total]");
-  await page.waitForSelector(".rw-head");
-  const pr = await page.evaluate(() => JSON.parse(localStorage.getItem("eft2-prices")));
-  assert.equal(pr.meals.tehtarik, 2.2);
-  assert.equal(pr.meals.nasilemak, undefined, "the berempah set never becomes the nasi lemak price");
-  assert.deepEqual(errors, []);
-  await ctx.close();
-});

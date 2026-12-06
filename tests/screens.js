@@ -25,7 +25,7 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
     const p = await browser.newPage({ viewport: { width: w, height: h } });
     await p.goto(BASE + "app.html");
     await p.evaluate(pr => { localStorage.setItem("eft2-profile", pr); localStorage.setItem("ma-picks", JSON.stringify({ guideDone: true })); }, prof);
-    for (const [r, n] of [["home", "home"], ["pick?slot=D", "pick"], ["learn", "learn"], ["swaps", "swaps"], ["pairs?f=myth", "myth"], ["goal?id=eyes", "goal"], ["plan", "plan"]]) {
+    for (const [r, n] of [["home", "home"], ["pick?slot=D", "pick"], ["collection", "collection"], ["plan", "plan"]]) {
       await p.goto(BASE + "app.html#" + r); await p.reload(); await p.waitForTimeout(400);
       await p.screenshot({ path: path.join(OUT, `${tag}_${n}.png`) });
     }
