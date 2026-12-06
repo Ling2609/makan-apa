@@ -15,8 +15,7 @@ const TYPES = {
 };
 const WIDTHS = [360, 390, 768, 1024, 1440];
 const SHOTS = process.env.SHOTS_DIR || null;
-const STORE_KEYS = ["eft2-profile", "eft2-sim", "eft2-report", "eft2-plan", "eft2-checkin", "eft2-prices", "eft2-have", "eft2-ifthen",
-  "eft2-history", "eft2-spend", "eft2-stalls", "eft2-class", "eft2-classref", "eft2-receipt-draft", "theme"];
+const STORE_KEYS = ["eft2-profile", "eft2-plan", "eft2-checkin", "eft2-prices", "eft2-have", "eft2-ifthen", "eft2-history", "eft2-spend", "theme"];
 
 function startServer() {
   const server = http.createServer((req, res) => {
@@ -126,14 +125,15 @@ async function checkScreen(page, label) {
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, label.replace(/[^a-z0-9]+/gi, "_") + ".png") });
 }
 
-// Walk the four-step setup wizard (food rules → allergies → kitchen → budget)
-const SETUP_STEPS = ["rules", "allergies", "kitchen", "budget"];
+// Walk the three-step setup wizard (food rules → allergies → budget). The kitchen has a default
+// and is not a wizard step; a test that needs another kitchen sets the hidden field before saving.
+const SETUP_STEPS = ["rules", "allergies", "budget"];
 async function finishSetup(page, { kitchen = null, budget = null, allergies = [] } = {}) {
   await page.waitForSelector("#setup-form");
   for (let step = 0; step < SETUP_STEPS.length; step++) {
     const id = await page.getAttribute("#setup-form", "data-step");
     if (id === "budget" && budget) await page.fill("#su-budget", String(budget));
-    if (id === "kitchen" && kitchen) await page.locator(`#setup-form input[name=su-kitchen][value=${kitchen}]`).check({ force: true });
+    if (id === "budget" && kitchen) await page.evaluate(k => { const r = document.querySelector(`#setup-form input[name=su-kitchen][value=${k}]`); r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); }, kitchen);
     if (id === "allergies") for (const a of allergies) await page.locator(`#setup-form input.allergy[value=${a}]`).check({ force: true });
     await settle(page);
     await page.click("#setup-form button[type=submit]");
@@ -141,44 +141,9 @@ async function finishSetup(page, { kitchen = null, budget = null, allergies = []
   }
 }
 
-// Onboarding with the defaults (or a few changes), then the calibration
-async function onboard(page, { kitchen = null, budget = null, skipGuesses = false } = {}) {
-  await finishSetup(page, { kitchen, budget });
-  await page.waitForSelector("#calib-form");
-  await settle(page);
-  if (skipGuesses) await page.click("#calib-skip");
-  else {
-    await page.locator("#calib-form input[name=q1]").first().check({ force: true });
-    await page.click("#calib-form button[type=submit]");
-  }
-  await page.waitForSelector("button.option");
-}
-
 // Opens the plan's "More" menu if it's closed
 async function openMore(page) {
   if (!(await page.locator(".more[open]").count())) await page.click(".more > summary");
 }
 
-// Play one decision: choose(index among enabled options) → result → next
-async function decide(page, choose = 0) {
-  await settle(page);
-  const enabled = page.locator("button.option:not([disabled]):not([aria-disabled=true])");
-  const n = await enabled.count();
-  await enabled.nth(Math.min(choose, n - 1)).click();
-  await page.waitForSelector("#next-btn");
-  await settle(page);
-  await page.click("#next-btn");
-}
-
-async function playWeek(page, strategy = i => i % 3) {
-  let i = 0;
-  while (await page.locator("button.option").count()) {
-    await decide(page, strategy(i));
-    await page.waitForTimeout(50);
-    if (++i > 30) throw new Error("week did not end");
-  }
-  await page.waitForSelector("#share-btn");
-  return i;
-}
-
-module.exports = { SETUP_STEPS, ROOT, WIDTHS, STORE_KEYS, setup, snapshotStorage, settle, axeCheck, layoutProblems, checkScreen, finishSetup, onboard, openMore, decide, playWeek };
+module.exports = { SETUP_STEPS, ROOT, WIDTHS, STORE_KEYS, setup, snapshotStorage, settle, axeCheck, layoutProblems, checkScreen, finishSetup, openMore };
