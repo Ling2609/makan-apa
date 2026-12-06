@@ -130,3 +130,16 @@ p, .lead { text-wrap: pretty; }
   .app-shell .section-masthead { padding-bottom: 18px; margin-bottom: 20px; }
   .section-masthead h1 { font-size: 2.2rem; }
 }
+
+/* ---------- tablets (761 to 1100 px, portrait and landscape) ---------- */
+@media (min-width: 761px) and (max-width: 1100px) {
+  /* Collection band: heading above, actions in one wrapping row (not a tall column) */
+  .app-shell .home > .home-discover { flex-direction: column; align-items: flex-start; gap: 14px; }
+  .app-shell .home > .home-discover .btn-row { flex-direction: row; flex-wrap: wrap; width: 100%; gap: 8px; }
+}
+@media (min-width: 761px) and (max-width: 1023px) {
+  /* Week totals: two wide cards, then three, so nothing is left alone on a row */
+  .app-shell .plan .totals { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .app-shell .plan .totals .total { grid-column: span 2; }
+  .app-shell .plan .totals .total:nth-child(-n+2) { grid-column: span 3; }
+}
