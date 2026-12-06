@@ -32,3 +32,11 @@ test('search, quick filter and ordering work together', () => {
   assert.ok(prices.every((x,i) => !i || x.cost >= prices[i-1].cost));
   assert.equal(C.search(p,{query:'zzzzzz'}).length,0);
 });
+
+test('meal time and inclusive price limit refine the existing collection', () => {
+  const profile = S.defaultProfile();
+  const lunch = C.search(profile).filter(({ meal }) => meal.slots.includes('L'));
+  assert.ok(lunch.length > 0);
+  const maxCost = lunch[0].cost;
+  assert.deepEqual(C.search(profile, { slot: 'L', maxCost }), lunch.filter(row => row.cost <= maxCost));
+});

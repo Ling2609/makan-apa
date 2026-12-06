@@ -10,7 +10,7 @@ const { AxeBuilder } = require("@axe-core/playwright");
 
 const ROOT = path.resolve(__dirname, "..", "..");
 const TYPES = {
-  ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png",
+  ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp",
   ".json": "application/json", ".gz": "application/gzip", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2", ".txt": "text/plain"
 };
 const WIDTHS = [360, 390, 768, 1024, 1440];

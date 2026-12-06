@@ -1,4 +1,4 @@
-> v1.5 update: alignment, scrolling and Plan layout corrections are documented in LAYOUT_V1.5.md. The project contains 146 unit tests and 59 end-to-end tests, plus main-page and tour audits. Current results: VALIDATION_V1.5.md. Historical review claims below refer to the original release.
+> v1.5 update: alignment, scrolling and Plan layout corrections are documented in LAYOUT_V1.5.md. The project contains 147 unit tests and 60 end-to-end tests, plus main-page and tour audits. Current results: VALIDATION_V1.5.md. Historical review claims below refer to the original release.
 
 # Makan Apa? — Project Report
 
@@ -101,23 +101,23 @@ An independent fact-check spot-checked about 30 claims and 10 foods against thei
 | Requirements | Owner interviews over several sessions (the "messy, no tour guide, no real target" feedback; the 选择困难 target; evidence-only rule; fit one screen); research on choice overload, food insecurity, gamification and allergen law |
 | Design | One-pick card, evidence labels, one card per screen, the original Eat For Tomorrow gradient kept as the wordmark; two rounds of independent UI critique |
 | Implementation | Plain HTML/CSS/JS, no build step; pure logic modules (`makan.js`, `foods.js`, `planner.js`, `checkin.js`, `sim.js`) separate from screens |
-| Testing | 146 unit tests and 59 end-to-end tests (below); two rounds of independent code review and one fact-check; every critical and high finding fixed |
+| Testing | 147 unit tests and 60 end-to-end tests (below); two rounds of independent code review and one fact-check; every critical and high finding fixed |
 | Deployment | Not in scope. It's a static site: any static host works, with HTTPS needed for install and offline mode |
 
 ## 8. Testing
 
 ```bash
-npm run test:unit    # 146 unit tests
-npm run test:e2e     # 59 end-to-end tests (set CHROMIUM_PATH or run `npx playwright install chromium` first)
+npm run test:unit    # 147 unit tests
+npm run test:e2e     # 60 end-to-end tests (set CHROMIUM_PATH or run `npx playwright install chromium` first)
 ```
 
-- **146 unit tests**, including:
+- **147 unit tests**, including:
   - an allergen sweep: every pick and backup for 14 allergy sets × 2 kitchens × 4 diets × 4 meals × 3 modes × 2 seeds, never breaking an allergy, halal, vegetarian or no-beef rule;
   - the practice week played to the end for 15 allergy sets × 2 kitchens × 2 diets × 3 strategies, never serving or selling an allergen;
   - money never over what's left, variety, time and mood filters, the meal budget, the eaten log and Monday weeks, group picks, quiz answers checked against the data, the Plate check;
   - the knowledge data: built from its sources, every item has an evidence level and an https link, no mirror links, myths labelled myths, the kale and watercress fact kept honest;
   - the earlier Eat For Tomorrow planner, check-in, receipt, class-code and stall tests.
-- **59 end-to-end tests** in Chromium:
+- **60 end-to-end tests** in Chromium:
   - first run, pick → eat → Home → remove;
   - allergies in the browser (no pick, backup or log option ever shows an allergen);
   - "Too pricey" chains, friends with the edit panel, Learn pagers, "too pricey or hard to find?", the quiz;

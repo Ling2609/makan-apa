@@ -11,9 +11,11 @@ const MealCollection = (() => {
       .filter(m => foods.fitsDiet(m, profile.diet) && foods.fitsKitchen(m, profile.kitchen))
       .filter(m => !m.rahmah || profile.rahmah)
       .filter(m => !options.onlySaved || saved.includes(m.id))
+      .filter(m => !options.slot || m.slots.includes(options.slot))
       .filter(m => !options.quick || m.min <= 15)
       .filter(m => !query || m.name.toLowerCase().includes(query))
       .map(meal => ({ meal, cost: foods.mealStats(meal).rm }))
+      .filter(({ cost }) => !Number.isFinite(options.maxCost) || cost <= options.maxCost)
       .sort((a, b) => options.sort === 'time' ? a.meal.min - b.meal.min || a.cost - b.cost : options.sort === 'name' ? a.meal.name.localeCompare(b.meal.name) : a.cost - b.cost || a.meal.name.localeCompare(b.meal.name));
   }
   return { cleanSaved, search };

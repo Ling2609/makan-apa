@@ -170,14 +170,14 @@ const MA_UI = (function () {
     ui.view.innerHTML = `<div class="page home">
       <section class="home-hero">
         <p class="eyebrow">${new Date().toLocaleDateString("en-MY", { weekday: "long", day: "numeric", month: "short" })}</p>
-        <div class="home-hero-copy"><span class="menu-kicker">YOUR DAILY FOOD COMPANION</span><h1>What’s on<br><em>your plate?</em></h1>
-        <p class="lead">One good meal, matched to your budget and food rules.</p>
-        <a class="btn btn-hero" href="#pick?slot=${slot}" id="pick-now">${ui.icon("plate")} Pick my ${slotWord(slot)}</a>
+        <div class="home-hero-copy"><h1>What’s for<br><em>${slot === "S" ? "a snack" : slotWord(slot)}?</em></h1>
+        <p class="lead">Get a meal that fits your budget and food rules.</p>
+        <a class="btn btn-hero" href="#pick?slot=${slot}" id="pick-now">${ui.icon("plate")} ${slot === "S" ? "Pick a snack" : `Pick my ${slotWord(slot)}`}</a>
         <div class="home-alt">
           <a class="btn btn-quiet" href="#friends">${ui.icon("users")} With friends</a>
           <a class="btn btn-quiet" href="#plan">${ui.icon("calendar")} Plan my week</a>
-        </div><p class="home-footnote">${ui.icon("check")} Your rules. Your budget. Always.</p></div>
-        <div class="home-food-scene" aria-hidden="true"><img src="assets/food/kopitiam-hero.png" alt="" width="1536" height="1024"><span class="food-sticker">makan<br><strong>time!</strong></span><span class="scene-label">A little local flavour</span></div>
+        </div></div>
+        <div class="home-food-scene" aria-hidden="true"><img src="assets/food/kopitiam-hero.webp" alt="" width="1536" height="1024"></div>
       </section>
       ${guide ? `<section class="card guide" aria-labelledby="guide-h">
         <h2 id="guide-h" class="card-title">${ui.icon("info")} How it works</h2>
@@ -209,8 +209,8 @@ const MA_UI = (function () {
         <p class="tiny muted gauge-note">${ui.rm0(prof.budget)} a week, ${st.mode === "plan" ? "from your plan's check-in" : st.fromPlan ? "from meals you logged and your plan's check-in since Monday" : "from meals you logged since Monday"}. Fruit and veg: WHO suggests at least ${FV_TARGET_G} g a day${sourceA("WHO_D")}.</p>
         ${planNext ? `<p class="small plan-next">${ui.icon("calendar")} Your plan says ${slotWord(planNext)}: <strong>${ui.esc(mealById(st.plan.plan[st.idx][planNext]).name)}</strong>.</p>` : ""}
       </section>`}
-      <section class="home-quick-menu" aria-labelledby="quick-menu-title"><div class="quick-menu-label"><p class="eyebrow">LET’S MAKE IT EASY</p><h2 id="quick-menu-title">Make it<br><em>your kind.</em></h2></div><button type="button" class="quick-mood" data-quick-mood="quick"><span class="mood-icon">${ui.icon("bolt")}</span><strong>Between classes.</strong><small>15 minutes or less</small><span class="mood-arrow" aria-hidden="true">↗</span></button><button type="button" class="quick-mood" data-quick-mood="light"><span class="mood-icon">${ui.icon("leaf")}</span><strong>Keep it light.</strong><small>A lighter meal mood</small><span class="mood-arrow" aria-hidden="true">↗</span></button><button type="button" class="quick-mood" data-quick-mood="cook"><span class="mood-icon">${ui.icon("pot")}</span><strong>Made by me.</strong><small>Cook or kettle options</small><span class="mood-arrow" aria-hidden="true">↗</span></button></section>
-      <section class="home-discover card"><div><p class="eyebrow">THE EVERYDAY MENU</p><h2>Keep your favourites close.</h2><p class="muted small">Browse meals that fit your food rules, or return to something you love.</p></div><div class="btn-row"><a class="btn btn-quiet" href="#collection">${ui.icon("plate")} Explore meals</a><a class="btn btn-ghost" href="#collection?saved=1">${ui.icon("star")} Saved meals</a></div></section>
+      <section class="home-quick-menu" aria-labelledby="quick-menu-title"><div class="quick-menu-label"><h2 id="quick-menu-title">Pick by mood</h2></div><button type="button" class="quick-mood" data-quick-mood="quick"><span class="mood-icon">${ui.icon("bolt")}</span><strong>Between classes.</strong><small>15 minutes or less</small><span class="mood-arrow" aria-hidden="true">↗</span></button><button type="button" class="quick-mood" data-quick-mood="light"><span class="mood-icon">${ui.icon("leaf")}</span><strong>Keep it light.</strong><small>A lighter meal mood</small><span class="mood-arrow" aria-hidden="true">↗</span></button><button type="button" class="quick-mood" data-quick-mood="cook"><span class="mood-icon">${ui.icon("pot")}</span><strong>Made by me.</strong><small>Cook or kettle options</small><span class="mood-arrow" aria-hidden="true">↗</span></button></section>
+      <section class="home-discover card"><div><h2>Meal collection</h2></div><div class="btn-row"><a class="btn btn-quiet" href="#collection">${ui.icon("plate")} Explore meals</a><a class="btn btn-ghost" href="#collection?max=5">${ui.icon("wallet")} RM5 or less</a><a class="btn btn-ghost" href="#collection?saved=1">${ui.icon("star")} Saved meals</a></div></section>
       ${guide ? "" : `<a class="fact-teaser" href="#heroes?i=${heroI}"><span class="ft-label">${ui.icon("star")} Did you know?</span>
         <span class="ft-text"><strong>${ui.esc(hero.name)}${hero.zh ? ` ${ui.esc(hero.zh)}` : ""}:</strong> ${ui.esc(firstSentence(hero.fact))}</span>${ui.icon("arrow")}</a>`}
     </div>`;
@@ -967,31 +967,43 @@ const MA_UI = (function () {
   function renderCollection() {
     const q = query();
     ui.view.innerHTML = `<div class="page collection-page">${backTo("#home", "Home")}
-      <div class="collection-masthead"><p class="eyebrow">PULL UP A CHAIR</p><h1>The everyday <em>menu.</em></h1><span class="collection-doodle" aria-hidden="true">✳</span></div>
+      <div class="collection-masthead"><h1>Meal collection</h1></div>
       <p class="lead">Every meal here fits your saved dietary rules and kitchen. Save the ones you'd come back for.</p>
       <form id="collection-form" class="collection-filters" role="search">
         <label>Find a meal<input type="search" id="meal-search" placeholder="Try rice, tofu, noodles…" maxlength="100" autocomplete="off"></label>
         <label>Sort by<select id="meal-sort"><option value="price">Lowest estimated cost</option><option value="time">Quickest first</option><option value="name">Meal name</option></select></label>
+        <label>Meal time<select id="meal-slot"><option value="">Any meal time</option><option value="B">Breakfast</option><option value="L">Lunch</option><option value="D">Dinner</option><option value="S">Snack or supper</option></select></label>
+        <label>Price per serving<select id="meal-max-cost"><option value="">Any price</option>${[3, 5, 8, 10].map(max => `<option value="${max}" ${q.get("max") === String(max) ? "selected" : ""}>${ui.rm0(max)} or less</option>`).join("")}</select></label>
         <label class="collection-check"><input type="checkbox" id="saved-only" ${q.get("saved") === "1" ? "checked" : ""}> Saved only</label>
         <label class="collection-check"><input type="checkbox" id="quick-only"> 15 minutes or less</label>
       </form><p class="small muted" id="collection-count" role="status"></p><div class="meal-grid" id="meal-results"></div>
       <p class="small muted">Illustrations are decorative, not ingredient or portion guides. Costs are estimates per serving, including ingredients you may already own. Stall recipes vary: confirm ingredients and cross-contact with the seller.</p></div>`;
     $("#collection-form").addEventListener("submit", e => e.preventDefault());
     $("#meal-search").addEventListener("input", updateCollection);
-    ["#meal-sort", "#saved-only", "#quick-only"].forEach(sel => $(sel).addEventListener("change", updateCollection));
+    ["#meal-sort", "#meal-slot", "#meal-max-cost", "#saved-only", "#quick-only"].forEach(sel => $(sel).addEventListener("change", updateCollection));
     updateCollection();
   }
   function updateCollection() {
     const saved = savedMeals();
+    const maxCost = $("#meal-max-cost").value;
     const rows = MealCollection.search(ui.profile(), { query: $("#meal-search").value, sort: $("#meal-sort").value,
+      slot: $("#meal-slot").value, maxCost: maxCost ? Number(maxCost) : undefined,
       saved, onlySaved: $("#saved-only").checked, quick: $("#quick-only").checked });
     $("#collection-count").textContent = `${rows.length} meal${rows.length === 1 ? "" : "s"} · ${saved.length} saved on this device`;
     $("#meal-results").innerHTML = rows.length ? rows.map(({meal: m, cost}) => `<article class="card meal-tile">
       <div class="meal-tile-art">${FoodArt.plate(m)}<span class="illustration-note">Meal illustration</span><span class="meal-time">${m.min} min</span></div><div class="meal-tile-top"><span class="meal-source">${ui.esc(whereLine(m))}</span><button type="button" class="btn btn-ghost" data-save-meal="${ui.esc(m.id)}" aria-pressed="${saved.includes(m.id)}" aria-label="Save ${ui.esc(m.name)}">${ui.icon("star")} ${saved.includes(m.id) ? "Saved" : "Save"}</button></div>
-      <p class="eyebrow">${ui.esc(whereLine(m))} · ${m.min} min</p><h2>${ui.esc(m.name)}</h2>
+      <h2>${ui.esc(m.name)}</h2>
       <div class="meal-tile-bottom"><strong class="num">${ui.rm(cost)}<span class="small muted"> / serving</span></strong><button class="btn btn-quiet" type="button" data-meal-details="${ui.esc(m.id)}">Details</button></div></article>`).join("") : `<div class="card collection-empty"><h2>${$("#saved-only").checked ? "Your saved meals will live here" : "No meals match just yet"}</h2><p>Try a different search or clear the filters. Your dietary rules always apply.</p><button class="btn btn-quiet" id="clear-collection" type="button">Clear filters</button></div>`;
     const clear = $("#clear-collection");
-    if (clear) clear.addEventListener("click", () => { $("#meal-search").value = ""; $("#saved-only").checked = false; $("#quick-only").checked = false; updateCollection(); $("#meal-search").focus(); });
+    if (clear) clear.addEventListener("click", () => {
+      $("#meal-search").value = "";
+      $("#meal-slot").value = "";
+      $("#meal-max-cost").value = "";
+      $("#saved-only").checked = false;
+      $("#quick-only").checked = false;
+      updateCollection();
+      $("#meal-search").focus();
+    });
     $$("[data-save-meal]").forEach(b => b.addEventListener("click", () => {
       const id = b.dataset.saveMeal, old = savedMeals();
       if (!storeSet(KEYS.saved, old.includes(id) ? old.filter(x => x !== id) : old.concat(id))) { ui.say("Could not save. Device storage may be full or blocked."); return; }
