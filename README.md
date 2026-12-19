@@ -35,7 +35,7 @@ Or open `index.html` directly. Offline mode and installing as an app need the se
 npm install
 npx playwright install chromium    # first time only, or set CHROMIUM_PATH
 npm run test:unit                  # 91 unit tests: pick engine incl. an allergen sweep, money and variety, group picks, knowledge data, planner, check-in, collection filters and favourites
-npm run test:e2e                   # 41 end-to-end tests: first run, pick → eat → Home, allergies on screen, friends, plan and check-in, every screen at 5 widths × light/dark (axe, overflow, 44px targets)
+npm run test:e2e                   # 55 end-to-end tests: first run, pick → eat → Home, allergies on screen, friends, plan and check-in, every screen at 5 widths × light/dark (axe, overflow, 44px targets), security (CSP, hostile links, typed text and stored data), performance budgets and regressions
 npm run test:design                # main screens in both themes
 npm run test:tour-design           # the walkthrough in both themes
 npm run data                       # rebuild js/knowledge.js from js/knowledge.json and js/swapsdata.json
@@ -45,6 +45,7 @@ npm run data                       # rebuild js/knowledge.js from js/knowledge.j
 
 - Project report (problem, users, research with sources, testing, limits): [`docs/PROJECT_REPORT.md`](docs/PROJECT_REPORT.md)
 - Change list: [`CHANGES.md`](CHANGES.md)
+- What each kind of test covers, and the latest results: [`docs/TESTING.md`](docs/TESTING.md)
 - Publishing on GitHub Pages: [`docs/GITHUB_PAGES.md`](docs/GITHUB_PAGES.md)
 - Notes from earlier versions: [`docs/history/`](docs/history/)
 
