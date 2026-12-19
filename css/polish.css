@@ -143,3 +143,15 @@ p, .lead { text-wrap: pretty; }
   .app-shell .plan .totals .total { grid-column: span 2; }
   .app-shell .plan .totals .total:nth-child(-n+2) { grid-column: span 3; }
 }
+
+/* ---------- hover lift without edge flicker ----------
+   A lifted element moves out from under a pointer resting on its bottom edge, drops back,
+   and lifts again, many times a second. Buttons stay put (their colour change is the hover
+   cue); lifted cards and tiles keep a transparent strip under them so the pointer stays inside. */
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover { transform: none; }
+  .meal-tile, .tool, .quick-mood { position: relative; }
+  .feature-card:hover::after, .meal-tile:hover::after, .learn-tile:hover::after, .tool:hover::after, .quick-mood:hover::after {
+    content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 8px;
+  }
+}

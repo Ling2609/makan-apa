@@ -1,3 +1,11 @@
+# v2.2 — usability walkthrough and wider testing
+
+- Setup: the last step was titled "Where do you eat and cook?" over the budget form. It now reads "How much is your food week?", and each step's heading is tied to its fields.
+- Buttons no longer lift on hover. A mouse resting on a button's bottom edge made it jump up and down many times a second, which also made the walkthrough's Next button hard to click. Lifted cards keep a small invisible strip under them for the same reason.
+- Both pages carry a Content Security Policy (only this site's own scripts, no plugins, no outside connections) and a referrer policy.
+- New tests: `security.test.js` (CSP, hostile links, typed text, hostile saved data, no outside requests), `performance.test.js` (size, request and speed budgets), `regression.test.js`. 55 end-to-end tests in all. See `docs/TESTING.md`.
+- Offline cache bumped to `makan-v13` so installed copies pick up the changes.
+
 # v2.1 — visual polish
 
 - One new stylesheet (`css/polish.css`) loaded last; no features, routes or saved data changed.

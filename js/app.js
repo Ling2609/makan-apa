@@ -144,6 +144,12 @@
   const STEPS = [
     { id: "rules", name: "Food rules" }, { id: "allergies", name: "Allergies" }, { id: "budget", name: "Budget" }
   ];
+  // Heading and lead for each step, keyed by id so they always match the fields shown
+  const STEP_COPY = {
+    rules: { title: "Any food rules?", lead: "Picks only ever show meals that fit. Everything stays on this device." },
+    allergies: { title: "Any allergies?", lead: "Tick anything you must avoid. Tap Next if none." },
+    budget: { title: "How much is your food week?", lead: "Every pick fits this. You can change it, and where you live, any time in Setup." }
+  };
   function profileFormHtml(p, idPrefix) {
     const k = id => `${idPrefix}-${id}`;
     const radio = (name, val, cur, title, desc) => `
@@ -281,8 +287,8 @@
         <section class="setup-main">
           <p class="step-count small"><span>Step ${setupStep + 1} of ${STEPS.length}</span><span class="muted">${STEPS[setupStep].name}</span></p>
           <div class="meter step-meter" aria-hidden="true"><span style="width:${((setupStep + 1) / STEPS.length) * 100}%"></span></div>
-          <h1>${["Any food rules?", "Any allergies?", "Where do you eat and cook?", "How much is your food week?"][setupStep]}</h1>
-          <p class="lead">${["Picks only ever show meals that fit. Everything stays on this device.", "Tick anything you must avoid. Tap Next if none.", "This decides what you can make yourself.", "Every pick fits this. You can change it any time."][setupStep]}</p>
+          <h1>${STEP_COPY[STEPS[setupStep].id].title}</h1>
+          <p class="lead">${STEP_COPY[STEPS[setupStep].id].lead}</p>
           ${setupStep === 0 && !profile ? `<p class="promise">${icon("check")} <span><strong>Makan Apa? picks one meal for you, with the reasons.</strong> Three quick questions first, so every pick fits.</span></p>` : ""}
           <p class="setup-pinned small" id="setup-pinned" aria-live="polite"></p>
           <form id="setup-form" novalidate data-step="${STEPS[setupStep].id}">
