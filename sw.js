@@ -1,7 +1,7 @@
 // Service worker: makes the whole site work offline after the first visit.
 // Strategy: precache every file on install; serve from cache first, refresh the cache in the background.
 // Bump CACHE when files change so returning users get the new version.
-const CACHE = "makan-v13";
+const CACHE = "makan-v14";
 const FILES = [
   "./", "index.html", "app.html", "manifest.webmanifest",
   "css/layout.css", "css/workspace.css", "css/polish.css", "css/experience.css", "css/refined.css", "css/base.css", "css/app.css", "css/landing.css", "css/print.css",
