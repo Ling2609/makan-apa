@@ -25,7 +25,7 @@ test("phone chrome: top bar ≤ 68px, no tab bar, everything else is one Menu ta
   await openSetup(page);
   await page.keyboard.press("Escape");
   await page.waitForFunction(() => document.activeElement.id === "open-menu");
-  for (const [href, sel] of [["#day", ".today-card"], ["#pick?mode=cook", ".pick-card"], ["#friends", "#fr-form"], ["#plan", "#plan-start"], ["#collection", ".meal-grid"]]) {
+  for (const [href, sel] of [["#day", ".today-card"], ["#cook", "#cook-form"], ["#usuals", "#usual-form"], ["#friends", "#fr-form"], ["#plan", "#plan-start"], ["#collection", ".meal-grid"]]) {
     await openMenu(page);
     await page.click(`.menu-item[href="${href}"]`);
     await page.waitForSelector(sel);
