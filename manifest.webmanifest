@@ -1,7 +1,7 @@
 {
   "name": "Makan Apa?",
   "short_name": "Makan Apa",
-  "description": "Can't decide what to eat? One meal pick that fits your budget, allergies, kitchen and day, plus sourced food tips.",
+  "description": "Can't decide what to eat? Say what sounds good and get one meal that fits what you can't eat.",
   "start_url": "app.html#home",
   "scope": "./",
   "display": "standalone",
@@ -23,12 +23,12 @@
   ],
   "shortcuts": [
     {
-      "name": "Pick for me",
-      "url": "app.html#pick"
+      "name": "Anything lah, decide",
+      "url": "app.html#home?b=any"
     },
     {
-      "name": "Learn",
-      "url": "app.html#learn"
+      "name": "My day",
+      "url": "app.html#day"
     },
     {
       "name": "My plan",

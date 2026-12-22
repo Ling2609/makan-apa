@@ -39,7 +39,7 @@ test("landing page: under 700 KB and painted within 2.5 s", async () => {
 test("app: under 1.2 MB uncompressed, under 40 requests, usable within 3 s", async () => {
   const { page, ctx, errors } = await env.newPage({ width: 390, storage: { "eft2-profile": profile } });
   const r = await firstLoad(page, env.url("app.html#home"));
-  await page.waitForSelector("#pick-now");
+  await page.waitForSelector(".decide-ask");
   assert.ok(r.bytes < 1200 * KB, `app weighs ${Math.round(r.bytes / KB)} KB`);
   assert.ok(r.requests < 40, `${r.requests} requests`);
   assert.ok(r.load < 3000, `load event at ${Math.round(r.load)} ms`);
@@ -64,11 +64,11 @@ test("no single image is over 300 KB", () => {
 test("a meal pick shows within 500 ms and a week plan within 2 s", async () => {
   const { page, ctx, errors } = await env.newPage({ width: 390, storage: { "eft2-profile": profile } });
   await page.goto(env.url("app.html#home"));
-  await page.waitForSelector("#pick-now");
+  await page.waitForSelector(".decide-ask");
   const pickMs = await page.evaluate(async () => {
     const t = performance.now();
-    document.querySelector("#pick-now").click();
-    await new Promise(resolve => { const f = () => document.querySelector(".pick-card") ? resolve() : requestAnimationFrame(f); f(); });
+    document.querySelector("#decide-any").click();
+    await new Promise(resolve => { const f = () => document.querySelector("#decide-eat") ? resolve() : requestAnimationFrame(f); f(); });
     return performance.now() - t;
   });
   const planMs = await page.evaluate(async () => {

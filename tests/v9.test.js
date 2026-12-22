@@ -79,7 +79,7 @@ test("C15: a spend dated in the future (or on a day that doesn't exist) is refus
 
 // ---------- 16: the docs' test counts ----------
 test("C16: README and the project report state the real number of tests", () => {
-  const unit = ["tests/unit.test.js", "tests/v7.test.js", "tests/v8.test.js", "tests/v9.test.js", "tests/v10.test.js", "tests/makan.test.js", "tests/collection.test.js"].reduce((a, f) => a + (src(f).match(/^test\(/gm) || []).length, 0);
+  const unit = ["tests/unit.test.js", "tests/v7.test.js", "tests/v8.test.js", "tests/v9.test.js", "tests/v10.test.js", "tests/makan.test.js", "tests/collection.test.js", "tests/decide.test.js"].reduce((a, f) => a + (src(f).match(/^test\(/gm) || []).length, 0);
   const e2eFiles = fs.readdirSync(path.join(__dirname, "e2e")).filter(f => f.endsWith(".test.js"));
   const widths = src("tests/e2e/helpers.js").match(/const WIDTHS = \[([^\]]*)\]/)[1].split(",").length; // responsive.js runs one test per width
   const responsive = (src("tests/e2e/responsive.js").match(/^\s*test\(/gm) || []).length * widths;
@@ -89,7 +89,7 @@ test("C16: README and the project report state the real number of tests", () => 
     const t = src(doc);
     assert.ok(t.includes(`${unit} unit`), `${doc} says ${unit} unit tests`);
     assert.ok(t.includes(`${e2e} end-to-end`), `${doc} says ${e2e} end-to-end tests`);
-    assert.doesNotMatch(t, /82 unit|28 e2e|98 unit|35 end-to-end|118 unit|42 end-to-end/, `${doc} has no stale counts`);
+    assert.doesNotMatch(t, /82 unit|28 e2e|91 unit|35 end-to-end|118 unit|42 end-to-end|55 end-to-end/, `${doc} has no stale counts`);
   }
 });
 

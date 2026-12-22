@@ -192,7 +192,7 @@ p, .lead { text-wrap: pretty; }
 /* Icons inside buttons answer the pointer without moving the button itself */
 @media (hover: hover) and (pointer: fine) {
   .btn .icon { transition: transform 180ms var(--ease-out); }
-  #pick-now:hover .icon, .btn-hero:hover .icon { transform: rotate(-12deg) scale(1.08); }
+  #decide-now:hover .icon, .btn-hero:hover .icon { transform: rotate(-12deg) scale(1.08); }
   #surprise:hover .icon { transform: rotate(90deg); }
   .btn:hover > .icon:last-child:not(:first-child) { transform: translateX(2px); }
 }

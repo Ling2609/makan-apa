@@ -6,28 +6,28 @@ const { setup, settle, checkScreen, finishSetup } = require("./helpers");
 const env = setup(test);
 const profile = over => JSON.stringify({ budget: 120, kitchen: "shared", goal: "money", diet: { halal: true, vegetarian: false, noBeef: false, allergies: [] }, campusLunch: false, breakfast: true, cooks: 6, rahmah: false, preset: "normal", ...over });
 
-test("first run: 3 short steps, allergies saved, then Home with one big pick button and a guide", async () => {
+test("first run: one screen asks what you can't eat, then straight to the craving question", async () => {
   const { page, ctx, errors } = await env.newPage({ width: 390 });
   await page.goto(env.url("app.html"));
-  await page.waitForSelector("#setup-form[data-step=rules]");
-  assert.match(await page.textContent(".promise"), /one meal for you/);
-  await finishSetup(page, { allergies: ["peanut", "crustacean"], kitchen: "hostel", budget: 90 });
-  await page.waitForSelector("#pick-now");
+  await page.waitForSelector("#setup-form");
+  assert.match(await page.textContent("h1"), /I'll decide/);
+  await checkScreen(page, "first run rules 390");
+  await finishSetup(page, { allergies: ["peanut", "crustacean"] });
+  await page.waitForSelector(".decide-ask .decide-tile");
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("eft2-profile")));
   assert.deepEqual(saved.diet.allergies.sort(), ["crustacean", "peanut"]);
-  assert.equal(saved.kitchen, "hostel");
-  assert.equal(saved.budget, 90);
-  assert.equal(await page.locator(".guide").count(), 0, "the dedicated walkthrough replaces the old inline guide");
-  await checkScreen(page, "makan home first run 390");
-  const primary = await page.locator("#pick-now").boundingBox();
-  assert.ok(primary && primary.y + primary.height < 774, "Primary meal action is above the phone navigation");
-  // Full first-visit walkthrough coverage lives in tour.test.js.
-  assert.equal(await page.locator(".guide").count(), 0);
+  assert.equal(saved.diet.halal, true, "halal is on unless switched off");
+  await checkScreen(page, "first run craving 390");
+  const any = await page.locator("#decide-any").boundingBox();
+  assert.ok(any.y + any.height <= 844, "every answer is on the first screen, without scrolling");
+  await page.reload();
+  await page.waitForSelector(".decide-ask");
+  assert.equal(await page.locator("#setup-form").count(), 0, "it only asks once");
   assert.deepEqual(errors, []);
   await ctx.close();
 });
 
-test("pick → I'll eat this → Home shows it, money goes down, and the next pick is a different meal", async () => {
+test("pick → I'll eat this → My day shows it, money goes down, and the next pick is a different meal", async () => {
   const { page, ctx, errors } = await env.newPage({ width: 390, storage: { "eft2-profile": profile(), "ma-picks": JSON.stringify({ guideDone: true }) } });
   await page.goto(env.url("app.html#pick?slot=D"));
   await page.waitForSelector("#eat-this");
@@ -38,7 +38,7 @@ test("pick → I'll eat this → Home shows it, money goes down, and the next pi
   await page.click("#eat-this");
   await page.waitForSelector(".logged");
   assert.match(await page.textContent(".logged"), new RegExp(first.replace(/[()+.*?[\]\\]/g, "\\$&")));
-  await page.goto(env.url("app.html#home"));
+  await page.goto(env.url("app.html#day"));
   await page.waitForSelector(".slot-pill.eaten");
   assert.match(await page.textContent(".slot-pill.eaten"), new RegExp(first.slice(0, 12).replace(/[()+.*?[\]\\]/g, "\\$&")));
   assert.doesNotMatch(await page.textContent(".gauge"), /RM 120\.00/, "the week's money went down");
@@ -46,8 +46,8 @@ test("pick → I'll eat this → Home shows it, money goes down, and the next pi
   await page.goto(env.url("app.html#pick?slot=D"));
   await page.waitForSelector("#pc-name, .logged, .banner");
   if (await page.locator("#pc-name").count()) assert.notEqual((await page.textContent("#pc-name")).trim(), first);
-  // Remove it from Home
-  await page.goto(env.url("app.html#home"));
+  // Remove it from My day
+  await page.goto(env.url("app.html#day"));
   await settle(page);
   await page.click(".slot-pill.eaten");
   await page.waitForSelector("#lg-remove");
@@ -68,7 +68,7 @@ test("allergies: no pick, backup or log option ever shows a meal with the allerg
     const bad = await page.evaluate(([list, al]) => list.filter(n => { const m = MEALS.find(x => x.name === n); return m && allergenHits(m, al).length; }), [names, al]);
     assert.deepEqual(bad, [], `slot ${slot}`);
   }
-  await page.goto(env.url("app.html#home"));
+  await page.goto(env.url("app.html#day"));
   await page.waitForSelector(".slot-pill");
   await settle(page);
   await page.click(".slot-pill >> nth=1");
@@ -130,12 +130,12 @@ test("friends: edit a friend in the panel, the result page respects everyone", a
 test("phone layouts have no horizontal overflow; compact tools fit and editorial screens scroll", async () => {
   const { page, ctx, errors } = await env.newPage({ width: 390, height: 844, storage: { "eft2-profile": profile({ diet: { halal: true, allergies: ["peanut"] } }), "ma-picks": JSON.stringify({ guideDone: true }) } });
   const over = {};
-  for (const r of ["home", "pick?slot=L", "friends"]) {
+  for (const r of ["home", "day", "pick?slot=L", "friends"]) {
     await page.goto(env.url("app.html#" + r));
     await page.waitForSelector("main h1", { state: "attached" });
     await page.waitForTimeout(150);
     const d = await page.evaluate(() => document.getElementById("view").scrollHeight - document.getElementById("view").clientHeight);
-    const editorial = ["home", "pick?slot=L"].includes(r);
+    const editorial = ["day", "pick?slot=L"].includes(r);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${r}: no sideways scrolling`);
     if (!editorial && d > 40) over[r] = d;
     if (r === "pick?slot=L") { await page.locator("#eat-this").scrollIntoViewIfNeeded(); assert.ok(await page.locator("#eat-this").isVisible()); }
@@ -145,10 +145,10 @@ test("phone layouts have no horizontal overflow; compact tools fit and editorial
   await ctx.close();
 });
 
-test('Home mood shortcuts carry quick, light and cook preferences into a valid meal pick', async () => {
+test('My day mood shortcuts carry quick, light and cook preferences into a valid meal pick', async () => {
   const {page,ctx,errors} = await env.newPage({width:390,storage:{'eft2-profile':profile({diet:{halal:true,allergies:['peanut']}})}});
   for(const mode of ['quick','light','cook']) {
-    await page.goto(env.url('app.html#home'));
+    await page.goto(env.url('app.html#day'));
     await page.locator(`[data-quick-mood="${mode}"]`).click();
     await page.waitForSelector('#pc-name');
     const state=await page.evaluate(()=>{

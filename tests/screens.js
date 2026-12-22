@@ -1,5 +1,5 @@
 // Regenerates docs/screens (phone 390×844 and desktop 1280×800). Run: node tests/screens.js
-// Starts its own server on a free port; uses a sample profile (halal, no peanuts or prawn & crab).
+// Starts its own server on a free port; uses a sample profile (halal, no peanuts).
 const path = require("node:path");
 const fs = require("node:fs");
 const http = require("node:http");
@@ -18,14 +18,14 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
   await new Promise(r => server.listen(0, "127.0.0.1", r));
   const BASE = `http://127.0.0.1:${server.address().port}/`;
   const OUT = path.join(ROOT, "docs/screens");
-  fs.readdirSync(OUT).forEach(f => fs.unlinkSync(path.join(OUT, f)));
+  fs.readdirSync(OUT).filter(f => f.endsWith(".png")).forEach(f => fs.unlinkSync(path.join(OUT, f)));
   const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
-  const prof = JSON.stringify({ budget: 120, kitchen: "shared", goal: "money", diet: { halal: true, allergies: ["peanut", "crustacean"] }, campusLunch: false, breakfast: true, cooks: 6 });
+  const prof = JSON.stringify({ budget: 120, kitchen: "shared", goal: "money", diet: { halal: true, allergies: ["peanut"] }, campusLunch: false, breakfast: true, cooks: 6 });
   for (const [w, h, tag] of [[390, 844, "phone"], [1280, 800, "desktop"]]) {
     const p = await browser.newPage({ viewport: { width: w, height: h } });
     await p.goto(BASE + "app.html");
     await p.evaluate(pr => { localStorage.setItem("eft2-profile", pr); localStorage.setItem("ma-picks", JSON.stringify({ guideDone: true })); }, prof);
-    for (const [r, n] of [["home", "home"], ["pick?slot=D", "pick"], ["collection", "collection"], ["plan", "plan"]]) {
+    for (const [r, n] of [["home?s=D", "home"], ["home?s=D&b=rice&k=b", "decided"], ["day", "day"], ["pick?slot=D", "pick"], ["collection", "collection"], ["plan", "plan"]]) {
       await p.goto(BASE + "app.html#" + r); await p.reload(); await p.waitForTimeout(400);
       await p.screenshot({ path: path.join(OUT, `${tag}_${n}.png`) });
     }

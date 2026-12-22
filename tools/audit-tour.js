@@ -7,7 +7,7 @@ const profile=JSON.stringify({budget:120,kitchen:'shared',goal:'money',diet:{hal
   for(const colorScheme of ['light','dark'])for(const [width,height] of [[360,640],[390,844],[768,900],[1440,1000]]){
     const {page,ctx,errors}=await env.newPage({width,height,colorScheme,storage:{'ma-tour-v1':'null','eft2-profile':profile}});
     try{
-      await page.goto(env.url('app.html#home'));await page.waitForSelector('#pick-now');
+      await page.goto(env.url('app.html#day'));await page.waitForSelector('.today-card');
       await page.locator('.home [data-replay-tour]').click();
       for(let n=1;n<=4;n++){
         await page.waitForFunction(i=>document.querySelector('.tour-count')?.textContent===`${i} / 4`,n);

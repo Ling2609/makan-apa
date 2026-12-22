@@ -1,3 +1,12 @@
+# v3.0 — it decides first
+
+- The app opens on one question, "Don't think. What sounds good?". Two taps, or "Anything lah" for none, and it names one meal with the price and what to say at the counter. "Nah" gives one more; twice gives a last round of the two already seen.
+- Why: the old ranking weighed only money and vegetables, so the default setup got economy rice for 30 of 30 weekday lunches. The craving now decides, the answer changes from day to day, and yesterday's meal never leads (`js/decide.js`).
+- First run is one screen, "what can't you eat?", instead of three steps. The budget starts as a guess that never limits a decision; set it from My day, the plan or Setup.
+- Home, Plan and Setup tabs are gone. My day (the old Home), cooking picks, friends, the week plan, browsing and Setup are behind one Menu button. Saved data and profiles carry over.
+- The landing page says what the app is for and has one button.
+- The walkthrough follows the new flow. Offline cache bumped to `makan-v15`.
+
 # v2.3 — motion that explains what happened
 
 - A new pick sets its plate down and turns its star; the reasons slide in one after another.

@@ -59,7 +59,7 @@ test("B8: with service workers on, the first visit never reloads; a new version 
     // works offline once installed
     await ctx.setOffline(true);
     await page.goto(base + "/app.html#home");
-    await page.waitForSelector("#pick-now");
+    await page.waitForSelector(".decide");
     await ctx.setOffline(false);
     loads = 0;
     await page.evaluate(() => { window.__sameDocument = true; });
@@ -71,7 +71,7 @@ test("B8: with service workers on, the first visit never reloads; a new version 
     await checkScreenSafe(page);
     await page.click("#update-banner .btn:not(.btn-quiet)");
     await page.waitForFunction(() => !window.__sameDocument, null, { timeout: 30000 });
-    await page.waitForSelector("#pick-now");
+    await page.waitForSelector(".decide");
     assert.equal(loads, 1, "one reload onto the new version, no loop");
     assert.equal(await page.locator("#update-banner").count(), 0);
     const cache = await page.evaluate(() => caches.keys());

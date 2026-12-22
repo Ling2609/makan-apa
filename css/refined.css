@@ -130,7 +130,7 @@ a,button,input,select,summary { -webkit-tap-highlight-color: transparent; }
 .home > .home-hero h1 { font-size: clamp(2.5rem,4.4vw,3.8rem); line-height: 1; max-width: none; letter-spacing: -.055em; }
 .home-hero h1 em { color: #f3d879; }
 .home-hero .lead { display: block; color: #e1e6d0; font-size: .85rem; max-width: 37ch; margin: 15px 0 19px; }
-.home-hero #pick-now { width: fit-content; background: #f3d879; border-color: #f3d879; color: #294332; padding: 12px 24px; min-height: 50px; border-radius: 999px; font-size: .9rem; }
+.home-hero #decide-now { width: fit-content; background: #f3d879; border-color: #f3d879; color: #294332; padding: 12px 24px; min-height: 50px; border-radius: 999px; font-size: .9rem; }
 .home-hero .home-alt { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; }
 .home-alt .btn { background: transparent; border: 0; padding: 0; min-height: 44px; width: auto; color: #fff7dc; font-size: .75rem; }
 .home-footnote { font-size: .6rem; color: #d0d9bd; margin: 12px 0 0; }

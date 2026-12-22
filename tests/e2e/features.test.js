@@ -1,28 +1,35 @@
 // Features in the browser: phone chrome, sheets, My prices, "I have it", tight-week preset, if-then plan.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { setup, settle, checkScreen, finishSetup, openMore } = require("./helpers");
+const { setup, settle, checkScreen, finishSetup, openMore, openMenu, openSetup } = require("./helpers");
 
 const env = setup(test);
 const profile = over => JSON.stringify({ budget: 120, kitchen: "shared", goal: "money", diet: { halal: true, vegetarian: false }, campusLunch: true, breakfast: true, cooks: 6, rahmah: false, preset: "normal", ...over });
 
-test("phone chrome: top bar ≤ 68px, labelled bottom tab bar, sheets lock the page", async () => {
+test("phone chrome: top bar ≤ 68px, no tab bar, everything else is one Menu tap away, sheets lock the page", async () => {
   const { page, ctx, errors } = await env.newPage({ width: 390 });
   await page.goto(env.url("app.html#home"));
-  await page.waitForSelector("#setup-form");
-  assert.equal(await page.locator(".tabbar").isVisible(), false, "no tab bar during onboarding");
   await finishSetup(page);
-  await page.waitForSelector("#pick-now");
+  await page.waitForSelector(".decide-ask");
   const top = await page.locator(".topbar").boundingBox();
   assert.ok(top.height <= 68.5, `top bar is ${top.height}px`);
-  const tabs = await page.$$eval(".tabbar a, .tabbar button", els => els.map(e => e.innerText.trim()));
-  assert.deepEqual(tabs, ["Home", "Plan", "Setup"]);
-  await settle(page);
-  await page.locator(".tabbar [data-open-settings]").click();
-  await page.waitForSelector("#sheet[open]");
+  assert.equal(await page.locator(".tabbar, .tabs").count(), 0, "nothing competes with the question");
+  await openMenu(page);
+  await checkScreen(page, "menu 390");
+  const names = await page.$$eval(".menu-list strong", els => els.map(e => e.innerText.trim()));
+  assert.deepEqual(names, ["Decide for me", "My day", "Cook something", "Eating with friends", "Plan my week", "Browse meals", "Setup", "Show me around"]);
   assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById("view")).overflowY), "hidden", "page behind the sheet is locked");
-  await page.keyboard.press("Escape");
+  await page.click('.menu-item[href="#home"]');
+  await page.waitForFunction(() => !document.getElementById("sheet").open, null, { timeout: 3000 });
   await page.waitForFunction(() => getComputedStyle(document.getElementById("view")).overflowY !== "hidden");
+  await openSetup(page);
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => document.activeElement.id === "open-menu");
+  for (const [href, sel] of [["#day", ".today-card"], ["#pick?mode=cook", ".pick-card"], ["#friends", "#fr-form"], ["#plan", "#plan-start"], ["#collection", ".meal-grid"]]) {
+    await openMenu(page);
+    await page.click(`.menu-item[href="${href}"]`);
+    await page.waitForSelector(sel);
+  }
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -30,16 +37,19 @@ test("phone chrome: top bar ≤ 68px, labelled bottom tab bar, sheets lock the p
 test("setup: tight-week preset and Menu Rahmah; plan: My prices, I have it, if-then plan", async () => {
   const { page, ctx, errors } = await env.newPage({ width: 390 });
   await page.goto(env.url("app.html#plan"));
-  await page.waitForSelector("#setup-form");
-  for (const step of ["allergies", "budget"]) { await settle(page); await page.click("#setup-form button[type=submit]"); await page.waitForSelector(`#setup-form[data-step=${step}]`); }
-  await settle(page);
-  await page.click("#su-tight");
+  await finishSetup(page);
+  await page.waitForSelector("#plan-start");
+  assert.match(await page.textContent(".budget-guess"), /RM 120 is my guess/);
+  await openSetup(page);
+  await page.click("#st-tight");
   // RM 70 when a week that cheap exists for this kitchen and diet; otherwise the cheapest week that does
-  const tightBudget = Number(await page.inputValue("#su-budget"));
+  const tightBudget = Number(await page.inputValue("#st-budget"));
   assert.ok(tightBudget >= 70 && tightBudget <= 80, `tight budget ${tightBudget}`);
-  assert.ok(await page.isChecked("#su-rahmah"));
-  await settle(page);
-  await page.click("#setup-form button[type=submit]");
+  assert.ok(await page.isChecked("#st-rahmah"));
+  await page.waitForFunction(() => /Cheapest realistic week/.test(document.getElementById("st-budget-compare").textContent));
+  await page.click("#settings-form button[type=submit]");
+  await page.waitForFunction(() => !document.getElementById("sheet").open);
+  assert.equal(await page.locator(".budget-guess").count(), 0, "it's your number now");
   await page.waitForSelector("#plan-start");
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("eft2-profile")));
   assert.equal(saved.budget, tightBudget);

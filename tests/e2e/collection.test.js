@@ -23,11 +23,11 @@ test('search, save, reload, saved-only, details and empty recovery', async () =>
   await ctx.close();
 });
 
-test('Home opens the RM5 collection and filters can be combined and reset', async () => {
+test('My day opens the RM5 collection and filters can be combined and reset', async () => {
   const { page, ctx } = await env.newPage({
     storage: { 'eft2-profile': JSON.stringify({ budget: 120, kitchen: 'shared', goal: 'money', diet: { halal: true, allergies: [] } }) },
   });
-  await page.goto(env.url('app.html#home'));
+  await page.goto(env.url('app.html#day'));
   await settle(page);
   await page.getByRole('link', { name: 'RM5 or less' }).click();
   await page.waitForURL(url => url.hash === "#collection?max=5");

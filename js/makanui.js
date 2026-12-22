@@ -5,8 +5,9 @@
 // =============================================================
 /* global KEYS, storeGet, storeSet, MEALS, mealById, mealStats, VENUES, ALLERGENS, allergenName, healthyPlate, FV_TARGET_G, SOURCES,
    KNOWLEDGE, SWAPDATA, MK_SLOT_NAME, HOME_ITEMS, mkSlotForHour, pick, validateAte, logAte, weekState, mealBudgetFor, groupPick,
-   quizQuestions, plateCheck, keyOf, ingShort, planDay, validateLog, record, summary, toKey, addDays, PLAN_SLOTS, defaultProfile, validateHistory, evaluate */
-const MA_ROUTES = ["home", "collection", "pick", "friends"];
+   quizQuestions, plateCheck, keyOf, ingShort, planDay, validateLog, record, summary, toKey, addDays, PLAN_SLOTS, defaultProfile, validateHistory, evaluate, mealCost,
+   CRAVE, CRAVE_BASES, CRAVE_KINDS, craveOrder, decideFrom, decideNext */
+const MA_ROUTES = ["home", "day", "collection", "pick", "friends"];
 
 const MA_UI = (function () {
   "use strict";
@@ -40,11 +41,12 @@ const MA_UI = (function () {
       have,
       opts: { time: ["5", "15", "30", "any"].includes(String(opts.time)) ? String(opts.time) : "any", mode: ["any", "buy", "cook"].includes(opts.mode) ? opts.mode : "any",
         mood: ["any", "light", "filling"].includes(opts.mood) ? opts.mood : "any" },
-      guideDone: raw.guideDone === true
+      guideDone: raw.guideDone === true,
+      budgetSet: raw.budgetSet !== false // false: the weekly budget is still our guess
     };
   }
   function savePrefs(p) {
-    storeSet(KEYS.picks, { never: p.never, notNow: { date: todayKey(), ids: p.notNow }, have: p.have, opts: p.opts, guideDone: p.guideDone });
+    storeSet(KEYS.picks, { never: p.never, notNow: { date: todayKey(), ids: p.notNow }, have: p.have, opts: p.opts, guideDone: p.guideDone, budgetSet: p.budgetSet });
   }
   const loadAte = () => validateAte(storeGet(KEYS.ate, null));
 
@@ -134,7 +136,16 @@ const MA_UI = (function () {
     storeSet(KEYS.ate, loadAte().filter(e => !(e.date === todayKey() && e.slot === slot)));
   }
 
-  // The meal to offer on Home: now, or the next one not logged yet today
+  // What was logged for this meal before, so Undo puts it back instead of leaving the meal empty
+  const loggedBefore = (st, slot) => st.mode === "plan" ? ((st.log.days[String(st.idx)] || {})[slot] || null) : (loadAte().find(e => e.date === todayKey() && e.slot === slot) || null);
+  function undoLogged(l, slot) {
+    const st = dayState();
+    if (l && l.prev && st.mode === "plan" && l.mode === "plan") storeSet(KEYS.checkin, record(st.log, st.idx, slot, l.prev));
+    else if (l && l.prev && l.mode === "log") storeSet(KEYS.ate, logAte(loadAte(), l.prev));
+    else undoEaten(st, slot);
+  }
+
+  // The meal to offer first: now, or the next one not logged yet today
   function nextSlot(eaten) {
     const order = ["B", "L", "D", "S"].filter(s => s !== "B" || ui.profile().breakfast !== false);
     const now = currentSlot();
@@ -149,9 +160,135 @@ const MA_UI = (function () {
   const slotWord = s => MK_SLOT_NAME[s].toLowerCase().replace("snack or supper", "a snack");
 
   // =============================================================
-  // HOME
+  // DECIDE: the first screen. A craving, one more question, one meal.
+  // The two questions live in the address (#home?b=rice&k=b), so Back goes one question back.
   // =============================================================
-  function renderHome() {
+  let dec = null; // { key, seen, nahs, done } for the question in the address
+  const decSlots = () => ["B", "L", "D", "S"];
+  const slotShort = s => MK_SLOT_NAME[s].replace("Snack or supper", "Supper");
+  const decHref = (slot, b, k) => `#home?s=${slot}${b ? `&b=${b}` : ""}${k ? `&k=${k}` : ""}`;
+  function renderDecide() {
+    const st = dayState(), prefs = loadPrefs(), prof = ui.profile(), q = query();
+    const slot = decSlots().includes(q.get("s")) ? q.get("s") : nextSlot(st.entries.map(e => e.slot));
+    const b = q.get("b") === "any" || Object.hasOwn(CRAVE_KINDS, q.get("b") || "") ? q.get("b") : null;
+    const k = b && ["a", "b", "any"].includes(q.get("k")) ? q.get("k") : null;
+    const key = `${todayKey()}|${slot}|${b}|${k}`;
+    const sameMeal = dec && dec.key.split("|").slice(0, 2).join() === `${todayKey()},${slot}`;
+    if (!dec || dec.key !== key) dec = { key, seen: [], nahs: sameMeal ? dec.nahs : [], done: null };
+    const ctx = { profile: prof, slot, never: prefs.never, recent: st.recent, today: st.today.ids, nahs: dec.nahs, seed: `${todayKey()}-${slot}` };
+    if (prefs.budgetSet) { ctx.weekLeft = Math.max(0, st.weekLeft); ctx.mealBudget = mealBudgetFor(prof.budget, slot, prof.breakfast !== false); }
+    if (dec.done) return decideDone(slot);
+    const { list, short } = decideFrom(ctx);
+    if (!list.length) return decideNone(slot, short, st);
+    // Rules or budget changed since a meal was offered: forget offers that no longer fit
+    if (dec.seen.some(id => !list.some(m => m.id === id))) { dec.seen = []; dec.duel = false; }
+    const has = (base, kind) => list.some(m => CRAVE[m.id].base === base && (!kind || CRAVE[m.id].kind === kind));
+    if (!b) return decideBase(slot, CRAVE_BASES.filter(([id]) => has(id)));
+    if (b !== "any" && !k && has(b, "a") && has(b, "b")) return decideKind(slot, b);
+    const base = b === "any" ? null : b, kind = k && k !== "any" ? k : null;
+    if (!dec.seen.length) { const m = decideNext(ctx, base, kind); dec.seen = [m.id]; }
+    if (dec.duel) return decideDuel(slot, st);
+    decideMeal(slot, st, base, () => decideNext(ctx, base, kind, dec.seen));
+  }
+  const decideFrame = (cls, html) => { ui.view.innerHTML = `<div class="page decide ${cls}">${html}</div>`; };
+  const tiles = rows => `<div class="decide-tiles">${rows.map(([href, label], i) => `<a class="decide-tile t${i}" href="${href}">${label}</a>`).join("")}</div>`;
+  function decideBase(slot, bases) {
+    decideFrame("decide-ask", `
+      <label class="decide-slot">For <select id="decide-slot" aria-label="Which meal">${decSlots().map(s => `<option value="${s}" ${s === slot ? "selected" : ""}>${slotShort(s).toLowerCase()}</option>`).join("")}</select></label>
+      <h1>Don't think. What sounds good?</h1>
+      ${tiles(bases.map(([id, name]) => [decHref(slot, id), name]))}
+      <a class="decide-any" id="decide-any" href="${decHref(slot, "any")}">Anything lah, you choose</a>`);
+    $("#decide-slot").addEventListener("change", e => { location.hash = decHref(e.target.value); });
+  }
+  function decideKind(slot, b) {
+    const K = CRAVE_KINDS[b];
+    decideFrame("decide-ask", `
+      <a class="decide-back" href="${decHref(slot)}">${ui.icon("back")} Back</a>
+      <h1>${K.q}</h1>
+      ${tiles([[decHref(slot, b, "a"), K.a], [decHref(slot, b, "b"), K.b]])}
+      <a class="decide-any" href="${decHref(slot, b, "any")}">Either. You choose</a>`);
+  }
+  // Moves within one question (nah, last round, done) redraw in place and move focus to the new heading
+  function decideAgain() {
+    renderDecide();
+    ui.view.scrollTo(0, 0);
+    const h = $("h1"); if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
+  }
+  const mayContain = m => { const all = [...new Set(m.contains.concat(m.may))].map(allergenName).map(s => s.toLowerCase()); return all.length ? `Can contain ${all.join(", ")}. ${craveOrder(m.id) ? "Ask the seller." : "Check the label."}` : `The usual recipe has none of the ${ALLERGENS.length} common allergens. Still ask the seller.`; };
+  function decideMeal(slot, st, base, next) {
+    const m = mealById(dec.seen[dec.seen.length - 1]), c = CRAVE[m.id];
+    const more = dec.seen.length > 1 || !!next();
+    const lead = dec.seen.length > 1 ? "Fine. Then eat this:" : base ? "Decided. Eat this:" : "You said anything. Eat this:";
+    decideFrame("decide-pick", `
+      <a class="decide-back" href="${decHref(slot)}">${ui.icon("back")} Start over</a>
+      <div class="decide-verdict"><p class="decide-lead">${lead}</p>
+        <h1 id="decide-name">${ui.esc(c.n)}</h1>
+        <p class="decide-with">${ui.esc(c.d)}</p>
+        <p class="decide-facts"><span class="num">${ui.rm(mealStats(m).rm)}</span>, ${m.min} minutes, ${ui.esc((VENUES[m.venue] || "buy").toLowerCase())}</p></div>
+      <p class="decide-may">${ui.esc(mayContain(m))}</p>
+      <div class="decide-actions">
+        <button type="button" class="btn decide-go" id="decide-eat">OK, eating this</button>
+        ${more ? `<button type="button" class="btn btn-quiet" id="decide-nah">Nah</button>` : `<a class="btn btn-quiet" href="#pick?slot=${slot}&mode=cook">Cook instead</a>`}
+      </div>`);
+    $("#decide-eat").addEventListener("click", () => decideEat(m, slot));
+    const nah = $("#decide-nah");
+    if (nah) nah.addEventListener("click", () => {
+      if (ui.busy()) return;
+      ui.guard();
+      dec.nahs = [...new Set(dec.nahs.concat(m.id))];
+      const n = dec.seen.length < 2 ? next() : null;
+      if (n) dec.seen.push(n.id); else dec.duel = true;
+      decideAgain();
+    });
+  }
+  // Two nahs: no third option, just the two already seen
+  function decideDuel(slot) {
+    const two = dec.seen.slice(0, 2).map(mealById);
+    decideFrame("decide-duel", `
+      <a class="decide-back" href="${decHref(slot)}">${ui.icon("back")} Start over</a>
+      <h1>Last round. Tap one, then go.</h1>
+      <p class="lead">You said no twice. More options won't help.</p>
+      <div class="decide-tiles">${two.map((m, i) => `<button type="button" class="decide-tile t${i}" data-duel="${m.id}"><span>${ui.esc(CRAVE[m.id].n)}</span><small>${ui.esc(CRAVE[m.id].d)}, ${ui.rm(mealStats(m).rm)}</small></button>`).join("")}</div>
+      <button type="button" class="decide-any" id="decide-coin">Still stuck? I'll choose</button>`);
+    $$("[data-duel]").forEach(b => b.addEventListener("click", () => decideEat(mealById(b.dataset.duel), slot)));
+    $("#decide-coin").addEventListener("click", () => decideEat(two[Math.random() < 0.5 ? 0 : 1], slot));
+  }
+  function decideEat(m, slot) {
+    if (ui.busy()) return;
+    ui.guard();
+    const st = dayState(), prev = loggedBefore(st, slot);
+    saveEaten(st, slot, m, mealCost(m, {}));
+    dec.done = { id: m.id, prev, mode: st.mode, left: dayState().weekLeft };
+    decideAgain();
+    ui.say(`${CRAVE[m.id].n} it is. Added to your day`);
+  }
+  function decideDone(slot) {
+    const m = mealById(dec.done.id), order = craveOrder(m.id), set = loadPrefs().budgetSet, left = dec.done.left;
+    decideFrame("decide-done", `
+      <h1>Go eat.</h1>
+      ${order ? `<p class="decide-lead">Say this at the counter:</p><p class="decide-order">“${ui.esc(order)}”</p>` : `<p class="decide-lead">Pick this up at a convenience store:</p><p class="decide-order">${ui.esc(CRAVE[m.id].n)}</p>`}
+      <p class="decide-lead">Bring <span class="num">${ui.rm(mealStats(m).rm)}</span>.</p>
+      <div class="decide-note">${set ? `<p>${left < 0 ? `That puts you ${ui.rm(-left)} over this week's budget.` : `${ui.rm(left)} left this week.`} I won't lead with this again tomorrow.</p>`
+        : `<p>I won't lead with this again tomorrow. Tell me your weekly budget and I'll stay inside it too.</p><button type="button" class="btn btn-quiet" data-open-settings>Set a budget</button>`}</div>
+      <div class="decide-actions"><a class="btn decide-go" href="#day">See my day</a><button type="button" class="btn btn-quiet" id="decide-undo">Undo</button></div>`);
+    $("#decide-undo").addEventListener("click", () => {
+      undoLogged(dec.done, slot);
+      dec.done = null; dec.duel = false;
+      decideAgain(); ui.say("Undone. It's off your day");
+    });
+  }
+  function decideNone(slot, short, st) {
+    decideFrame("decide-none", `
+      <h1>${short ? "Not enough left to buy a meal." : "Nothing here is safe for you to buy."}</h1>
+      <p class="lead">${short ? `You have ${ui.rm(Math.max(0, st.weekLeft))} left this week. Something from your kitchen will be cheaper.` : `I won't guess with food rules or allergies. I can look for something to make for ${slotWord(slot)} instead.`}</p>
+      <div class="decide-actions"><a class="btn decide-go" href="#pick?slot=${slot}&mode=cook">Find something to cook</a>
+        <button type="button" class="btn btn-quiet" data-open-settings>${short ? "Change budget" : "Change my rules"}</button></div>`);
+  }
+
+  // =============================================================
+  // MY DAY (what you ate, money, and the other ways to pick)
+  // =============================================================
+  function renderDay() {
     const prof = ui.profile();
     const st = dayState();
     const prefs = loadPrefs();
@@ -164,30 +301,20 @@ const MA_UI = (function () {
     const heroI = heroIndex();
     const hero = KNOWLEDGE.heroes[heroI];
     const planNext = st.mode === "plan" ? ["B", "L", "D"].find(s => !eatenSlots.includes(s) && st.plan.plan[st.idx][s]) : null;
-    const guide = typeof MakanTour === "undefined" && !prefs.guideDone && st.mode !== "plan" && !loadAte().length && !st.entries.length;
     const slots = ["B", "L", "D", "S"].filter(s => s !== "B" || prof.breakfast !== false);
     ui.view.innerHTML = `<div class="page home">
       <section class="home-hero">
         <p class="eyebrow">${new Date().toLocaleDateString("en-MY", { weekday: "long", day: "numeric", month: "short" })}</p>
-        <div class="home-hero-copy"><h1>What’s for<br><em>${slot === "S" ? "a snack" : slotWord(slot)}?</em></h1>
-        <p class="lead">Get a meal that fits your budget and food rules.</p>
-        <a class="btn btn-hero" href="#pick?slot=${slot}" id="pick-now">${ui.icon("plate")} ${slot === "S" ? "Pick a snack" : `Pick my ${slotWord(slot)}`}</a>
+        <div class="home-hero-copy"><h1>My day</h1>
+        <p class="lead">What you've eaten and what's left.</p>
+        <a class="btn btn-hero" href="#home" id="decide-now">${ui.icon("plate")} Decide my ${slot === "S" ? "snack" : slotWord(slot)}</a>
         <div class="home-alt">
           <a class="btn btn-quiet" href="#friends">${ui.icon("users")} With friends</a>
           <a class="btn btn-quiet" href="#plan">${ui.icon("calendar")} Plan my week</a>
         </div></div>
         <div class="home-food-scene" aria-hidden="true"><img src="assets/food/kopitiam-hero.webp" alt="" width="1536" height="1024"></div>
       </section>
-      ${guide ? `<section class="card guide" aria-labelledby="guide-h">
-        <h2 id="guide-h" class="card-title">${ui.icon("info")} How it works</h2>
-        <ol class="guide-steps">
-          <li><strong>Tap “Pick my ${slotWord(slot)}”.</strong> One meal, and why it fits.</li>
-          <li><strong>Not feeling it?</strong> “Not this” tells it why: too pricey, not in the mood…</li>
-          <li><strong>“I'll eat this”</strong> logs it, so the next pick fits the rest of your day.</li>
-        </ol>
-        <button type="button" class="btn btn-ghost" id="guide-done">${ui.icon("check")} Got it</button>
-      </section>` : ""}
-      ${guide ? "" : `<section class="card today-card" aria-labelledby="today-h">
+      <section class="card today-card" aria-labelledby="today-h">
         <div class="card-head"><h2 id="today-h" class="card-title">Today</h2>${st.mode === "plan" ? `<a class="btn btn-ghost" href="#today">${ui.icon("today")} Plan check-in</a>` : ""}</div>
         <ul class="slot-pills">${slots.map(s => {
           const e = st.entries.find(x => x.slot === s);
@@ -200,18 +327,18 @@ const MA_UI = (function () {
             <span class="sr-only">${e ? ", tap to change" : `: log ${name.toLowerCase()}`}</span></button></li>`;
         }).join("")}</ul>
         <div class="gauges">
-          <div class="gauge"><div class="gauge-head"><span>${ui.icon("wallet")} Left this week</span><span class="num ${left < 0 ? "bad" : ""}">${ui.rm(left)}</span></div>
-            <div class="meter ${left < 0 ? "over" : ""}" role="img" aria-label="${ui.rm(left)} left of ${ui.rm0(prof.budget)}"><span style="width:${leftPct}%"></span></div></div>
+          ${!prefs.budgetSet ? `<div class="gauge"><div class="gauge-head"><span>${ui.icon("wallet")} Spent this week</span><span class="num">${ui.rm(st.spent)}</span></div><button type="button" class="btn btn-quiet" data-open-settings>Set a weekly budget</button></div>` : `<div class="gauge"><div class="gauge-head"><span>${ui.icon("wallet")} Left this week</span><span class="num ${left < 0 ? "bad" : ""}">${ui.rm(left)}</span></div>
+            <div class="meter ${left < 0 ? "over" : ""}" role="img" aria-label="${ui.rm(left)} left of ${ui.rm0(prof.budget)}"><span style="width:${leftPct}%"></span></div></div>`}
           <div class="gauge"><div class="gauge-head"><span>${ui.icon("leaf")} Fruit &amp; veg</span><span class="num">${fv} / ${FV_TARGET_G} g</span></div>
             <div class="meter leaf" role="img" aria-label="${fv} of ${FV_TARGET_G} grams today"><span style="width:${fvPct}%"></span></div></div>
         </div>
-        <p class="tiny muted gauge-note">${ui.rm0(prof.budget)} a week, ${st.mode === "plan" ? "from your plan's check-in" : st.fromPlan ? "from meals you logged and your plan's check-in since Monday" : "from meals you logged since Monday"}. Fruit and veg: WHO suggests at least ${FV_TARGET_G} g a day${sourceA("WHO_D")}.</p>
+        <p class="tiny muted gauge-note">${prefs.budgetSet ? `${ui.rm0(prof.budget)} a week` : "Money"}, ${st.mode === "plan" ? "from your plan's check-in" : st.fromPlan ? "from meals you logged and your plan's check-in since Monday" : "from meals you logged since Monday"}. Fruit and veg: WHO suggests at least ${FV_TARGET_G} g a day${sourceA("WHO_D")}.</p>
         ${planNext ? `<p class="small plan-next">${ui.icon("calendar")} Your plan says ${slotWord(planNext)}: <strong>${ui.esc(mealById(st.plan.plan[st.idx][planNext]).name)}</strong>.</p>` : ""}
-      </section>`}
+      </section>
       <section class="home-quick-menu" aria-labelledby="quick-menu-title"><div class="quick-menu-label"><h2 id="quick-menu-title">Pick by mood</h2></div><button type="button" class="quick-mood" data-quick-mood="quick"><span class="mood-icon">${ui.icon("bolt")}</span><strong>Between classes.</strong><small>15 minutes or less</small><span class="mood-arrow" aria-hidden="true">↗</span></button><button type="button" class="quick-mood" data-quick-mood="light"><span class="mood-icon">${ui.icon("leaf")}</span><strong>Keep it light.</strong><small>A lighter meal mood</small><span class="mood-arrow" aria-hidden="true">↗</span></button><button type="button" class="quick-mood" data-quick-mood="cook"><span class="mood-icon">${ui.icon("pot")}</span><strong>Made by me.</strong><small>Cook or kettle options</small><span class="mood-arrow" aria-hidden="true">↗</span></button></section>
       <section class="home-discover card"><div><h2>Meal collection</h2></div><div class="btn-row"><a class="btn btn-quiet" href="#collection">${ui.icon("plate")} Explore meals</a><a class="btn btn-ghost" href="#collection?max=5">${ui.icon("wallet")} RM5 or less</a><a class="btn btn-ghost" href="#collection?saved=1">${ui.icon("star")} Saved meals</a><button type="button" class="btn btn-ghost" data-replay-tour>${ui.icon("info")} Show me around</button></div></section>
-      ${guide ? "" : `<p class="fact-teaser"><span class="ft-label">${ui.icon("star")} Did you know?</span>
-        <span class="ft-text"><strong>${ui.esc(hero.name)}${hero.zh ? ` ${ui.esc(hero.zh)}` : ""}:</strong> ${ui.esc(firstSentence(hero.fact))}</span></p>`}
+      <p class="fact-teaser"><span class="ft-label">${ui.icon("star")} Did you know?</span>
+        <span class="ft-text"><strong>${ui.esc(hero.name)}${hero.zh ? ` ${ui.esc(hero.zh)}` : ""}:</strong> ${ui.esc(firstSentence(hero.fact))}</span></p>
     </div>`;
     $$("[data-quick-mood]").forEach(b => b.addEventListener("click", () => {
       const p = loadPrefs();
@@ -221,8 +348,6 @@ const MA_UI = (function () {
       if (b.dataset.quickMood === "cook") p.opts.mode = "cook";
       savePrefs(p); location.hash = `pick?slot=${slot}`;
     }));
-    const g = $("#guide-done");
-    if (g) g.addEventListener("click", () => { const p = loadPrefs(); p.guideDone = true; savePrefs(p); renderHome(); const b = $("#pick-now"); if (b) b.focus(); ui.say("Guide hidden"); });
     $$("[data-slot-pill]").forEach(b => b.addEventListener("click", () => {
       const s = b.dataset.slotPill;
       const e = st.entries.find(x => x.slot === s);
@@ -333,13 +458,18 @@ const MA_UI = (function () {
     const prof = ui.profile();
     const q = query();
     const slot = ["B", "L", "D", "S"].includes(q.get("slot")) ? q.get("slot") : (session.slot || currentSlot());
+    // "Cook something" links here with the mode in the address: remember it, then drop it so Adjust still works
+    if (q.get("mode") === "cook") {
+      const p = loadPrefs(); p.opts = { time: "any", mode: "cook", mood: "any" }; savePrefs(p);
+      try { history.replaceState(null, "", `#pick?slot=${slot}`); } catch (err) { /* file:// */ }
+    }
     if (session.slot !== slot) session = { slot, seed: 0, notNow: [], maxRm: undefined, haveOnly: false, logged: null, showNot: false, packed: false, adjustOpen: false, note: "" };
     const { st, prefs, ctx, campus } = contextFor(slot);
     const res = pick(ctx);
     const already = st.entries.find(e => e.slot === slot);
     const haveN = Object.keys(prefs.have).length;
     ui.view.innerHTML = `<div class="page narrow pick-page">
-      <div class="pick-intro"><p class="eyebrow">Decided for you</p><h1>${MK_SLOT_NAME[slot].replace("Snack or supper", "Snack")} pick</h1><p class="muted small">One good option. All the reasons.</p></div>
+      <div class="pick-intro">${backTo("#day", "My day")}<h1>${MK_SLOT_NAME[slot].replace("Snack or supper", "Snack")} pick</h1><p class="muted small">One good option. All the reasons.</p></div>
       <form class="pick-opts" id="pick-opts" aria-label="What fits right now">
         <fieldset class="chips slot-chips"><legend class="sr-only">Meal</legend>${["B", "L", "D", "S"].map(s => chip("slot", s, MK_SLOT_NAME[s].replace("Snack or supper", "Snack"), slot)).join("")}</fieldset>
       </form>
@@ -461,7 +591,7 @@ const MA_UI = (function () {
       <p class="logged-title">${ui.icon("check")}<span><strong>Logged: ${ui.esc(l.name)}</strong> · <span class="num">${ui.rm(l.rm)}</span></span></p>
       <p class="small">${l.left !== null ? `${ui.rm(l.left)} left this week. ` : ""}Your next pick knows about it. Selamat makan!</p>
       ${l.tip || ""}
-      <div class="btn-row"><a class="btn" href="#home">${ui.icon("home")} Back home</a><button type="button" class="btn btn-quiet" id="undo">${ui.icon("back")} Undo</button></div>
+      <div class="btn-row"><a class="btn" href="#day">${ui.icon("today")} See my day</a><button type="button" class="btn btn-quiet" id="undo">${ui.icon("back")} Undo</button></div>
     </div>`;
   }
   function wirePick(slot, res, ctx, st) {
@@ -539,10 +669,7 @@ const MA_UI = (function () {
     if (lg) lg.addEventListener("click", () => openLog(slot));
     const undo = $("#undo");
     if (undo) undo.addEventListener("click", () => {
-      const l = session.logged, st2 = dayState();
-      if (l && l.prev && st2.mode === "plan" && l.mode === "plan") storeSet(KEYS.checkin, record(st2.log, st2.idx, slot, l.prev));
-      else if (l && l.prev && l.mode === "log") storeSet(KEYS.ate, logAte(loadAte(), l.prev));
-      else undoEaten(st2, slot);
+      undoLogged(session.logged, slot);
       session.logged = null; rerenderKeep("#pick-out"); ui.say("Undone");
     });
   }
@@ -553,8 +680,7 @@ const MA_UI = (function () {
   }
   function logPick(c, slot) {
     const st = dayState();
-    // What was logged for this meal before, so Undo puts it back instead of leaving the meal empty
-    const prev = st.mode === "plan" ? ((st.log.days[String(st.idx)] || {})[slot] || null) : (loadAte().find(e => e.date === todayKey() && e.slot === slot) || null);
+    const prev = loggedBefore(st, slot);
     saveEaten(st, slot, c.meal, c.cost);
     const after = dayState();
     session.logged = { prev, mode: st.mode, name: c.meal.name, rm: st.mode === "plan" ? (st.plan.plan[st.idx][slot] === c.meal.id ? mealStats(c.meal).rm : c.cost.toBuy) : c.cost.total, left: after.weekLeft, tip: tipHtml(c) };
@@ -635,7 +761,7 @@ const MA_UI = (function () {
     const slot = ["B", "L", "D", "S"].includes(q.get("slot")) ? q.get("slot") : currentSlot();
     if (q.get("show") === "pick" && friendsResult) { renderFriendsResult(); return; }
     ui.view.innerHTML = `<div class="page narrow friends-page">
-      <div class="pick-head">${backTo("#home", "Home")}<h1>Eating with friends</h1></div>
+      <div class="pick-head">${backTo("#day", "My day")}<h1>Eating with friends</h1></div>
       <p class="small muted pager-lead">Add everyone's food rules and get one place that works for all of you.</p>
       <form id="fr-form" novalidate>
         <fieldset class="chips slot-chips"><legend class="sr-only">Meal</legend>${["B", "L", "D", "S"].map(s => chip("fslot", s, MK_SLOT_NAME[s].replace("Snack or supper", "Supper"), slot)).join("")}</fieldset>
@@ -722,7 +848,7 @@ const MA_UI = (function () {
   function savedMeals() { return MealCollection.cleanSaved(storeGet(KEYS.saved, [])); }
   function renderCollection() {
     const q = query();
-    ui.view.innerHTML = `<div class="page collection-page">${backTo("#home", "Home")}
+    ui.view.innerHTML = `<div class="page collection-page">${backTo("#day", "My day")}
       <div class="collection-masthead"><h1>Meal collection</h1></div>
       <p class="lead">Every meal here fits your saved dietary rules and kitchen. Save the ones you'd come back for.</p>
       <form id="collection-form" class="collection-filters" role="search">
@@ -781,7 +907,9 @@ const MA_UI = (function () {
     // Coming back to Pick from another screen starts a fresh pick (not the last "Logged" card)
     if (route === "pick" && lastRendered !== "pick") session.logged = null;
     lastRendered = route;
-    if (route === "home") renderHome();
+    if (route !== "home" || !query().get("b")) dec = dec && !dec.done ? { ...dec, key: dec.key.split("|").slice(0, 2).join("|") + "||", seen: [], duel: false } : null;
+    if (route === "home") renderDecide();
+    else if (route === "day") renderDay();
     else if (route === "collection") renderCollection();
     else if (route === "pick") renderPick();
     else if (route === "friends") renderFriends();
