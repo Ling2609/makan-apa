@@ -8,16 +8,19 @@ Tell Makan Apa? once what you can't eat. After that, tap what sounds good and ge
 
 Built for students aged 18–24 in Malaysia. No sign-up, works offline, and everything stays on your device.
 
-<img src="docs/screens/phone_home.png" alt="The craving question on a phone: rice, noodles, or roti or bread" width="260"> <img src="docs/screens/phone_decided.png" alt="One decided meal on a phone" width="260">
+<img src="docs/screens/phone_home.png" alt="The craving question on a phone: rice, noodles, or roti or bread" width="260"> <img src="docs/screens/phone_decided.png" alt="One decided meal on a phone" width="260"> <img src="docs/screens/phone_dish.png" alt="A dish and its steps on a phone" width="260">
 
 ## What it does
 
 - **Decide for me** (the first screen): two taps about what sounds good, or "Anything lah" for none. The answer is one of about 25 meals you can buy at a stall, mamak, cafeteria or convenience store. It stays the same all day, never leads with what you ate yesterday, and only looks at money once you've set a budget.
 
+- **Cook what I have:** tick your ingredients and get one dish with its steps, written for exactly what you ticked. Works with a stove or only a kettle.
+- **Places you really eat:** add your own meals and prices and it picks from those too. Set a price limit, find a dish nearby in Google Maps, or say "Can't get this here" and it stops suggesting it.
+
 Everything else is behind the **Menu** button:
 
 - **My day:** the meals you accepted, money, and fruit and veg so far.
-- **Cook something:** detailed picks for your kitchen, time and what's at home, with reasons and two backups.
+- **Pick with details** (from My day): picks for your kitchen, time and what's at home, with reasons and two backups.
 - **Eating with friends:** one meal that fits everyone's rules.
 - **Plan my week:** a weekly plan inside your budget with a shopping list by aisle, then a daily check-in once you start it.
 - **Browse meals:** about 60 everyday Malaysian meals, and your saved ones.
@@ -37,8 +40,8 @@ Or open `index.html` directly. Offline mode and installing as an app need the se
 ```bash
 npm install
 npx playwright install chromium    # first time only, or set CHROMIUM_PATH
-npm run test:unit                  # 98 unit tests: craving picks and a 30-day variety check, pick engine incl. an allergen sweep, money and variety, group picks, knowledge data, planner, check-in, collection filters and favourites
-npm run test:e2e                   # 59 end-to-end tests: first run, the decide flow, pick → eat → Home, allergies on screen, friends, plan and check-in, every screen at 5 widths × light/dark (axe, overflow, 44px targets), security (CSP, hostile links, typed text and stored data), performance budgets and regressions
+npm run test:unit                  # 108 unit tests: craving picks, cooking from ingredients and a 30-day variety check, pick engine incl. an allergen sweep, money and variety, group picks, knowledge data, planner, check-in, collection filters and favourites
+npm run test:e2e                   # 64 end-to-end tests: first run, the decide and cook flows, pick → eat → Home, allergies on screen, friends, plan and check-in, every screen at 5 widths × light/dark (axe, overflow, 44px targets), security (CSP, hostile links, typed text and stored data), performance budgets and regressions
 npm run test:design                # main screens in both themes
 npm run test:tour-design           # the walkthrough in both themes
 npm run data                       # rebuild js/knowledge.js from js/knowledge.json and js/swapsdata.json

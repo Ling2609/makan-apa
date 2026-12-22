@@ -2,10 +2,12 @@
 
 - The app opens on one question, "Don't think. What sounds good?". Two taps, or "Anything lah" for none, and it names one meal with the price and what to say at the counter. "Nah" gives one more; twice gives a last round of the two already seen.
 - Why: the old ranking weighed only money and vegetables, so the default setup got economy rice for 30 of 30 weekday lunches. The craving now decides, the answer changes from day to day, and yesterday's meal never leads (`js/decide.js`).
+- **Cook what I have:** tick ingredients, get one dish and its steps, written for exactly what was ticked (19 dishes, each with many versions). Soy sauce becomes salt and pepper when soy or gluten isn't safe. If nothing fits, it says which one thing to buy.
+- **Eat out:** a price limit, "Find it nearby" (opens Google Maps), "Can't get this here", your own usual meals and prices, and the price you really paid. A usual meal is held back when an allergy or food rule is added until you confirm it's still safe.
 - First run is one screen, "what can't you eat?", instead of three steps. The budget starts as a guess that never limits a decision; set it from My day, the plan or Setup.
-- Home, Plan and Setup tabs are gone. My day (the old Home), cooking picks, friends, the week plan, browsing and Setup are behind one Menu button. Saved data and profiles carry over.
+- Home, Plan and Setup tabs are gone. My day (the old Home), friends, the week plan, browsing and Setup are behind one Menu button. Saved data and profiles carry over.
 - The landing page says what the app is for and has one button.
-- The walkthrough follows the new flow. Offline cache bumped to `makan-v15`.
+- The walkthrough follows the new flow. Offline cache bumped to `makan-v16`.
 
 # v2.3 — motion that explains what happened
 

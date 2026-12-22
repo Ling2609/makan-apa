@@ -104,7 +104,7 @@
 
   function setTitle(route) {
     // The browser tab names the screen you are on
-    const TITLES = { setup: "Set up", collection: "Meal collection", day: "My day", pick: "Pick with details", friends: "Eating with friends", plan: "Plan", today: "Today" };
+    const TITLES = { setup: "Set up", collection: "Meal collection", day: "My day", cook: "Cook", usuals: "My usual places", pick: "Pick with details", friends: "Eating with friends", plan: "Plan", today: "Today" };
     document.title = (TITLES[route] ? TITLES[route] + " · " : "") + "Makan Apa?";
   }
 
@@ -308,7 +308,8 @@
     openSheet("Menu", `<ul class="menu-list">
         ${item("#home", "plate", "Decide for me", "One meal, right now")}
         ${item("#day", "today", "My day", "What you've eaten and spent")}
-        ${item("#pick?mode=cook", "pot", "Cook something", "Picks from your kitchen, with details")}
+        ${item("#cook", "pot", "Cook what I have", "Tick your ingredients, get one dish and its steps")}
+        ${item("#usuals", "pin", "My usual places", "Meals you really buy, so I pick those")}
         ${item("#friends", "users", "Eating with friends", "One place that works for everyone")}
         ${item("#plan", "calendar", "Plan my week", "Seven days, with a shopping list")}
         ${item("#collection", "search", "Browse meals", "About 60 meals and your saved ones")}

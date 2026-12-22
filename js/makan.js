@@ -18,7 +18,7 @@ const MK_SLOT_NAME = { B: "Breakfast", L: "Lunch", D: "Dinner", S: "Snack or sup
 const MK_SHARE = { B: 0.2, L: 0.35, D: 0.35, S: 0.1 };
 const TIME_LIMITS = { 5: 5, 15: 15, 30: 30, any: 999 };
 // Things people keep at home that cooked and kettle meals use (ingredient ids)
-const HOME_ITEMS = ["rice", "eggs", "noodles", "ricenoodle", "bread", "oats", "tofu", "beans", "chicken", "fish", "tuna", "sardines", "greens", "veg", "rootveg", "tomato", "potato", "sweetpotato", "banana", "apple", "citrus", "milk", "soymilk", "peanuts"];
+const HOME_ITEMS = ["rice", "eggs", "noodles", "ricenoodle", "bread", "oats", "tofu", "beans", "chicken", "fish", "tuna", "sardines", "greens", "veg", "rootveg", "tomato", "potato", "sweetpotato", "banana", "apple", "citrus", "milk", "soymilk", "peanuts", "beef"];
 const BASIC_IDS = ["oil", "sugar", "water"]; // assumed in every kitchen, never "to buy" for one meal
 // Iron-rich ingredients (for the tea tip). Haem: meat and fish; non-haem: beans, tofu, greens.
 const IRON_HAEM = ["beef", "lamb", "chicken", "fish", "tuna", "sardines", "prawns", "pork"];

@@ -84,3 +84,41 @@ test("never-again meals stay out, Menu Rahmah only when switched on, shelf food 
   assert.equal(D.craveOrder("onigiri"), null);
   assert.equal(D.craveOrder("nasigorengkg"), "Nasi goreng kampung satu, boss.");
 });
+
+// ---------- their own usual meals, price limit, what's sold near them ----------
+const usual = over => ({ id: "u1", own: true, n: "Nasi ayam penyet", place: "Block B", rm: 7, base: "rice", slots: ["L", "D"], ok: ["halal"], ...over });
+
+test("a usual meal is picked for its craving and meals of the day, and only under the rules it was checked for", () => {
+  const ids = over => D.decideFrom(ctx({ own: [usual()], ...over })).list.map(m => m.id);
+  assert.ok(ids({}).includes("u1"));
+  assert.ok(!ids({ slot: "B" }).includes("u1"));
+  for (const a of ALLERGENS) assert.ok(!ids({ profile: profile({ diet: { halal: true, allergies: [a] } }) }).includes("u1"), `${a} added later holds it back`);
+  assert.ok(!ids({ profile: profile({ diet: { halal: true, vegetarian: true, allergies: [] } }) }).includes("u1"));
+  assert.ok(D.decideFrom(ctx({ own: [usual({ ok: ["halal", "egg"] })], profile: profile({ diet: { halal: true, allergies: ["egg"] } }) })).list.some(m => m.id === "u1"));
+  const lead = { rice: 0, noodle: 0 };
+  for (let day = 0; day < 60; day++) for (const base of ["rice", "noodle"]) if (D.decideNext(ctx({ own: [usual()], seed: `d${day}` }), base, "a").id === "u1") lead[base]++;
+  assert.ok(lead.rice > 15, `leads ${lead.rice} of 60 rice days`);
+  assert.equal(lead.noodle, 0);
+});
+
+test("a price limit holds, uses the price they paid, and is told apart from an empty week's budget", () => {
+  const price = m => D.cravePrice(m, { chickenrice: 14 });
+  const { list } = D.decideFrom(ctx({ cap: 8, paid: { chickenrice: 14 }, own: [usual(), usual({ id: "u2", rm: 9 })] }));
+  assert.ok(list.length > 3 && list.every(m => price(m) <= 8));
+  assert.ok(!list.some(m => ["chickenrice", "u2"].includes(m.id)) && list.some(m => m.id === "u1"));
+  const r = D.decideFrom(ctx({ cap: 1 }));
+  assert.deepEqual([r.list.length, r.short, r.capped], [0, false, true]);
+});
+
+test("a meal they can't get nearby stays out, with the others of its kind", () => {
+  const ids = D.decideFrom(ctx({ far: ["ecorice", "rendang"] })).list.map(m => m.id);
+  assert.ok(!ids.some(id => ["eco", "rendang"].includes(D.craveFamily(id))));
+});
+
+test("saved usual meals are cleaned before use", () => {
+  assert.deepEqual(D.validateUsuals("x"), []);
+  assert.deepEqual(D.validateUsuals([null, {}, usual({ id: "<b>" }), usual({ rm: -1 }), usual({ n: "  " }), usual({ slots: ["Z"] }), usual({ ok: 5, base: "??", rm: "7" })]), []);
+  const [u] = D.validateUsuals([usual({ n: " x ".padEnd(200, "y"), base: "??", ok: null })]);
+  assert.deepEqual([u.n.length, u.base, u.ok.length], [60, "other", 0]);
+  assert.equal(D.validateUsuals(Array.from({ length: 99 }, (_, i) => usual({ id: `u${i}` }))).length, D.USUAL_MAX);
+});

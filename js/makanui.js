@@ -6,8 +6,8 @@
 /* global KEYS, storeGet, storeSet, MEALS, mealById, mealStats, VENUES, ALLERGENS, allergenName, healthyPlate, FV_TARGET_G, SOURCES,
    KNOWLEDGE, SWAPDATA, MK_SLOT_NAME, HOME_ITEMS, mkSlotForHour, pick, validateAte, logAte, weekState, mealBudgetFor, groupPick,
    quizQuestions, plateCheck, keyOf, ingShort, planDay, validateLog, record, summary, toKey, addDays, PLAN_SLOTS, defaultProfile, validateHistory, evaluate, mealCost,
-   CRAVE, CRAVE_BASES, CRAVE_KINDS, craveOrder, decideFrom, decideNext */
-const MA_ROUTES = ["home", "day", "collection", "pick", "friends"];
+   CRAVE, CRAVE_BASES, CRAVE_KINDS, craveOrder, craveFamily, craveOf, cravePrice, dietRules, usualSafe, validateUsuals, USUAL_MAX, decideFrom, decideNext, cookFrom, cookWithOneMore, cookItemSafe */
+const MA_ROUTES = ["home", "cook", "usuals", "day", "collection", "pick", "friends"];
 
 const MA_UI = (function () {
   "use strict";
@@ -29,6 +29,7 @@ const MA_UI = (function () {
   const backTo = (href, label) => `<a class="btn btn-ghost back-link" href="${href}">${ui.icon("back")} ${label}</a>`;
 
   // ---------- stored choices ----------
+  const DECIDE_CAPS = [6, 8, 10, 15];
   function loadPrefs() {
     const raw = storeGet(KEYS.picks, null) || {};
     const ids = a => (Array.isArray(a) ? a.filter(id => typeof id === "string" && mealById(id)) : []);
@@ -42,11 +43,16 @@ const MA_UI = (function () {
       opts: { time: ["5", "15", "30", "any"].includes(String(opts.time)) ? String(opts.time) : "any", mode: ["any", "buy", "cook"].includes(opts.mode) ? opts.mode : "any",
         mood: ["any", "light", "filling"].includes(opts.mood) ? opts.mood : "any" },
       guideDone: raw.guideDone === true,
-      budgetSet: raw.budgetSet !== false // false: the weekly budget is still our guess
+      budgetSet: raw.budgetSet !== false, // false: the weekly budget is still our guess
+      own: validateUsuals(raw.own),       // meals this person really buys
+      far: ids(raw.far),                  // meals they can't get where they are
+      paid: Object.fromEntries(Object.entries(raw.paid && typeof raw.paid === "object" ? raw.paid : {}).filter(([id, rm]) => mealById(id) && Number.isFinite(rm) && rm >= 0 && rm <= 200)),
+      cap: DECIDE_CAPS.includes(raw.cap) ? raw.cap : 0,
+      stove: typeof raw.stove === "boolean" ? raw.stove : null // null: go by the kitchen in Setup
     };
   }
   function savePrefs(p) {
-    storeSet(KEYS.picks, { never: p.never, notNow: { date: todayKey(), ids: p.notNow }, have: p.have, opts: p.opts, guideDone: p.guideDone, budgetSet: p.budgetSet });
+    storeSet(KEYS.picks, { never: p.never, notNow: { date: todayKey(), ids: p.notNow }, have: p.have, opts: p.opts, guideDone: p.guideDone, budgetSet: p.budgetSet, own: p.own, far: p.far, paid: p.paid, cap: p.cap, stove: p.stove });
   }
   const loadAte = () => validateAte(storeGet(KEYS.ate, null));
 
@@ -123,7 +129,7 @@ const MA_UI = (function () {
   function saveEaten(st, slot, meal, cost, label) {
     if (st.mode === "plan") {
       const planned = st.plan.plan[st.idx][slot];
-      const entry = meal && planned === meal.id ? { status: "planned", rm: mealStats(meal).rm } : { status: "other", rm: meal ? cost.toBuy : cost, label: meal ? meal.name : label };
+      const entry = meal && planned === meal.id ? { status: "planned", rm: meal.source === "buy" ? cost.toBuy : mealStats(meal).rm } : { status: "other", rm: meal ? cost.toBuy : cost, label: meal ? meal.name : label };
       storeSet(KEYS.checkin, record(st.log, st.idx, slot, entry));
       return;
     }
@@ -175,15 +181,18 @@ const MA_UI = (function () {
     const key = `${todayKey()}|${slot}|${b}|${k}`;
     const sameMeal = dec && dec.key.split("|").slice(0, 2).join() === `${todayKey()},${slot}`;
     if (!dec || dec.key !== key) dec = { key, seen: [], nahs: sameMeal ? dec.nahs : [], done: null };
-    const ctx = { profile: prof, slot, never: prefs.never, recent: st.recent, today: st.today.ids, nahs: dec.nahs, seed: `${todayKey()}-${slot}` };
+    const ctx = { profile: prof, slot, never: prefs.never, recent: st.recent, today: st.today.ids, nahs: dec.nahs, seed: `${todayKey()}-${slot}`,
+      own: prefs.own, far: prefs.far, paid: prefs.paid };
+    if (prefs.cap) ctx.cap = prefs.cap;
+    prefs.own.forEach(u => { const ago = usualEaten(u, st); if (ago === 0) ctx.today = ctx.today.concat(u.id); else if (ago) ctx.recent = { ...ctx.recent, [u.id]: ago }; });
     if (prefs.budgetSet) { ctx.weekLeft = Math.max(0, st.weekLeft); ctx.mealBudget = mealBudgetFor(prof.budget, slot, prof.breakfast !== false); }
     if (dec.done) return decideDone(slot);
-    const { list, short } = decideFrom(ctx);
-    if (!list.length) return decideNone(slot, short, st);
+    const { list, short, capped } = decideFrom(ctx);
+    if (!list.length) return decideNone(slot, short, st, capped ? prefs.cap : 0);
     // Rules or budget changed since a meal was offered: forget offers that no longer fit
     if (dec.seen.some(id => !list.some(m => m.id === id))) { dec.seen = []; dec.duel = false; }
-    const has = (base, kind) => list.some(m => CRAVE[m.id].base === base && (!kind || CRAVE[m.id].kind === kind));
-    if (!b) return decideBase(slot, CRAVE_BASES.filter(([id]) => has(id)));
+    const has = (base, kind) => list.some(m => craveOf(m).base === base && (!kind || craveOf(m).kind === kind));
+    if (!b) return decideBase(slot, CRAVE_BASES.filter(([id]) => has(id)), prefs);
     if (b !== "any" && !k && has(b, "a") && has(b, "b")) return decideKind(slot, b);
     const base = b === "any" ? null : b, kind = k && k !== "any" ? k : null;
     if (!dec.seen.length) { const m = decideNext(ctx, base, kind); dec.seen = [m.id]; }
@@ -192,13 +201,29 @@ const MA_UI = (function () {
   }
   const decideFrame = (cls, html) => { ui.view.innerHTML = `<div class="page decide ${cls}">${html}</div>`; };
   const tiles = rows => `<div class="decide-tiles">${rows.map(([href, label], i) => `<a class="decide-tile t${i}" href="${href}">${label}</a>`).join("")}</div>`;
-  function decideBase(slot, bases) {
+  // The two situations people are in: out and hungry, or home with some ingredients
+  const modeNav = on => `<nav class="decide-mode" aria-label="Eat out or cook"><a href="#home" ${on === "out" ? 'aria-current="page"' : ""}>${ui.icon("store")} Eat out</a><a href="#cook" ${on === "cook" ? 'aria-current="page"' : ""}>${ui.icon("pot")} Cook</a></nav>`;
+  // How many days ago one of their own meals was last logged (0 today, undefined if not this week). Logged by name.
+  function usualEaten(u, st) {
+    if (st.entries.some(e => e.label === u.n)) return 0;
+    for (let d = 1; d <= 6; d++) { const k = addDays(todayKey(), -d); if (loadAte().some(e => e.date === k && e.label === u.n)) return d; }
+    return undefined;
+  }
+  const decMeal = id => mealById(id) || loadPrefs().own.find(u => u.id === id);
+  function decideBase(slot, bases, prefs) {
     decideFrame("decide-ask", `
-      <label class="decide-slot">For <select id="decide-slot" aria-label="Which meal">${decSlots().map(s => `<option value="${s}" ${s === slot ? "selected" : ""}>${slotShort(s).toLowerCase()}</option>`).join("")}</select></label>
+      ${modeNav("out")}
+      <div class="decide-slot"><label>For <select id="decide-slot" aria-label="Which meal">${decSlots().map(s => `<option value="${s}" ${s === slot ? "selected" : ""}>${slotShort(s).toLowerCase()}</option>`).join("")}</select></label>
+        <label><span class="sr-only">Most to spend</span><select id="decide-cap">${[0, ...DECIDE_CAPS].map(c => `<option value="${c}" ${c === prefs.cap ? "selected" : ""}>${c ? `under RM ${c}` : "any price"}</option>`).join("")}</select></label></div>
       <h1>Don't think. What sounds good?</h1>
       ${tiles(bases.map(([id, name]) => [decHref(slot, id), name]))}
-      <a class="decide-any" id="decide-any" href="${decHref(slot, "any")}">Anything lah, you choose</a>`);
+      <a class="decide-any" id="decide-any" href="${decHref(slot, "any")}">Anything lah, you choose</a>
+      ${prefs.own.length ? "" : `<a class="decide-hint" href="#usuals">Add places you really eat, and I'll pick from those too</a>`}`);
     $("#decide-slot").addEventListener("change", e => { location.hash = decHref(e.target.value); });
+    $("#decide-cap").addEventListener("change", e => {
+      const p = loadPrefs(); p.cap = Number(e.target.value); savePrefs(p);
+      renderDecide(); const c = $("#decide-cap") || $("h1"); if (c) { if (c.matches("h1")) c.setAttribute("tabindex", "-1"); c.focus(); }
+    });
   }
   function decideKind(slot, b) {
     const K = CRAVE_KINDS[b];
@@ -214,9 +239,9 @@ const MA_UI = (function () {
     ui.view.scrollTo(0, 0);
     const h = $("h1"); if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
   }
-  const mayContain = m => { const all = [...new Set(m.contains.concat(m.may))].map(allergenName).map(s => s.toLowerCase()); return all.length ? `Can contain ${all.join(", ")}. ${craveOrder(m.id) ? "Ask the seller." : "Check the label."}` : `The usual recipe has none of the ${ALLERGENS.length} common allergens. Still ask the seller.`; };
+  const mayContain = m => { if (m.own) return "You told me this one is safe for you. Ask the seller if anything changed."; const all = [...new Set(m.contains.concat(m.may))].map(allergenName).map(s => s.toLowerCase()); return all.length ? `Can contain ${all.join(", ")}. ${craveOrder(m.id) ? "Ask the seller." : "Check the label."}` : `The usual recipe has none of the ${ALLERGENS.length} common allergens. Still ask the seller.`; };
   function decideMeal(slot, st, base, next) {
-    const m = mealById(dec.seen[dec.seen.length - 1]), c = CRAVE[m.id];
+    const m = decMeal(dec.seen[dec.seen.length - 1]), c = craveOf(m), prefs = loadPrefs();
     const more = dec.seen.length > 1 || !!next();
     const lead = dec.seen.length > 1 ? "Fine. Then eat this:" : base ? "Decided. Eat this:" : "You said anything. Eat this:";
     decideFrame("decide-pick", `
@@ -224,13 +249,23 @@ const MA_UI = (function () {
       <div class="decide-verdict"><p class="decide-lead">${lead}</p>
         <h1 id="decide-name">${ui.esc(c.n)}</h1>
         <p class="decide-with">${ui.esc(c.d)}</p>
-        <p class="decide-facts"><span class="num">${ui.rm(mealStats(m).rm)}</span>, ${m.min} minutes, ${ui.esc((VENUES[m.venue] || "buy").toLowerCase())}</p></div>
+        <p class="decide-facts"><span class="num">${m.own || prefs.paid[m.id] !== undefined ? "" : "about "}${ui.rm(cravePrice(m, prefs.paid))}</span>${m.own ? "" : `, ${ui.esc((VENUES[m.venue] || "buy").toLowerCase())}`}</p>
+        <p class="decide-links"><a href="${nearHref(m)}" target="_blank" rel="noopener noreferrer">${ui.icon("pin")} Find it nearby<span class="sr-only"> (opens Google Maps)</span></a>${m.own ? "" : `<button type="button" id="decide-far">Can't get this here</button>`}</p></div>
       <p class="decide-may">${ui.esc(mayContain(m))}</p>
       <div class="decide-actions">
         <button type="button" class="btn decide-go" id="decide-eat">OK, eating this</button>
-        ${more ? `<button type="button" class="btn btn-quiet" id="decide-nah">Nah</button>` : `<a class="btn btn-quiet" href="#pick?slot=${slot}&mode=cook">Cook instead</a>`}
+        ${more ? `<button type="button" class="btn btn-quiet" id="decide-nah">Nah</button>` : `<a class="btn btn-quiet" href="#cook">Cook instead</a>`}
       </div>`);
     $("#decide-eat").addEventListener("click", () => decideEat(m, slot));
+    // Not a "nah": they'd eat it, it just isn't sold near them. So it doesn't use up a turn, and it stays out from now on
+    const far = $("#decide-far");
+    if (far) far.addEventListener("click", () => {
+      if (ui.busy()) return;
+      ui.guard();
+      const p = loadPrefs(); p.far = [...new Set(p.far.concat(m.id))]; savePrefs(p);
+      dec.seen = dec.seen.filter(id => id !== m.id);
+      decideAgain(); ui.say(`OK, no more ${c.n}. Bring it back under Menu, My usual places`);
+    });
     const nah = $("#decide-nah");
     if (nah) nah.addEventListener("click", () => {
       if (ui.busy()) return;
@@ -241,48 +276,216 @@ const MA_UI = (function () {
       decideAgain();
     });
   }
+  // Opens Google Maps with the dish (or their place) as the search. Only the words are sent; Maps asks for location itself.
+  function nearHref(m) {
+    const c = craveOf(m), halal = ui.profile().diet.halal ? "halal " : "";
+    const q = m.own ? `${m.place || m.n}` : craveOrder(m.id) ? `${halal}${c.n}` : "convenience store";
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+  }
   // Two nahs: no third option, just the two already seen
   function decideDuel(slot) {
-    const two = dec.seen.slice(0, 2).map(mealById);
+    const two = dec.seen.slice(0, 2).map(decMeal), paid = loadPrefs().paid;
     decideFrame("decide-duel", `
       <a class="decide-back" href="${decHref(slot)}">${ui.icon("back")} Start over</a>
       <h1>Last round. Tap one, then go.</h1>
       <p class="lead">You said no twice. More options won't help.</p>
-      <div class="decide-tiles">${two.map((m, i) => `<button type="button" class="decide-tile t${i}" data-duel="${m.id}"><span>${ui.esc(CRAVE[m.id].n)}</span><small>${ui.esc(CRAVE[m.id].d)}, ${ui.rm(mealStats(m).rm)}</small></button>`).join("")}</div>
+      <div class="decide-tiles">${two.map((m, i) => `<button type="button" class="decide-tile t${i}" data-duel="${m.id}"><span>${ui.esc(craveOf(m).n)}</span><small>${ui.esc(craveOf(m).d)}, ${ui.rm(cravePrice(m, paid))}</small></button>`).join("")}</div>
       <button type="button" class="decide-any" id="decide-coin">Still stuck? I'll choose</button>`);
-    $$("[data-duel]").forEach(b => b.addEventListener("click", () => decideEat(mealById(b.dataset.duel), slot)));
+    $$("[data-duel]").forEach(b => b.addEventListener("click", () => decideEat(decMeal(b.dataset.duel), slot)));
     $("#decide-coin").addEventListener("click", () => decideEat(two[Math.random() < 0.5 ? 0 : 1], slot));
   }
   function decideEat(m, slot) {
     if (ui.busy()) return;
     ui.guard();
     const st = dayState(), prev = loggedBefore(st, slot);
-    saveEaten(st, slot, m, mealCost(m, {}));
+    saveDecided(st, slot, m);
     dec.done = { id: m.id, prev, mode: st.mode, left: dayState().weekLeft };
     decideAgain();
-    ui.say(`${CRAVE[m.id].n} it is. Added to your day`);
+    ui.say(`${craveOf(m).n} it is. Added to your day`);
+  }
+  function saveDecided(st, slot, m) {
+    const rm = cravePrice(m, loadPrefs().paid);
+    if (m.own) saveEaten(st, slot, null, rm, m.n); else saveEaten(st, slot, m, { total: rm, toBuy: rm });
   }
   function decideDone(slot) {
-    const m = mealById(dec.done.id), order = craveOrder(m.id), set = loadPrefs().budgetSet, left = dec.done.left;
+    const m = decMeal(dec.done.id);
+    if (!m) { dec = null; return renderDecide(); } // their own meal, deleted since
+    const c = craveOf(m), order = m.own ? null : craveOrder(m.id), price = cravePrice(m, loadPrefs().paid), set = loadPrefs().budgetSet, left = dec.done.left;
     decideFrame("decide-done", `
       <h1>Go eat.</h1>
-      ${order ? `<p class="decide-lead">Say this at the counter:</p><p class="decide-order">“${ui.esc(order)}”</p>` : `<p class="decide-lead">Pick this up at a convenience store:</p><p class="decide-order">${ui.esc(CRAVE[m.id].n)}</p>`}
-      <p class="decide-lead">Bring <span class="num">${ui.rm(mealStats(m).rm)}</span>.</p>
+      ${order ? `<p class="decide-lead">Say this at the counter:</p><p class="decide-order">“${ui.esc(order)}”</p>` : `<p class="decide-lead">${m.own ? "You're having:" : "Pick this up at a convenience store:"}</p><p class="decide-order">${ui.esc(c.n)}${m.own && m.place ? ` at ${ui.esc(m.place)}` : ""}</p>`}
+      <p class="decide-lead">Bring <span class="num">${m.own ? "" : "about "}${ui.rm(price)}</span>.</p>
+      <p class="decide-links"><a href="${nearHref(m)}" target="_blank" rel="noopener noreferrer">${ui.icon("pin")} Find it nearby<span class="sr-only"> (opens Google Maps)</span></a><button type="button" id="decide-paid">Paid a different price?</button></p>
       <div class="decide-note">${set ? `<p>${left < 0 ? `That puts you ${ui.rm(-left)} over this week's budget.` : `${ui.rm(left)} left this week.`} I won't lead with this again tomorrow.</p>`
         : `<p>I won't lead with this again tomorrow. Tell me your weekly budget and I'll stay inside it too.</p><button type="button" class="btn btn-quiet" data-open-settings>Set a budget</button>`}</div>
       <div class="decide-actions"><a class="btn decide-go" href="#day">See my day</a><button type="button" class="btn btn-quiet" id="decide-undo">Undo</button></div>`);
+    $("#decide-paid").addEventListener("click", () => openPaid(m, slot, price));
     $("#decide-undo").addEventListener("click", () => {
       undoLogged(dec.done, slot);
       dec.done = null; dec.duel = false;
       decideAgain(); ui.say("Undone. It's off your day");
     });
   }
-  function decideNone(slot, short, st) {
+  // Prices differ a lot between a campus and the city, so a price they paid replaces our estimate from then on
+  function openPaid(m, slot, price) {
+    ui.openSheet(`What did ${craveOf(m).n} cost?`, `<form id="paid-form" class="other-form" novalidate>
+        <label class="field-label" for="paid-rm">I'll use this price next time.</label>
+        <span class="money-input"><span>RM</span><input id="paid-rm" type="number" inputmode="decimal" min="0" max="200" step="0.1" value="${price.toFixed(2)}"></span>
+        <div id="paid-error" role="alert"></div>
+        <div class="sheet-actions"><button class="btn" type="submit">${ui.icon("check")} Save price</button></div></form>`, root => {
+      const form = root.querySelector("#paid-form"), input = root.querySelector("#paid-rm");
+      form.addEventListener("submit", e => {
+        e.preventDefault();
+        const v = Math.round(Number(input.value) * 100) / 100;
+        if (input.value === "" || !Number.isFinite(v) || v < 0 || v > 200) return ui.showError(root.querySelector("#paid-error"), "Type a price from RM 0 to RM 200.", form);
+        const p = loadPrefs();
+        if (m.own) p.own = p.own.map(u => (u.id === m.id ? { ...u, rm: v } : u)); else p.paid[m.id] = v;
+        savePrefs(p);
+        saveDecided(dayState(), slot, decMeal(m.id));
+        dec.done.left = dayState().weekLeft;
+        ui.closeSheet(); decideAgain(); ui.say("Price saved");
+      });
+      input.focus(); input.select();
+    });
+  }
+  function decideNone(slot, short, st, cap) {
+    if (cap) {
+      decideFrame("decide-none", `
+      <h1>Nothing I know is under RM ${cap}.</h1>
+      <p class="lead">Prices here are estimates, so a stall near you may still have something. Cooking is usually cheaper.</p>
+      <div class="decide-actions"><button type="button" class="btn decide-go" id="cap-off">Show any price</button><a class="btn btn-quiet" href="#cook">Cook instead</a></div>`);
+      $("#cap-off").addEventListener("click", () => { const p = loadPrefs(); p.cap = 0; savePrefs(p); decideAgain(); });
+      return;
+    }
     decideFrame("decide-none", `
       <h1>${short ? "Not enough left to buy a meal." : "Nothing here is safe for you to buy."}</h1>
       <p class="lead">${short ? `You have ${ui.rm(Math.max(0, st.weekLeft))} left this week. Something from your kitchen will be cheaper.` : `I won't guess with food rules or allergies. I can look for something to make for ${slotWord(slot)} instead.`}</p>
-      <div class="decide-actions"><a class="btn decide-go" href="#pick?slot=${slot}&mode=cook">Find something to cook</a>
+      <div class="decide-actions"><a class="btn decide-go" href="#cook">Find something to cook</a>
         <button type="button" class="btn btn-quiet" data-open-settings>${short ? "Change budget" : "Change my rules"}</button></div>`);
+  }
+
+  // =============================================================
+  // COOK: tick what you have, get one dish and its steps. The dish is in the address, so Back returns to the ticks.
+  // =============================================================
+  let cookSeen = [], cookDone = null;
+  const canUseStove = p => (p.stove === null ? ui.profile().kitchen !== "hostel" : p.stove);
+  const cookOpts = p => ({ stove: canUseStove(p), diet: ui.profile().diet, seed: todayKey(), slot: nextSlot(dayState().entries.map(e => e.slot)) });
+  // Only things this person can eat are offered, so nothing unsafe can be ticked by mistake
+  const cookItems = () => HOME_ITEMS.filter(id => cookItemSafe(id, ui.profile().diet));
+  function renderCook() {
+    if (query().get("go") === "1") return cookDishView();
+    cookSeen = []; cookDone = null;
+    const p = loadPrefs(), items = cookItems();
+    decideFrame("decide-cook", `
+      ${modeNav("cook")}
+      <h1>What have you got?</h1>
+      <form id="cook-form">
+        <label class="cook-heat">I have a <select id="cook-stove"><option value="1" ${canUseStove(p) ? "selected" : ""}>stove</option><option value="0" ${canUseStove(p) ? "" : "selected"}>kettle only</option></select></label>
+        <div class="cook-items" role="group" aria-label="Ingredients you have">${items.map(id => `<label class="chip"><input type="checkbox" value="${id}" ${p.have[id] ? "checked" : ""}><span>${ui.esc(ingShort(id))}</span></label>`).join("")}</div>
+        <p class="cook-hint" id="cook-hint" aria-live="polite"></p>
+        <button class="btn decide-go" type="submit">What can I cook?</button>
+      </form>`);
+    const form = $("#cook-form");
+    const keep = () => {
+      const q = loadPrefs(); q.have = Object.fromEntries([...form.querySelectorAll("input:checked")].map(i => [i.value, true])); q.stove = $("#cook-stove").value === "1"; savePrefs(q);
+      const n = Object.keys(q.have).length, list = n ? cookFrom(q.have, cookOpts(q)) : [], more = n && !list.length ? cookWithOneMore(q.have, items, cookOpts(q)) : [];
+      $("#cook-hint").textContent = !n ? "Oil, salt and sugar don't count. Tick anything else you have." : list.length ? `${list.length} ${list.length === 1 ? "dish" : "dishes"} you can make right now.`
+        : more.length ? `Nothing yet. Add ${ui.esc(ingShort(more[0].id))} and you can make ${more[0].dishes[0].toLowerCase()}.` : "Nothing yet. Tick a few more things.";
+    };
+    form.addEventListener("change", keep); keep();
+    form.addEventListener("submit", e => { e.preventDefault(); keep(); location.hash = "#cook?go=1"; });
+  }
+  function cookDishView() {
+    const p = loadPrefs(), opts = cookOpts(p);
+    if (cookDone) return cookDoneView();
+    let list = cookFrom(p.have, { ...opts, seen: cookSeen });
+    if (!list.length && cookSeen.length) { cookSeen = []; list = cookFrom(p.have, opts); ui.say("That was all of them. Back to the first"); }
+    if (!list.length) {
+      const more = cookWithOneMore(p.have, cookItems(), opts).slice(0, 3);
+      decideFrame("decide-none", `
+      <a class="decide-back" href="#cook">${ui.icon("back")} My ingredients</a>
+      <h1>${more.length ? "One thing short." : "Not enough to cook with yet."}</h1>
+      ${more.length ? `<ul class="cook-more">${more.map(x => `<li><strong>Get ${ui.esc(ingShort(x.id))}</strong> and make ${ui.esc(x.dishes[0].toLowerCase())}</li>`).join("")}</ul>` : `<p class="lead">Tick a few more things, or go out for this one.</p>`}
+      <div class="decide-actions"><a class="btn decide-go" href="#cook">Change ingredients</a><a class="btn btn-quiet" href="#home">Eat out</a></div>`);
+      return;
+    }
+    const c = list[0], all = c.contains.concat(c.may).map(allergenName).map(s => s.toLowerCase());
+    decideFrame("decide-dish", `
+      <a class="decide-back" href="#cook">${ui.icon("back")} My ingredients</a>
+      <div class="decide-verdict"><p class="decide-lead">Cook this:</p>
+        <h1 id="cook-name">${ui.esc(c.name)}</h1>
+        <p class="decide-facts">${c.min} minutes, about <span class="num">${ui.rm(c.rm)}</span> of food</p>
+        <p class="decide-with">Uses your ${ui.esc(listWords(c.use.map(ingShort)))}.</p></div>
+      <ol class="cook-steps">${c.steps.map(s => `<li>${ui.esc(s)}.</li>`).join("")}</ol>
+      <p class="decide-may">For one person. ${all.length ? `Can contain ${ui.esc(all.join(", "))}. ` : ""}Check the labels on anything from a packet or can.</p>
+      <div class="decide-actions"><button type="button" class="btn decide-go" id="cook-ok">OK, cooking this</button>${list.length > 1 || cookSeen.length ? `<button type="button" class="btn btn-quiet" id="cook-nah">Nah</button>` : ""}</div>`);
+    $("#cook-ok").addEventListener("click", () => {
+      if (ui.busy()) return;
+      ui.guard();
+      const st = dayState(), slot = opts.slot;
+      cookDone = { name: c.name, rm: c.rm, steps: c.steps, slot, prev: loggedBefore(st, slot), mode: st.mode };
+      saveEaten(st, slot, null, c.rm, c.name);
+      cookAgain(); ui.say(`Added to your day as ${slotWord(slot)}`);
+    });
+    const nah = $("#cook-nah");
+    if (nah) nah.addEventListener("click", () => { if (ui.busy()) return; ui.guard(); cookSeen.push(c.id); cookAgain(); });
+  }
+  const listWords = a => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`);
+  function cookAgain() {
+    cookDishView(); ui.view.scrollTo(0, 0);
+    const h = $("h1"); if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
+  }
+  function cookDoneView() {
+    const d = cookDone;
+    decideFrame("decide-dish", `
+      <h1>Go cook.</h1>
+      <p class="decide-with">${ui.esc(d.name)} is in your day as ${slotWord(d.slot)}.</p>
+      <ol class="cook-steps">${d.steps.map(s => `<li>${ui.esc(s)}.</li>`).join("")}</ol>
+      <div class="decide-actions"><a class="btn decide-go" href="#day">See my day</a><button type="button" class="btn btn-quiet" id="cook-undo">Undo</button></div>`);
+    $("#cook-undo").addEventListener("click", () => { undoLogged(d, d.slot); cookDone = null; cookAgain(); ui.say("Undone. It's off your day"); });
+  }
+
+  // =============================================================
+  // MY USUAL PLACES: meals this person really buys, and the ones they can't get
+  // =============================================================
+  function renderUsuals() {
+    const p = loadPrefs(), diet = ui.profile().diet, rules = dietRules(diet);
+    const ruleWords = rules.map(r => ({ halal: "halal", vegetarian: "vegetarian", noBeef: "no beef" }[r] || `no ${allergenName(r).toLowerCase()}`));
+    ui.view.innerHTML = `<div class="page narrow usuals-page">
+      ${backTo("#home", "Decide for me")}
+      <h1>My usual places</h1>
+      <p class="lead">Add meals you really buy. I'll pick from them first.</p>
+      <form id="usual-form" class="card other-form" novalidate>
+        <label class="field-label" for="us-name">What do you order?</label>
+        <input id="us-name" class="text-input" type="text" maxlength="60" placeholder="e.g. Nasi ayam penyet" autocomplete="off">
+        <label class="field-label" for="us-place">Where? <span class="muted">(optional)</span></label>
+        <input id="us-place" class="text-input" type="text" maxlength="60" placeholder="e.g. Block B cafe" autocomplete="off">
+        <label class="field-label" for="us-rm">Price</label>
+        <span class="money-input"><span>RM</span><input id="us-rm" type="number" inputmode="decimal" min="0" max="200" step="0.1"></span>
+        <fieldset class="chips"><legend>It's mostly</legend>${[["rice", "Rice"], ["noodle", "Noodles"], ["roti", "Roti or bread"], ["other", "Something else"]].map(([v, l], i) => `<label class="chip"><input type="radio" name="us-base" value="${v}" ${i ? "" : "checked"}><span>${l}</span></label>`).join("")}</fieldset>
+        <fieldset class="chips"><legend>Good for</legend>${decSlots().map(s => `<label class="chip"><input type="checkbox" name="us-slot" value="${s}" ${"LD".includes(s) ? "checked" : ""}><span>${slotShort(s)}</span></label>`).join("")}</fieldset>
+        ${rules.length ? `<label class="us-safe"><input type="checkbox" id="us-safe"><span>It's safe for me (${ui.esc(ruleWords.join(", "))}). I can't check meals you add.</span></label>` : ""}
+        <div id="us-error" role="alert"></div>
+        <button class="btn" type="submit">${ui.icon("plus")} Add</button>
+      </form>
+      ${p.own.length ? `<section aria-labelledby="us-h"><h2 id="us-h">Your meals</h2><ul class="us-list">${p.own.map(u => `<li><span><strong>${ui.esc(u.n)}</strong><small>${u.place ? `${ui.esc(u.place)}, ` : ""}${ui.rm(u.rm)}${usualSafe(u, diet) ? "" : `. <span class="us-held">On hold: your food rules changed.</span>`}</small></span>
+        ${usualSafe(u, diet) ? "" : `<button type="button" class="btn btn-quiet" data-us-ok="${u.id}">Still safe<span class="sr-only">: ${ui.esc(u.n)}</span></button>`}<button type="button" class="btn btn-ghost" data-us-del="${u.id}">${ui.icon("trash")}<span class="sr-only">Remove ${ui.esc(u.n)}</span></button></li>`).join("")}</ul></section>` : ""}
+      ${p.far.length ? `<section aria-labelledby="far-h"><h2 id="far-h">Can't get near you</h2><ul class="us-list">${p.far.map(id => `<li><span><strong>${ui.esc(CRAVE[id] ? CRAVE[id].n : mealById(id).name)}</strong></span><button type="button" class="btn btn-quiet" data-far-back="${id}">Bring back<span class="sr-only">: ${ui.esc(CRAVE[id] ? CRAVE[id].n : mealById(id).name)}</span></button></li>`).join("")}</ul></section>` : ""}
+    </div>`;
+    const form = $("#usual-form");
+    const redraw = (msg, sel) => { renderUsuals(); const el = $(sel) || $("h1"); if (el.matches("h1")) el.setAttribute("tabindex", "-1"); el.focus(); ui.say(msg); };
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      const q = loadPrefs(), rm = $("#us-rm").value, slots = $$("[name=us-slot]:checked").map(i => i.value), n = $("#us-name").value.trim();
+      const err = !n ? "Type what you order." : rm === "" || !(Number(rm) >= 0 && Number(rm) <= 200) ? "Type a price from RM 0 to RM 200." : !slots.length ? "Choose at least one meal it's good for."
+        : rules.length && !$("#us-safe").checked ? "Confirm it's safe for you first." : q.own.length >= USUAL_MAX ? `That's ${USUAL_MAX} already. Remove one first.` : "";
+      if (err) return ui.showError($("#us-error"), err, form);
+      q.own = validateUsuals(q.own.concat({ id: `u${Date.now().toString(36)}`, n, place: $("#us-place").value, rm: Number(rm), base: $("[name=us-base]:checked").value, slots, ok: rules }));
+      savePrefs(q); redraw(`${n} added`, "#us-name");
+    });
+    $$("[data-us-del]").forEach(b => b.addEventListener("click", () => { const q = loadPrefs(); q.own = q.own.filter(u => u.id !== b.dataset.usDel); savePrefs(q); redraw("Removed", "h1"); }));
+    $$("[data-us-ok]").forEach(b => b.addEventListener("click", () => { const q = loadPrefs(); q.own = q.own.map(u => (u.id === b.dataset.usOk ? { ...u, ok: rules } : u)); savePrefs(q); redraw("Back in your picks", "h1"); }));
+    $$("[data-far-back]").forEach(b => b.addEventListener("click", () => { const q = loadPrefs(); q.far = q.far.filter(id => id !== b.dataset.farBack); savePrefs(q); redraw("Back in your picks", "h1"); }));
   }
 
   // =============================================================
@@ -909,6 +1112,8 @@ const MA_UI = (function () {
     lastRendered = route;
     if (route !== "home" || !query().get("b")) dec = dec && !dec.done ? { ...dec, key: dec.key.split("|").slice(0, 2).join("|") + "||", seen: [], duel: false } : null;
     if (route === "home") renderDecide();
+    else if (route === "cook") renderCook();
+    else if (route === "usuals") renderUsuals();
     else if (route === "day") renderDay();
     else if (route === "collection") renderCollection();
     else if (route === "pick") renderPick();

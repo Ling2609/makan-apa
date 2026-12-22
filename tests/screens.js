@@ -24,8 +24,8 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
   for (const [w, h, tag] of [[390, 844, "phone"], [1280, 800, "desktop"]]) {
     const p = await browser.newPage({ viewport: { width: w, height: h } });
     await p.goto(BASE + "app.html");
-    await p.evaluate(pr => { localStorage.setItem("eft2-profile", pr); localStorage.setItem("ma-picks", JSON.stringify({ guideDone: true })); }, prof);
-    for (const [r, n] of [["home?s=D", "home"], ["home?s=D&b=rice&k=b", "decided"], ["day", "day"], ["pick?slot=D", "pick"], ["collection", "collection"], ["plan", "plan"]]) {
+    await p.evaluate(pr => { localStorage.setItem("eft2-profile", pr); localStorage.setItem("ma-picks", JSON.stringify({ guideDone: true, have: { rice: true, eggs: true, chicken: true, veg: true, tomato: true }, own: [{ id: "u1", n: "Nasi ayam penyet", place: "Block B cafe", rm: 7.5, base: "rice", slots: ["L", "D"], ok: ["halal", "peanut"] }] })); }, prof);
+    for (const [r, n] of [["home?s=D", "home"], ["home?s=D&b=rice&k=b", "decided"], ["cook", "cook"], ["cook?go=1", "dish"], ["usuals", "usuals"], ["day", "day"], ["pick?slot=D", "pick"], ["collection", "collection"], ["plan", "plan"]]) {
       await p.goto(BASE + "app.html#" + r); await p.reload(); await p.waitForTimeout(400);
       await p.screenshot({ path: path.join(OUT, `${tag}_${n}.png`) });
     }

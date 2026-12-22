@@ -11,9 +11,9 @@ const env = setup({ before: fn => { start = fn; }, after: fn => { stop = fn; } }
     await start();
     for (const colorScheme of ['light', 'dark']) for (const width of [360, 390, 768, 1024, 1440]) {
       const { page, ctx, errors } = await env.newPage({ width, height: width < 700 ? 844 : 900, colorScheme,
-        storage: { 'eft2-profile': JSON.stringify({ budget: 120, kitchen: 'shared', goal: 'money', diet: { halal: true, allergies: [] } }), 'ma-picks': JSON.stringify({ guideDone: true }) } });
+        storage: { 'eft2-profile': JSON.stringify({ budget: 120, kitchen: 'shared', goal: 'money', diet: { halal: true, allergies: [] } }), 'ma-picks': JSON.stringify({ guideDone: true, have: { rice: true, eggs: true, veg: true } }) } });
       try {
-        for (const route of ['index.html', 'app.html#home', 'app.html#home?b=any', 'app.html#day', 'app.html#pick?slot=L', 'app.html#collection', 'app.html#plan', 'app.html#friends']) {
+        for (const route of ['index.html', 'app.html#home', 'app.html#home?b=any', 'app.html#cook', 'app.html#cook?go=1', 'app.html#usuals', 'app.html#day', 'app.html#pick?slot=L', 'app.html#collection', 'app.html#plan', 'app.html#friends']) {
           const label = `${colorScheme} ${width} ${route}`;
           try {
             await page.goto(env.url(route));
@@ -25,7 +25,7 @@ const env = setup({ before: fn => { start = fn; }, after: fn => { stop = fn; } }
         }
       } finally { await ctx.close(); }
     }
-    console.log(`${passed}/80 design combinations passed.`);
+    console.log(`${passed}/110 design combinations passed.`);
     assert.equal(failures.length, 0, failures.join('\n'));
   } finally { await stop(); }
 })().catch(error => { console.error(error.message); process.exitCode = 1; });

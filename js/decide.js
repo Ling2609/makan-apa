@@ -50,18 +50,41 @@ const CRAVE_KINDS = {
   roti: { q: "Roti. Rich or light?", a: "Flaky and rich", b: "Something lighter" }
 };
 const craveFamily = id => (CRAVE[id] && CRAVE[id].family) || id;
+
+// ---------- the person's own usual meals ----------
+// { id: "u…", own: true, n, place, rm, base: rice|noodle|roti|other, slots: [B L D S], ok: [rules it was safe under] }
+// We don't know what's in them. The person says each one is safe for them, and `ok` remembers which rules
+// that covered: add an allergy later and the meal is held back until they check it again.
+const USUAL_MAX = 40;
+const dietRules = diet => ["halal", "vegetarian", "noBeef"].filter(k => diet && diet[k]).concat((diet && diet.allergies) || []);
+const usualSafe = (u, diet) => dietRules(diet).every(r => u.ok.includes(r));
+function validateUsuals(raw) {
+  const str = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+  return (Array.isArray(raw) ? raw : []).filter(u => u && typeof u === "object" && /^u[a-z0-9]{1,20}$/.test(u.id) && str(u.n, 60) && Number.isFinite(u.rm) && u.rm >= 0 && u.rm <= 200)
+    .slice(0, USUAL_MAX).map(u => ({ id: u.id, own: true, n: str(u.n, 60), place: str(u.place, 60), rm: Math.round(u.rm * 100) / 100, base: ["rice", "noodle", "roti"].includes(u.base) ? u.base : "other",
+      slots: ["B", "L", "D", "S"].filter(x => Array.isArray(u.slots) && u.slots.includes(x)), ok: (Array.isArray(u.ok) ? u.ok : []).filter(r => typeof r === "string").slice(0, 20) }))
+    .filter(u => u.slots.length);
+}
+// What to call a meal, whichever kind it is
+const craveOf = m => (m.own ? { base: m.base, kind: null, n: m.n, d: m.place ? `at ${m.place}` : "one of your usuals" } : CRAVE[m.id]);
+// The price you told us you paid, else our estimate
+const cravePrice = (m, paid) => (m.own ? m.rm : paid && paid[m.id] !== undefined ? paid[m.id] : DC_F.mealStats(m).rm);
 // What to say at the counter, or null when nobody takes the order
 const craveOrder = id => { const c = CRAVE[id]; return !c || c.say === null ? null : `${c.say || `${c.n} satu`}, boss.`; };
 
 // Everything safe to suggest for this meal of the day.
 //   ctx: { profile, slot, never: [ids], recent: { id: daysAgo }, today: [ids], nahs: [ids], seed,
-//          weekLeft?: RM left (only when the person has set a budget), mealBudget? }
-// Returns { list, short }: short is true when only the money left rules everything out.
+//          weekLeft?: RM left (only when the person has set a budget), mealBudget?,
+//          own?: usual meals, paid?: { id: RM }, far?: [ids they can't get nearby], cap?: most to spend now }
+// Returns { list, short, capped }: short is true when only the money left this week rules everything out,
+// capped when only the price limit for this meal does.
 function decideFrom(ctx) {
   const safe = DC_F.MEALS.filter(m => CRAVE[m.id] && m.slots.includes(ctx.slot) && (!m.rahmah || ctx.profile.rahmah)
-    && DC_F.fitsDiet(m, ctx.profile.diet) && !(ctx.never || []).includes(m.id));
-  const list = ctx.weekLeft === undefined ? safe : safe.filter(m => DC_F.mealStats(m).rm <= ctx.weekLeft + 0.001);
-  return { list, short: safe.length > 0 && !list.length };
+    && DC_F.fitsDiet(m, ctx.profile.diet) && !(ctx.never || []).includes(m.id) && !(ctx.far || []).some(id => craveFamily(id) === craveFamily(m.id)))
+    .concat((ctx.own || []).filter(u => u.slots.includes(ctx.slot) && usualSafe(u, ctx.profile.diet)));
+  const afford = ctx.weekLeft === undefined ? safe : safe.filter(m => cravePrice(m, ctx.paid) <= ctx.weekLeft + 0.001);
+  const list = ctx.cap === undefined ? afford : afford.filter(m => cravePrice(m, ctx.paid) <= ctx.cap + 0.001);
+  return { list, short: safe.length > 0 && !afford.length, capped: afford.length > 0 && !list.length };
 }
 
 // The next meal to offer, or null. seen: ids already offered for this question (their families are out).
@@ -75,17 +98,18 @@ function decideNext(ctx, base, kind, seen = []) {
   Object.entries(ctx.recent || {}).forEach(([id, days]) => note(id, days));
   (ctx.today || []).forEach(id => note(id, 0));
   const score = m => {
-    const f = craveFamily(m.id), rm = DC_F.mealStats(m).rm;
+    const f = craveFamily(m.id), rm = cravePrice(m, ctx.paid);
     let s = DC_F.mkRandom(`${ctx.seed}-${m.id}`)() * 2;                    // the same all day, different tomorrow
+    if (m.own) s += 1;                                                     // somewhere they already go is easier to get than our guess
     if (ago[f] !== undefined) s -= Math.max(1, 5 - ago[f]);                // eaten lately: 5 off today, 4 yesterday, 3, 2, 1
     if ((ctx.nahs || []).some(id => craveFamily(id) === f)) s -= 3;        // turned down today
     if (ctx.mealBudget !== undefined && rm > ctx.mealBudget) s -= (rm - ctx.mealBudget) * 0.4;
     return s;
   };
   const best = pool => pool.map(m => ({ m, s: score(m) })).sort((x, y) => y.s - x.s)[0].m;
-  const b = list.filter(m => !base || CRAVE[m.id].base === base);
-  const k = b.filter(m => !kind || CRAVE[m.id].kind === kind);
+  const b = list.filter(m => !base || craveOf(m).base === base);
+  const k = b.filter(m => !kind || m.own || CRAVE[m.id].kind === kind);
   return best(k.length ? k : b.length ? b : list);
 }
 
-if (typeof module !== "undefined") module.exports = { CRAVE, CRAVE_BASES, CRAVE_KINDS, craveFamily, craveOrder, decideFrom, decideNext };
+if (typeof module !== "undefined") module.exports = { CRAVE, CRAVE_BASES, CRAVE_KINDS, craveFamily, craveOrder, craveOf, cravePrice, dietRules, usualSafe, validateUsuals, USUAL_MAX, decideFrom, decideNext };

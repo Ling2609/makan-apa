@@ -1,12 +1,12 @@
 // Service worker: makes the whole site work offline after the first visit.
 // Strategy: precache every file on install; serve from cache first, refresh the cache in the background.
 // Bump CACHE when files change so returning users get the new version.
-const CACHE = "makan-v15";
+const CACHE = "makan-v16";
 const FILES = [
   "./", "index.html", "app.html", "manifest.webmanifest",
   "css/layout.css", "css/workspace.css", "css/polish.css", "css/decide.css", "css/experience.css", "css/refined.css", "css/base.css", "css/app.css", "css/landing.css", "css/print.css",
   "js/tour.js", "js/foodart.js", "js/collection.js", "js/main.js", "js/icons.js", "js/foods.js", "js/storage.js", "js/week.js",
-  "js/planner.js", "js/checkin.js", "js/receipt.js", "js/knowledge.js", "js/makan.js", "js/decide.js", "js/makanui.js", "js/app.js",
+  "js/planner.js", "js/checkin.js", "js/receipt.js", "js/knowledge.js", "js/makan.js", "js/decide.js", "js/cook.js", "js/makanui.js", "js/app.js",
   "assets/food/kopitiam-hero.webp", "assets/fonts/inter-latin-wght-normal.woff2", "assets/fonts/bricolage-grotesque-latin-wght-normal.woff2",
   "assets/fonts/ibm-plex-mono-latin-400-normal.woff2", "assets/fonts/ibm-plex-mono-latin-600-normal.woff2",
   "assets/favicon/favicon.svg?v=1.6.0", "assets/favicon/favicon.png?v=1.6.0", "assets/icons/app-192.png?v=1.6.0",
