@@ -40,7 +40,7 @@ test("B8: with service workers on, the first visit never reloads; a new version 
   const base = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
   try {
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "allow" });
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "allow", bypassCSP: true });
     const page = await ctx.newPage();
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));

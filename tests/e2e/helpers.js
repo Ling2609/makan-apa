@@ -38,8 +38,10 @@ function setup(test) {
   test.after(async () => { if (env.browser) await env.browser.close(); if (env.server) env.server.close(); });
   env.url = p => env.base + "/" + p;
   // storage: values written to localStorage once, before the first page script runs
-  env.newPage = async ({ width = 390, height = 844, colorScheme = "light", storage = {} } = {}) => {
-    const ctx = await env.browser.newContext({ viewport: { width, height }, acceptDownloads: true, colorScheme, serviceWorkers: "block" });
+  // The pages' Content Security Policy blocks eval, which page.waitForFunction needs, so tests bypass it
+  // unless they ask for it (security.test.js runs real journeys with the policy enforced).
+  env.newPage = async ({ width = 390, height = 844, colorScheme = "light", storage = {}, enforceCsp = false } = {}) => {
+    const ctx = await env.browser.newContext({ viewport: { width, height }, acceptDownloads: true, colorScheme, serviceWorkers: "block", bypassCSP: !enforceCsp });
     const page = await ctx.newPage();
     const errors = [];
     page.on("pageerror", e => errors.push(e.message + (process.env.STACKS ? "\n" + e.stack : "")));

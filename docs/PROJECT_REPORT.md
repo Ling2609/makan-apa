@@ -1,4 +1,4 @@
-> v2.0 update: the app now focuses on Pick, Log and Plan. Learn's sub-pages, receipt scanning, My real week, stall notes, class mode and the practice-week game were removed, and the walkthrough is optional. The project contains 91 unit tests and 41 end-to-end tests, plus main-page and tour audits. Sections below that describe the removed features refer to the v1.x releases; their notes are in docs/history/.
+> v2.0 update: the app now focuses on Pick, Log and Plan. Learn's sub-pages, receipt scanning, My real week, stall notes, class mode and the practice-week game were removed, and the walkthrough is optional. The project contains 91 unit tests and 55 end-to-end tests, plus main-page and tour audits. Sections below that describe the removed features refer to the v1.x releases; their notes are in docs/history/.
 
 # Makan Apa? — Project Report
 
@@ -101,14 +101,14 @@ An independent fact-check spot-checked about 30 claims and 10 foods against thei
 | Requirements | Owner interviews over several sessions (the "messy, no tour guide, no real target" feedback; the 选择困难 target; evidence-only rule; fit one screen); research on choice overload, food insecurity, gamification and allergen law |
 | Design | One-pick card, evidence labels, one card per screen, the original Eat For Tomorrow gradient kept as the wordmark; two rounds of independent UI critique |
 | Implementation | Plain HTML/CSS/JS, no build step; pure logic modules (`makan.js`, `foods.js`, `planner.js`, `checkin.js`) separate from screens |
-| Testing | 91 unit tests and 41 end-to-end tests (below); two rounds of independent code review and one fact-check; every critical and high finding fixed |
+| Testing | 91 unit tests and 55 end-to-end tests (below); two rounds of independent code review and one fact-check; every critical and high finding fixed |
 | Deployment | Not in scope. It's a static site: any static host works, with HTTPS needed for install and offline mode |
 
 ## 8. Testing
 
 ```bash
 npm run test:unit    # 91 unit tests
-npm run test:e2e     # 41 end-to-end tests (set CHROMIUM_PATH or run `npx playwright install chromium` first)
+npm run test:e2e     # 55 end-to-end tests (set CHROMIUM_PATH or run `npx playwright install chromium` first)
 ```
 
 - **91 unit tests**, including:
@@ -116,13 +116,16 @@ npm run test:e2e     # 41 end-to-end tests (set CHROMIUM_PATH or run `npx playwr
   - money never over what's left, variety, time and mood filters, the meal budget, the eaten log and Monday weeks, group picks, quiz answers checked against the data, the Plate check;
   - the knowledge data: built from its sources, every item has an evidence level and an https link, no mirror links, myths labelled myths, the kale and watercress fact kept honest;
   - the planner, check-in and spend-log tests carried over from Eat For Tomorrow.
-- **41 end-to-end tests** in Chromium:
+- **55 end-to-end tests** in Chromium:
   - first run, pick → eat → Home → remove;
   - allergies in the browser (no pick, backup or log option ever shows an allergen);
   - "Too pricey" chains, friends with the edit panel, the optional walkthrough;
   - every Makan Apa? screen fitting a 390 × 844 phone;
   - every screen at 360, 390, 768, 1024 and 1440 px in light and dark, checked with axe (no serious or critical issues), no sideways scroll, no clipped text and 44 px touch targets;
-  - plus the plan, check-in, offline updates and print.
+  - plus the plan, check-in, offline updates and print;
+  - security: a Content Security Policy on both pages with no violations during a normal day, and markup typed into search, a friend's name, a link or saved data shown as text and never run;
+  - performance budgets: page weight, request count, load time, a pick in under 500 ms and a week plan in under 2 s;
+  - regressions for bugs found in the December 2026 walkthrough.
 
 ## 9. Honest limits
 
