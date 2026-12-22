@@ -339,7 +339,7 @@ const MA_UI = (function () {
     const already = st.entries.find(e => e.slot === slot);
     const haveN = Object.keys(prefs.have).length;
     ui.view.innerHTML = `<div class="page narrow pick-page">
-      <div class="pick-intro"><p class="eyebrow">THE DECISION IS SERVED</p><h1>${MK_SLOT_NAME[slot].replace("Snack or supper", "Snack")} pick</h1><p class="muted small">One good option. All the reasons.</p></div>
+      <div class="pick-intro"><p class="eyebrow">Decided for you</p><h1>${MK_SLOT_NAME[slot].replace("Snack or supper", "Snack")} pick</h1><p class="muted small">One good option. All the reasons.</p></div>
       <form class="pick-opts" id="pick-opts" aria-label="What fits right now">
         <fieldset class="chips slot-chips"><legend class="sr-only">Meal</legend>${["B", "L", "D", "S"].map(s => chip("slot", s, MK_SLOT_NAME[s].replace("Snack or supper", "Snack"), slot)).join("")}</fieldset>
       </form>
