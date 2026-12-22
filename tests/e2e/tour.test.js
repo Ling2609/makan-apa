@@ -17,14 +17,14 @@ test('first visit goes straight to setup, then the question: the guide never ope
   assert.equal(await page.locator('#app-tour[open]').count(),0);
   assert.deepEqual(errors,[]);await ctx.close();
 });
-test('Show me around on My day walks four steps, logs nothing, and remembers completion', async () => {
+test('Show me around on My day walks five steps, logs nothing, and remembers completion', async () => {
   const {page,ctx,errors} = await env.newPage({width:390, storage:{...fresh,'eft2-profile':profile}});
   await page.goto(env.url('app.html#day'));await page.waitForSelector('.today-card');
   await page.locator('.home [data-replay-tour]').click();
-  for(let i=1;i<=4;i++) {
-    await page.waitForFunction(n=>document.querySelector('.tour-count')?.textContent===`${n} / 4`,i);
-    if(i===1||i===4)await checkScreen(page,`tour step ${i} phone`);
-    if(i===2){ await page.locator('[data-tour-back]').click(); await page.waitForFunction(()=>document.querySelector('.tour-count')?.textContent==='1 / 4'); await page.locator('[data-tour-next]').click(); await page.waitForFunction(()=>document.querySelector('.tour-count')?.textContent==='2 / 4'); }
+  for(let i=1;i<=5;i++) {
+    await page.waitForFunction(n=>document.querySelector('.tour-count')?.textContent===`${n} / 5`,i);
+    if(i===1||i===5)await checkScreen(page,`tour step ${i} phone`);
+    if(i===2){ await page.locator('[data-tour-back]').click(); await page.waitForFunction(()=>document.querySelector('.tour-count')?.textContent==='1 / 5'); await page.locator('[data-tour-next]').click(); await page.waitForFunction(()=>document.querySelector('.tour-count')?.textContent==='2 / 5'); }
     await page.locator('[data-tour-next]').click();
   }
   await page.waitForFunction(()=>!document.querySelector('#app-tour')?.open);

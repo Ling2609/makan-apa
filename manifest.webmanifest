@@ -1,8 +1,8 @@
 {
   "name": "Makan Apa?",
   "short_name": "Makan Apa",
-  "description": "Can't decide what to eat? Say what sounds good and get one meal that fits what you can't eat.",
-  "start_url": "app.html#home",
+  "description": "Make your food money last until more comes in. Every meal planned, starting with the food you already have.",
+  "start_url": "app.html#tahan",
   "scope": "./",
   "display": "standalone",
   "background_color": "#fffbf2",

@@ -22,8 +22,8 @@ test("buttons don't jump on hover, so a mouse resting on an edge can't make them
   }
   // The walkthrough that first showed the flicker: every Next is clickable straight away
   await page.locator(".home [data-replay-tour]").click();
-  for (let i = 1; i <= 4; i++) {
-    await page.waitForFunction(n => document.querySelector(".tour-count")?.textContent === `${n} / 4`, i);
+  for (let i = 1; i <= 5; i++) {
+    await page.waitForFunction(n => document.querySelector(".tour-count")?.textContent === `${n} / 5`, i);
     await page.locator("[data-tour-next]").click({ timeout: 3000 });
   }
   await page.waitForFunction(() => !document.querySelector("#app-tour")?.open);

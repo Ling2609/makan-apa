@@ -91,7 +91,7 @@
   const ROUTES = ["setup", "plan", "today"].concat(typeof MA_ROUTES !== "undefined" ? MA_ROUTES : []);
   function currentRoute() {
     const h = location.hash.replace(/^#/, "").split("?")[0];
-    return ROUTES.includes(h) ? h : "home";
+    return ROUTES.includes(h) ? h : "tahan";
   }
   function go(route) {
     if (location.hash === "#" + route) render(); else location.hash = route;
@@ -104,7 +104,7 @@
 
   function setTitle(route) {
     // The browser tab names the screen you are on
-    const TITLES = { setup: "Set up", collection: "Meal collection", day: "My day", cook: "Cook", usuals: "My usual places", pick: "Pick with details", friends: "Eating with friends", plan: "Plan", today: "Today" };
+    const TITLES = { setup: "Set up", tahan: "Tahan", collection: "Meal collection", day: "My day", cook: "Cook", usuals: "My usual places", pick: "Pick with details", friends: "Eating with friends", plan: "Plan", today: "Today" };
     document.title = (TITLES[route] ? TITLES[route] + " · " : "") + "Makan Apa?";
   }
 
@@ -118,8 +118,8 @@
     document.body.classList.toggle("onboarding", !profile || route === "setup");
     document.body.dataset.route = route;
     // Every screen asks once what you can't eat, then carries on to the link that was opened
-    if (!profile && route !== "setup") { renderSetup(location.hash.replace(/^#/, "") || "home"); focusHeading(); guard(); if (typeof MakanTour !== "undefined") MakanTour.onRender(profile); return; }
-    if (route === "setup") renderSetup("home");
+    if (!profile && route !== "setup") { renderSetup(location.hash.replace(/^#/, "") || "tahan"); focusHeading(); guard(); if (typeof MakanTour !== "undefined") MakanTour.onRender(profile); return; }
+    if (route === "setup") renderSetup("tahan");
     else if (route === "plan") renderPlan();
     else if (route === "today") renderToday();
     else if (typeof MA_UI !== "undefined" && MA_UI.routes.includes(route)) MA_UI.render(route, toolsUi());
@@ -264,11 +264,11 @@
   function renderSetup(next) {
     const p = profile || defaultProfile();
     const slot = SLOT_WORD[mkSlotForHour(new Date().getHours())];
-    const toHome = String(next || "home").split("?")[0] === "home";
+    const toHome = String(next || "tahan").split("?")[0] === "home";
     view.innerHTML = `
       <div class="page decide decide-rules">
-        <h1>I'll decide<br>your ${slot}.</h1>
-        <p class="lead" id="cant-lead">First, tap what you can't eat. I only ask once.</p>
+        <h1>${toHome ? `I'll decide<br>your ${slot}.` : "What can't<br>you eat?"}</h1>
+        <p class="lead" id="cant-lead">${toHome ? "First, tap what you can't eat." : "Tap everything that applies, or nothing."} I only ask once.</p>
         <form id="setup-form" novalidate>
           <div class="cant-eat" role="group" aria-labelledby="cant-lead">
             ${CANT_EAT.map(([id, name]) => `<label class="chip"><input type="checkbox" data-rule="${id}" ${p.diet[id] ? "checked" : ""}><span>${name}</span></label>`).join("")}
@@ -292,7 +292,7 @@
       // The budget is still our guess, so it doesn't limit the first screen's answers until it's set
       if (first) markBudget(false);
       if (changed && !first) dropPlan("setup changed");
-      go(next || "home");
+      go(next || "tahan");
     });
   }
   // Whether the weekly budget is the student's own number (profiles from before this flag had to set one)
@@ -302,10 +302,11 @@
   }
   const budgetIsSet = () => (storeGet(KEYS.picks, null) || {}).budgetSet !== false;
 
-  // The one way into everything that isn't "decide for me"
+  // The one way into everything else
   function openMenu() {
     const item = (href, ic, name, desc) => `<li><a class="menu-item" href="${href}">${icon(ic)}<span><strong>${name}</strong><small>${desc}</small></span></a></li>`;
     openSheet("Menu", `<ul class="menu-list">
+        ${item("#tahan", "wallet", "Tahan", "Make your money last until more comes in")}
         ${item("#home", "plate", "Decide for me", "One meal, right now")}
         ${item("#day", "today", "My day", "What you've eaten and spent")}
         ${item("#cook", "pot", "Cook what I have", "Tick your ingredients, get one dish and its steps")}
@@ -314,7 +315,7 @@
         ${item("#plan", "calendar", "Plan my week", "Seven days, with a shopping list")}
         ${item("#collection", "search", "Browse meals", "About 60 meals and your saved ones")}
         <li><button type="button" class="menu-item" data-open-settings>${icon("settings")}<span><strong>Setup</strong><small>What you can't eat, budget, kitchen</small></span></button></li>
-        <li><button type="button" class="menu-item" data-replay-tour>${icon("info")}<span><strong>Show me around</strong><small>Four quick stops</small></span></button></li>
+        <li><button type="button" class="menu-item" data-replay-tour>${icon("info")}<span><strong>Show me around</strong><small>Five quick stops</small></span></button></li>
       </ul>`, root => {
       // A link to the screen you're already on changes nothing in the address, so close the menu by hand
       root.querySelectorAll("a").forEach(a => a.addEventListener("click", () => { if (a.getAttribute("href") === location.hash) closeSheet(); }));

@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const {setup}=require('./helpers');
 const env=setup(test);
 const profile=JSON.stringify({budget:120,kitchen:'shared',goal:'money',diet:{halal:true,allergies:[]}});
-const selectors=['.decide-tile','.decide-verdict','.today-card','#open-menu'];
+const selectors=['.decide-mode','.decide-tile','.decide-verdict','.today-card','#open-menu'];
 async function aligned(page,index){
   await page.waitForTimeout(280);
   const result=await page.evaluate(selector=>{
@@ -16,13 +16,13 @@ async function aligned(page,index){
   },selectors[index]);
   assert.ok(result.delta.every(x=>Math.abs(x)<1.5),`step ${index+1} highlight drift: ${JSON.stringify(result)}`);
   assert.ok(result.card.left>=10&&result.card.top>=10&&result.card.right<=result.width-10&&result.card.bottom<=result.height-10,`step ${index+1} tooltip outside viewport`);
-  if(index===0||index===3)assert.ok(result.overlap<1,`step ${index+1} tooltip covers its control`);
+  if(index===0||index===4)assert.ok(result.overlap<1,`step ${index+1} tooltip covers its control`);
 }
 test('tour borders follow exact target geometry, including first step, Plan navigation, scroll and resize',async()=>{
   for(const colorScheme of ['light','dark'])for(const width of [360,390,768,1440]){
     const {page,ctx,errors}=await env.newPage({width,height:900,colorScheme,storage:{'eft2-profile':profile,'ma-tour-v1':'null'}});
     await page.goto(env.url('app.html#day'));await page.waitForSelector('.today-card');await page.locator('.home [data-replay-tour]').click();await page.waitForSelector('.tour-count');
-    for(let i=0;i<4;i++){await page.waitForFunction(n=>document.querySelector('.tour-count')?.textContent===`${n} / 4`,i+1);await aligned(page,i);await page.locator('[data-tour-next]').click();}
+    for(let i=0;i<5;i++){await page.waitForFunction(n=>document.querySelector('.tour-count')?.textContent===`${n} / 5`,i+1);await aligned(page,i);await page.locator('[data-tour-next]').click();}
     assert.deepEqual(errors,[]);await ctx.close();
   }
   const {page,ctx}=await env.newPage({width:1440,height:900,storage:{'eft2-profile':profile,'ma-tour-v1':'null'}});

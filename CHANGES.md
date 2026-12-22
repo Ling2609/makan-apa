@@ -1,3 +1,13 @@
+# v3.1 — Tahan: make it last
+
+- The app opens on "Make your food money last". Type the money left and the day more comes in, tick the food at home, and get a meal for every slot until then (`js/tahan.js`, `js/tahanui.js`).
+- It searches small grocery baskets and bought meals together, plans at the high end of each price guess, and re-plans from the real money after every meal. A price you paid replaces the guess.
+- It never plans a skipped meal. If the money can't cover the days, it says how many it covers, how much is missing, and where to get free or RM 5 food (Dapur Siswa, Menu Rahmah, gurdwara kitchens; checked 22 December 2026).
+- Food that spoils is used first and left out once it's too old. Oats count as breakfast only, and a day never has two meals of plain rice and vegetables.
+- Meals logged in Eat out, Cook or My day come off the same money. Undo gives the money and the food back.
+- "Send feedback" makes a note to copy, with no amounts or meal names. Nothing is sent by the app.
+- The landing page and walkthrough start with Tahan. Offline cache bumped to `makan-v17`.
+
 # v3.0 — it decides first
 
 - The app opens on one question, "Don't think. What sounds good?". Two taps, or "Anything lah" for none, and it names one meal with the price and what to say at the counter. "Nah" gives one more; twice gives a last round of the two already seen.

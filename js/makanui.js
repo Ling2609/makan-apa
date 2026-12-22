@@ -6,8 +6,9 @@
 /* global KEYS, storeGet, storeSet, MEALS, mealById, mealStats, VENUES, ALLERGENS, allergenName, healthyPlate, FV_TARGET_G, SOURCES,
    KNOWLEDGE, SWAPDATA, MK_SLOT_NAME, HOME_ITEMS, mkSlotForHour, pick, validateAte, logAte, weekState, mealBudgetFor, groupPick,
    quizQuestions, plateCheck, keyOf, ingShort, planDay, validateLog, record, summary, toKey, addDays, PLAN_SLOTS, defaultProfile, validateHistory, evaluate, mealCost,
-   CRAVE, CRAVE_BASES, CRAVE_KINDS, craveOrder, craveFamily, craveOf, cravePrice, dietRules, usualSafe, validateUsuals, USUAL_MAX, decideFrom, decideNext, cookFrom, cookWithOneMore, cookItemSafe */
-const MA_ROUTES = ["home", "cook", "usuals", "day", "collection", "pick", "friends"];
+   CRAVE, CRAVE_BASES, CRAVE_KINDS, craveOrder, craveFamily, craveOf, cravePrice, dietRules, usualSafe, validateUsuals, USUAL_MAX, decideFrom, decideNext, cookFrom, cookWithOneMore, cookItemSafe,
+   TAHAN_UI, loadTahan, saveTahan, tahanLog, tahanUnlog, dayGap */
+const MA_ROUTES = ["tahan", "home", "cook", "usuals", "day", "collection", "pick", "friends"];
 
 const MA_UI = (function () {
   "use strict";
@@ -126,7 +127,13 @@ const MA_UI = (function () {
     const spent = round2(sm.cashOut + spendIn(p.start, todayKey(), true));
     return { mode: "plan", plan: p, idx, log, entries, today, recent: ws.recent, spent, weekLeft: round2(prof.budget - spent), daysLeft: 7 - idx };
   }
-  function saveEaten(st, slot, meal, cost, label) {
+  // Tahan keeps its own money until payday. Every meal logged anywhere comes off it, and Undo puts it back.
+  // home: { use } for a meal cooked from what's already there, which costs no cash now; { planned } for the meal Tahan
+  // itself suggested. Anything else means the days after it are worked out afresh
+  const tahanOn = () => { const t = loadTahan(); return t && todayKey() >= t.start && todayKey() < t.until ? t : null; };
+  function saveEaten(st, slot, meal, cost, label, home) {
+    const t = tahanOn();
+    if (t) saveTahan(tahanLog(home && home.planned ? t : { ...t, menu: null }, { date: todayKey(), slot, rm: home && home.use ? 0 : meal ? cost.toBuy : cost, n: meal ? (craveOf(meal) || { n: meal.name }).n : label, use: (home && home.use) || [] }));
     if (st.mode === "plan") {
       const planned = st.plan.plan[st.idx][slot];
       const entry = meal && planned === meal.id ? { status: "planned", rm: meal.source === "buy" ? cost.toBuy : mealStats(meal).rm } : { status: "other", rm: meal ? cost.toBuy : cost, label: meal ? meal.name : label };
@@ -138,6 +145,8 @@ const MA_UI = (function () {
     storeSet(KEYS.ate, logAte(loadAte(), entry));
   }
   function undoEaten(st, slot) {
+    const t = tahanOn();
+    if (t) saveTahan({ ...tahanUnlog(t, todayKey(), slot), menu: null });
     if (st.mode === "plan") { storeSet(KEYS.checkin, record(validateLog(storeGet(KEYS.checkin, null)), st.idx, slot, null)); return; }
     storeSet(KEYS.ate, loadAte().filter(e => !(e.date === todayKey() && e.slot === slot)));
   }
@@ -145,7 +154,8 @@ const MA_UI = (function () {
   // What was logged for this meal before, so Undo puts it back instead of leaving the meal empty
   const loggedBefore = (st, slot) => st.mode === "plan" ? ((st.log.days[String(st.idx)] || {})[slot] || null) : (loadAte().find(e => e.date === todayKey() && e.slot === slot) || null);
   function undoLogged(l, slot) {
-    const st = dayState();
+    const st = dayState(), t = tahanOn();
+    if (t && l && l.prev) { const back = { ...tahanUnlog(t, todayKey(), slot), menu: null }, w = t.was; saveTahan(w && w.date === todayKey() && w.slot === slot ? { ...tahanLog(back, w), was: null } : back); }
     if (l && l.prev && st.mode === "plan" && l.mode === "plan") storeSet(KEYS.checkin, record(st.log, st.idx, slot, l.prev));
     else if (l && l.prev && l.mode === "log") storeSet(KEYS.ate, logAte(loadAte(), l.prev));
     else undoEaten(st, slot);
@@ -186,6 +196,8 @@ const MA_UI = (function () {
     if (prefs.cap) ctx.cap = prefs.cap;
     prefs.own.forEach(u => { const ago = usualEaten(u, st); if (ago === 0) ctx.today = ctx.today.concat(u.id); else if (ago) ctx.recent = { ...ctx.recent, [u.id]: ago }; });
     if (prefs.budgetSet) { ctx.weekLeft = Math.max(0, st.weekLeft); ctx.mealBudget = mealBudgetFor(prof.budget, slot, prof.breakfast !== false); }
+    const th = tahanOn();
+    if (th) { ctx.weekLeft = Math.max(0, th.left); ctx.mealBudget = ctx.weekLeft / dayGap(todayKey(), th.until) * 0.4; }
     if (dec.done) return decideDone(slot);
     const { list, short, capped } = decideFrom(ctx);
     if (!list.length) return decideNone(slot, short, st, capped ? prefs.cap : 0);
@@ -202,7 +214,7 @@ const MA_UI = (function () {
   const decideFrame = (cls, html) => { ui.view.innerHTML = `<div class="page decide ${cls}">${html}</div>`; };
   const tiles = rows => `<div class="decide-tiles">${rows.map(([href, label], i) => `<a class="decide-tile t${i}" href="${href}">${label}</a>`).join("")}</div>`;
   // The two situations people are in: out and hungry, or home with some ingredients
-  const modeNav = on => `<nav class="decide-mode" aria-label="Eat out or cook"><a href="#home" ${on === "out" ? 'aria-current="page"' : ""}>${ui.icon("store")} Eat out</a><a href="#cook" ${on === "cook" ? 'aria-current="page"' : ""}>${ui.icon("pot")} Cook</a></nav>`;
+  const modeNav = on => `<nav class="decide-mode" aria-label="Make money last, eat out or cook"><a href="#tahan" ${on === "tahan" ? 'aria-current="page"' : ""}>${ui.icon("wallet")} Tahan</a><a href="#home" ${on === "out" ? 'aria-current="page"' : ""}>${ui.icon("store")} Eat out</a><a href="#cook" ${on === "cook" ? 'aria-current="page"' : ""}>${ui.icon("pot")} Cook</a></nav>`;
   // How many days ago one of their own meals was last logged (0 today, undefined if not this week). Logged by name.
   function usualEaten(u, st) {
     if (st.entries.some(e => e.label === u.n)) return 0;
@@ -299,10 +311,11 @@ const MA_UI = (function () {
     ui.guard();
     const st = dayState(), prev = loggedBefore(st, slot);
     saveDecided(st, slot, m);
-    dec.done = { id: m.id, prev, mode: st.mode, left: dayState().weekLeft };
+    dec.done = { id: m.id, prev, mode: st.mode, left: moneyLeft() };
     decideAgain();
     ui.say(`${craveOf(m).n} it is. Added to your day`);
   }
+  const moneyLeft = () => { const t = tahanOn(); return t ? t.left : dayState().weekLeft; };
   function saveDecided(st, slot, m) {
     const rm = cravePrice(m, loadPrefs().paid);
     if (m.own) saveEaten(st, slot, null, rm, m.n); else saveEaten(st, slot, m, { total: rm, toBuy: rm });
@@ -310,13 +323,13 @@ const MA_UI = (function () {
   function decideDone(slot) {
     const m = decMeal(dec.done.id);
     if (!m) { dec = null; return renderDecide(); } // their own meal, deleted since
-    const c = craveOf(m), order = m.own ? null : craveOrder(m.id), price = cravePrice(m, loadPrefs().paid), set = loadPrefs().budgetSet, left = dec.done.left;
+    const c = craveOf(m), order = m.own ? null : craveOrder(m.id), price = cravePrice(m, loadPrefs().paid), th = tahanOn(), set = loadPrefs().budgetSet || !!th, left = dec.done.left;
     decideFrame("decide-done", `
       <h1>Go eat.</h1>
       ${order ? `<p class="decide-lead">Say this at the counter:</p><p class="decide-order">“${ui.esc(order)}”</p>` : `<p class="decide-lead">${m.own ? "You're having:" : "Pick this up at a convenience store:"}</p><p class="decide-order">${ui.esc(c.n)}${m.own && m.place ? ` at ${ui.esc(m.place)}` : ""}</p>`}
       <p class="decide-lead">Bring <span class="num">${m.own ? "" : "about "}${ui.rm(price)}</span>.</p>
       <p class="decide-links"><a href="${nearHref(m)}" target="_blank" rel="noopener noreferrer">${ui.icon("pin")} Find it nearby<span class="sr-only"> (opens Google Maps)</span></a><button type="button" id="decide-paid">Paid a different price?</button></p>
-      <div class="decide-note">${set ? `<p>${left < 0 ? `That puts you ${ui.rm(-left)} over this week's budget.` : `${ui.rm(left)} left this week.`} I won't lead with this again tomorrow.</p>`
+      <div class="decide-note">${set ? `<p>${th ? `${ui.rm(Math.max(0, left))} left until your money comes in.` : left < 0 ? `That puts you ${ui.rm(-left)} over this week's budget.` : `${ui.rm(left)} left this week.`} I won't lead with this again tomorrow.</p>`
         : `<p>I won't lead with this again tomorrow. Tell me your weekly budget and I'll stay inside it too.</p><button type="button" class="btn btn-quiet" data-open-settings>Set a budget</button>`}</div>
       <div class="decide-actions"><a class="btn decide-go" href="#day">See my day</a><button type="button" class="btn btn-quiet" id="decide-undo">Undo</button></div>`);
     $("#decide-paid").addEventListener("click", () => openPaid(m, slot, price));
@@ -342,7 +355,7 @@ const MA_UI = (function () {
         if (m.own) p.own = p.own.map(u => (u.id === m.id ? { ...u, rm: v } : u)); else p.paid[m.id] = v;
         savePrefs(p);
         saveDecided(dayState(), slot, decMeal(m.id));
-        dec.done.left = dayState().weekLeft;
+        dec.done.left = moneyLeft();
         ui.closeSheet(); decideAgain(); ui.say("Price saved");
       });
       input.focus(); input.select();
@@ -359,9 +372,10 @@ const MA_UI = (function () {
     }
     decideFrame("decide-none", `
       <h1>${short ? "Not enough left to buy a meal." : "Nothing here is safe for you to buy."}</h1>
-      <p class="lead">${short ? `You have ${ui.rm(Math.max(0, st.weekLeft))} left this week. Something from your kitchen will be cheaper.` : `I won't guess with food rules or allergies. I can look for something to make for ${slotWord(slot)} instead.`}</p>
+      <p class="lead">${short ? `You have ${ui.rm(Math.max(0, moneyLeft()))} left${tahanOn() ? "" : " this week"}. Something from your kitchen will be cheaper.` : `I won't guess with food rules or allergies. I can look for something to make for ${slotWord(slot)} instead.`}</p>
       <div class="decide-actions"><a class="btn decide-go" href="#cook">Find something to cook</a>
-        <button type="button" class="btn btn-quiet" data-open-settings>${short ? "Change budget" : "Change my rules"}</button></div>`);
+        <button type="button" class="btn btn-quiet" ${short && tahanOn() ? "id=\"to-tahan\"" : "data-open-settings"}>${short ? tahanOn() ? "See my Tahan plan" : "Change budget" : "Change my rules"}</button></div>`);
+    const tt = $("#to-tahan"); if (tt) tt.addEventListener("click", () => { location.hash = "#tahan"; });
   }
 
   // =============================================================
@@ -424,7 +438,7 @@ const MA_UI = (function () {
       ui.guard();
       const st = dayState(), slot = opts.slot;
       cookDone = { name: c.name, rm: c.rm, steps: c.steps, slot, prev: loggedBefore(st, slot), mode: st.mode };
-      saveEaten(st, slot, null, c.rm, c.name);
+      saveEaten(st, slot, null, c.rm, c.name, { use: c.use });
       cookAgain(); ui.say(`Added to your day as ${slotWord(slot)}`);
     });
     const nah = $("#cook-nah");
@@ -1105,13 +1119,21 @@ const MA_UI = (function () {
   }
 
   let lastRendered = null;
+  // What the Tahan screens need from here
+  const tahanApi = {
+    today: todayKey, prefs: loadPrefs, savePrefs, stove: canUseStove, modeNav, nearHref, mayContain, buyMeal: decMeal,
+    ate: (slot, meal, rm, label, home) => { const st = dayState(); if (meal && !meal.own) saveEaten(st, slot, meal, { total: rm, toBuy: rm }, undefined, home); else saveEaten(st, slot, null, rm, meal ? meal.n : label, home); },
+    unate: slot => undoEaten(dayState(), slot),
+    setPaid: (id, rm) => { const p = loadPrefs(); if (mealById(id)) p.paid[id] = rm; else p.own = p.own.map(u => (u.id === id ? { ...u, rm } : u)); savePrefs(p); }
+  };
   function render(route, u) {
     ui = u;
     // Coming back to Pick from another screen starts a fresh pick (not the last "Logged" card)
     if (route === "pick" && lastRendered !== "pick") session.logged = null;
     lastRendered = route;
     if (route !== "home" || !query().get("b")) dec = dec && !dec.done ? { ...dec, key: dec.key.split("|").slice(0, 2).join("|") + "||", seen: [], duel: false } : null;
-    if (route === "home") renderDecide();
+    if (route === "tahan") TAHAN_UI.render(ui, tahanApi);
+    else if (route === "home") renderDecide();
     else if (route === "cook") renderCook();
     else if (route === "usuals") renderUsuals();
     else if (route === "day") renderDay();

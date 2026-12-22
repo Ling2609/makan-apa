@@ -113,4 +113,4 @@ function cookWithOneMore(have, items, opts) {
     .filter(x => x.dishes.length).sort((a, b) => b.dishes.length - a.dishes.length);
 }
 
-if (typeof module !== "undefined") module.exports = { DISHES, COOK_MAY, cookItemSafe, cookDish, cookFrom, cookWithOneMore };
+if (typeof module !== "undefined") module.exports = { DISHES, COOK_MAY, COOK_G, cookItemSafe, cookDish, cookFrom, cookWithOneMore };

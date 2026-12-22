@@ -9,14 +9,14 @@ const profile=JSON.stringify({budget:120,kitchen:'shared',goal:'money',diet:{hal
     try{
       await page.goto(env.url('app.html#day'));await page.waitForSelector('.today-card');
       await page.locator('.home [data-replay-tour]').click();
-      for(let n=1;n<=4;n++){
-        await page.waitForFunction(i=>document.querySelector('.tour-count')?.textContent===`${i} / 4`,n);
+      for(let n=1;n<=5;n++){
+        await page.waitForFunction(i=>document.querySelector('.tour-count')?.textContent===`${i} / 5`,n);
         await checkScreen(page,`${colorScheme} ${width} tour ${n}`);passed++;
         await page.locator('[data-tour-next]').click();
       }
       assert.deepEqual(errors,[]);
-      console.log(`PASS ${colorScheme} ${width}: four steps`);
+      console.log(`PASS ${colorScheme} ${width}: five steps`);
     }finally{await ctx.close()}
   }
-  console.log(`${passed}/32 tour layout and accessibility checks passed.`);
+  console.log(`${passed}/40 tour layout and accessibility checks passed.`);
 }finally{await stop()}})().catch(e=>{console.error(e);process.exitCode=1});
