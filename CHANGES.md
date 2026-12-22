@@ -1,3 +1,12 @@
+# v2.3 — motion that explains what happened
+
+- A new pick sets its plate down and turns its star; the reasons slide in one after another.
+- "I'll eat this" stamps the confirmation and writes the tick.
+- Money and fruit-and-veg bars fill to today's figures when a screen opens; a slot fills in when a meal is logged.
+- Saving a meal pops the star. Button icons answer the mouse without the button moving.
+- No text fades in, so contrast checks hold mid-animation. All of it is off with reduced motion and during the walkthrough.
+- Offline cache bumped to `makan-v14`.
+
 # v2.2 — usability walkthrough and wider testing
 
 - Setup: the last step was titled "Where do you eat and cook?" over the budget form. It now reads "How much is your food week?", and each step's heading is tied to its fields.

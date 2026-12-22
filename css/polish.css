@@ -155,3 +155,52 @@ p, .lead { text-wrap: pretty; }
     content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 8px;
   }
 }
+
+/* ---------- motion that explains what just happened ----------
+   One idea per moment: the plate is set down when a meal is picked, the tick is written when a
+   meal is logged, bars fill to today's figures, a saved star pops. All of it is off with reduced
+   motion and while the walkthrough is open (it measures the screen). */
+.pick-page .pick-card .meal-showcase .food-art { animation: plate-set 520ms var(--ease-spring, cubic-bezier(.34, 1.56, .64, 1)) 120ms backwards; transform-origin: 50% 60%; }
+@keyframes plate-set { from { opacity: 0; transform: translateY(-18px) rotate(-14deg) scale(.86); } to { opacity: 1; transform: none; } }
+.pick-page .pick-card .showcase-star { display: inline-block; animation: star-turn 900ms var(--ease-out) 200ms backwards; }
+@keyframes star-turn { from { opacity: 0; transform: rotate(-120deg) scale(.4); } to { opacity: 1; transform: none; } }
+.pick-page .pick-card .reasons li { animation: reason-in 320ms var(--ease-out) backwards; }
+.pick-page .pick-card .reasons li:nth-child(1) { animation-delay: 220ms; }
+.pick-page .pick-card .reasons li:nth-child(2) { animation-delay: 280ms; }
+.pick-page .pick-card .reasons li:nth-child(3) { animation-delay: 340ms; }
+@keyframes reason-in { from { transform: translateX(-8px); } to { transform: none; } } /* no fade: text keeps full contrast */
+
+/* "I'll eat this": the card is stamped and the tick is written */
+.logged.card { animation: logged-stamp 380ms var(--ease-spring, cubic-bezier(.34, 1.56, .64, 1)) backwards; }
+@keyframes logged-stamp { from { transform: scale(.96); } to { transform: none; } }
+.logged-title .icon path { stroke-dasharray: 22; stroke-dashoffset: 22; animation: tick-write 420ms var(--ease-out) 160ms forwards; }
+.logged-title .icon { stroke-width: 2.4; }
+@keyframes tick-write { to { stroke-dashoffset: 0; } }
+
+/* Bars fill to their value when a screen opens; later changes glide (the transition above) */
+.meter > span { animation: meter-fill 700ms var(--ease-out) 150ms backwards; transform-origin: left center; }
+@keyframes meter-fill { from { transform: scaleX(0); } }
+
+/* Saving a meal: the star pops and turns */
+#save-pick[aria-pressed="true"] > .icon, [data-save-meal][aria-pressed="true"] > .icon { animation: star-pop 420ms var(--ease-spring, cubic-bezier(.34, 1.56, .64, 1)); }
+@keyframes star-pop { 0% { transform: scale(.5) rotate(-40deg); } 100% { transform: none; } }
+
+/* A meal just logged on Home: its slot fills in */
+.slot-pill.eaten { animation: slot-fill 360ms var(--ease-out) backwards; }
+@keyframes slot-fill { from { background-color: var(--tile-soft); } }
+
+/* Icons inside buttons answer the pointer without moving the button itself */
+@media (hover: hover) and (pointer: fine) {
+  .btn .icon { transition: transform 180ms var(--ease-out); }
+  #pick-now:hover .icon, .btn-hero:hover .icon { transform: rotate(-12deg) scale(1.08); }
+  #surprise:hover .icon { transform: rotate(90deg); }
+  .btn:hover > .icon:last-child:not(:first-child) { transform: translateX(2px); }
+}
+
+.app-shell.tour-open .pick-card *, .app-shell.tour-open .meter > span, .app-shell.tour-open .slot-pill, .app-shell.tour-open .logged.card { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .pick-page .pick-card .meal-showcase .food-art, .pick-page .pick-card .showcase-star, .pick-page .pick-card .reasons li,
+  .logged.card, .meter > span, #save-pick > .icon, [data-save-meal] > .icon, .slot-pill.eaten { animation: none !important; }
+  .logged-title .icon path { animation: none !important; stroke-dashoffset: 0; }
+  .btn .icon { transition: none !important; transform: none !important; }
+}
