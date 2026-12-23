@@ -20,6 +20,7 @@ const env = setup({ before: fn => { start = fn; }, after: fn => { stop = fn; } }
           const label = `${colorScheme} ${width} ${route}`;
           try {
             await page.goto(env.url(route));
+            if (route.includes('#')) await page.reload(); // a hash alone keeps the last screen up for a moment, and that would be the one checked
             await page.waitForSelector('h1', { state: 'attached' });
             await checkScreen(page, label);
             assert.deepEqual(errors, []);

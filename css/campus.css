@@ -34,7 +34,7 @@
 .cp-foot { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
 .cp-foot p { flex: 1 1 100%; margin: 0; font-size: .95rem; line-height: 1.5; }
 .cp-foot .btn { flex: 1 1 150px; min-height: 50px; border-radius: 25px; justify-content: center; background: transparent; color: #243d30; border-color: rgba(36, 61, 48, .55); }
-.cp-stick { position: sticky; bottom: 14px; z-index: 2; display: grid; margin-top: 18px; border-radius: 29px; box-shadow: 0 0 0 6px #f4d878; }
+.cp-choose { display: grid; margin-top: 10px; }
 .cp-list .decide-go { justify-content: center; background: #254f3a; color: #fffbf2; border-color: #254f3a; box-shadow: none; }
 
 .cp-dish .dish-stage { order: 1; } .cp-dish .decide-back { order: 0; } .cp-dish .decide-verdict { order: 2; } .cp-dish .decide-may { order: 3; } .cp-dish .decide-actions { order: 4; }
@@ -51,9 +51,9 @@
 @media (min-width: 900px) {
   .app-shell .page.cp-list { max-width: 1080px; }
   .cp-list h1 { max-width: 14em; } .cp-list .decide-mode, .cp-cash { width: min(100%, 520px); }
-  .cp-first { grid-template-columns: minmax(0, 1fr) 40%; min-height: 0; padding: 0 24px 0 40px; } .cp-first .food-art { width: 88%; margin: 14px 0 14px auto; }
+  .cp-first { grid-template-columns: minmax(0, 1fr) 40%; min-height: 0; padding: 0 24px 0 40px; } .cp-first .food-art { width: min(88%, 250px); margin: 14px 0 14px auto; }
   .cp-rows { grid-template-columns: 1fr 1fr; }
-  .cp-stick { width: 420px; justify-self: center; align-self: center; }
+  .cp-choose { width: 420px; margin: 16px 0 6px; }
 }
 .cp-done .dish-stage { width: min(80%, 38vh, 340px); }
 .cp-done .decide-actions { margin-top: auto; }

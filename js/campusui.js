@@ -51,12 +51,12 @@ const CAMPUS_UI = (function () {
       <div class="cp-cash" role="group" aria-label="Most to spend">${CAPS.map(c => `<button type="button" data-cap="${c}" aria-pressed="${c === p.cap}">${c ? `RM ${c}` : "Any"}</button>`).join("")}</div>
       ${day.left !== undefined ? `<p class="cp-left">You have ${ui.rm(day.left)} left ${day.until}.</p>` : ""}
       ${first ? `<a class="cp-first" href="#campus?d=${first.id}"><span><strong>${ui.esc(first.n)}</strong><small>${ui.esc(place(first))}</small><b class="num${justPaid === first.id ? " stamp" : ""}">${ui.rm(first.rm)}</b><small>${when(first)}</small></span>${FoodArt.plate(artOf(first))}</a>` : ""}
+      ${n > 1 ? `<div class="cp-choose"><button type="button" class="btn decide-go" id="cp-pick">Can't decide. Choose for me</button></div>` : ""}
       ${rest.length || l.gone.length ? `<ul class="cp-rows">${rest.concat(l.gone).map(row).join("")}</ul>` : ""}
       ${l.over.length ? `<p class="cp-note">${l.over.length} more ${l.over.length === 1 ? "costs" : "cost"} over ${ui.rm(Math.min(p.cap || Infinity, day.left === undefined ? Infinity : day.left))}.</p>` : ""}
       ${n ? "" : `<div class="decide-actions">${p.cap ? `<button type="button" class="btn decide-go" id="cp-any">Show any price</button>` : ""}<a class="btn btn-quiet" href="#cook">Cook instead</a></div>`}
       <div class="cp-foot"><p>The stalls and prices marked “Sample” are made up for now. Type what you paid and yours replace them. This app is made by a student, not by APU.</p>
-        <button type="button" class="btn btn-quiet" id="cp-add">${ui.icon("plus")} Add a stall's menu</button><a class="btn btn-quiet" href="#home?s=${day.slot}">${ui.icon("store")} Not on campus</a></div>
-      ${n > 1 ? `<div class="cp-stick"><button type="button" class="btn decide-go" id="cp-pick">Can't decide. Choose for me</button></div>` : ""}`);
+        <button type="button" class="btn btn-quiet" id="cp-add">${ui.icon("plus")} Add a stall's menu</button><a class="btn btn-quiet" href="#home?s=${day.slot}">${ui.icon("store")} Not on campus</a></div>`);
     justPaid = null;
     $$("[data-cap]").forEach(b => b.addEventListener("click", () => {
       const q = api.prefs(); q.cap = Number(b.dataset.cap); api.savePrefs(q);
