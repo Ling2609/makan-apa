@@ -91,7 +91,7 @@
   const ROUTES = ["setup", "plan", "today"].concat(typeof MA_ROUTES !== "undefined" ? MA_ROUTES : []);
   function currentRoute() {
     const h = location.hash.replace(/^#/, "").split("?")[0];
-    return ROUTES.includes(h) ? h : "tahan";
+    return ROUTES.includes(h) ? h : "campus";
   }
   function go(route) {
     if (location.hash === "#" + route) render(); else location.hash = route;
@@ -104,7 +104,7 @@
 
   function setTitle(route) {
     // The browser tab names the screen you are on
-    const TITLES = { setup: "Set up", tahan: "Tahan", collection: "Meal collection", day: "My day", cook: "Cook", usuals: "My usual places", pick: "Pick with details", friends: "Eating with friends", plan: "Plan", today: "Today" };
+    const TITLES = { setup: "Set up", campus: "APU cafeteria", tahan: "Tahan", collection: "Meal collection", day: "My day", cook: "Cook", usuals: "My usual places", pick: "Pick with details", friends: "Eating with friends", plan: "Plan", today: "Today" };
     document.title = (TITLES[route] ? TITLES[route] + " · " : "") + "Makan Apa?";
   }
 
@@ -118,8 +118,8 @@
     document.body.classList.toggle("onboarding", !profile || route === "setup");
     document.body.dataset.route = route;
     // Every screen asks once what you can't eat, then carries on to the link that was opened
-    if (!profile && route !== "setup") { renderSetup(location.hash.replace(/^#/, "") || "tahan"); focusHeading(); guard(); if (typeof MakanTour !== "undefined") MakanTour.onRender(profile); return; }
-    if (route === "setup") renderSetup("tahan");
+    if (!profile && route !== "setup") { renderSetup(location.hash.replace(/^#/, "") || "campus"); focusHeading(); guard(); if (typeof MakanTour !== "undefined") MakanTour.onRender(profile); return; }
+    if (route === "setup") renderSetup("campus");
     else if (route === "plan") renderPlan();
     else if (route === "today") renderToday();
     else if (typeof MA_UI !== "undefined" && MA_UI.routes.includes(route)) MA_UI.render(route, toolsUi());
@@ -264,10 +264,10 @@
   function renderSetup(next) {
     const p = profile || defaultProfile();
     const slot = SLOT_WORD[mkSlotForHour(new Date().getHours())];
-    const toHome = String(next || "tahan").split("?")[0] === "home";
+    const toHome = String(next || "campus").split("?")[0] === "home";
     view.innerHTML = `
       <div class="page decide decide-rules">
-        <h1>${toHome ? `I'll decide<br>your ${slot}.` : "What can't<br>you eat?"}</h1>
+        <div class="th-hero"><h1>${toHome ? `I'll decide<br>your ${slot}.` : "What can't<br>you eat?"}</h1>${FoodArt.kind("noodle")}</div>
         <p class="lead" id="cant-lead">${toHome ? "First, tap what you can't eat." : "Tap everything that applies, or nothing."} I only ask once.</p>
         <form id="setup-form" novalidate>
           <div class="cant-eat" role="group" aria-labelledby="cant-lead">
@@ -292,7 +292,7 @@
       // The budget is still our guess, so it doesn't limit the first screen's answers until it's set
       if (first) markBudget(false);
       if (changed && !first) dropPlan("setup changed");
-      go(next || "tahan");
+      go(next || "campus");
     });
   }
   // Whether the weekly budget is the student's own number (profiles from before this flag had to set one)
@@ -306,8 +306,9 @@
   function openMenu() {
     const item = (href, ic, name, desc) => `<li><a class="menu-item" href="${href}">${icon(ic)}<span><strong>${name}</strong><small>${desc}</small></span></a></li>`;
     openSheet("Menu", `<ul class="menu-list">
+        ${item("#campus", "store", "APU cafeteria", "What's there now, for the money you have")}
         ${item("#tahan", "wallet", "Tahan", "Make your money last until more comes in")}
-        ${item("#home", "plate", "Decide for me", "One meal, right now")}
+        ${item("#home", "plate", "Decide for me", "One meal from a craving, anywhere")}
         ${item("#day", "today", "My day", "What you've eaten and spent")}
         ${item("#cook", "pot", "Cook what I have", "Tick your ingredients, get one dish and its steps")}
         ${item("#usuals", "pin", "My usual places", "Meals you really buy, so I pick those")}

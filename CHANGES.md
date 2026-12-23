@@ -1,3 +1,11 @@
+# v3.2 — The APU cafeteria, and food you can see
+
+- The app opens on what the APU cafeteria has for the money you tap (`js/campus.js`, `js/campusui.js`). The stalls and prices are samples and say so. Typing what you paid replaces one; pasting a stall's menu adds a whole stall; "Sold out" lasts for the day.
+- The list follows your allergies and food rules, your price limit, and the money left in Tahan or your weekly budget.
+- Every dish now has a drawing (`js/foodart.js`), put together from a plate, bowl, tray or leaf and what's on it, so meals you type in get one too. They're on the answer, the tiles, Cook, Tahan, the shopping list and the landing page.
+- When the app chooses, a woven food cover (tudung saji) lifts off the plate. Tabs slide, plates are dealt out for each day your money covers, and a new price stamps in. All of it is off when the device asks for less motion.
+- Fixed: some yellow and dark buttons lost their words under a mouse pointer. Offline cache bumped to `makan-v18`.
+
 # v3.1 — Tahan: make it last
 
 - The app opens on "Make your food money last". Type the money left and the day more comes in, tick the food at home, and get a meal for every slot until then (`js/tahan.js`, `js/tahanui.js`).

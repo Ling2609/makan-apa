@@ -1,0 +1,7 @@
+/* Food drawings on the landing page */
+.step-art { position: relative; width: min(62%, 210px); aspect-ratio: 1; margin: 0 0 14px; }
+.step-art .food-art { display: block; width: 100%; max-width: none; }
+.step-art .food-cover { position: absolute; inset: 0; transform: translate(26%, -20%) rotate(24deg); transition: transform 700ms cubic-bezier(.3, 1.2, .4, 1); }
+@media (hover: hover) and (pointer: fine) { li:hover > .step-art .food-cover { transform: translate(58%, -44%) rotate(48deg); } }
+.hero-sample { margin: 14px 0 0; font-size: .95rem; }
+@media (prefers-reduced-motion: reduce) { .step-art .food-cover { transition: none; } }

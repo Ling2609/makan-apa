@@ -1,0 +1,59 @@
+/* The cafeteria: what's there now, on butter yellow, with the food doing the decorating */
+.app-shell #view:has(> .cp-list) { background: #f4d878; color: #243d30; }
+.cp-list h1 { font-size: clamp(2.4rem, 10.6vw, 3.6rem); margin: 2px 0 16px; }
+.cp-list .decide-mode, .cp-cash { background: rgba(36, 61, 48, .14); }
+.cp-list .decide-mode::before { background: #243d30; }
+.cp-list .decide-mode a[aria-current] { color: #fffbf2; }
+.cp-where { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-weight: 600; }
+.cp-where .icon { width: 20px; height: 20px; }
+.cp-cash { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; border-radius: 27px; margin-bottom: 14px; }
+.cp-cash button { min-height: 46px; border: 0; border-radius: 23px; background: none; color: inherit; font: 650 1rem var(--font-text); cursor: pointer; }
+.cp-cash [aria-pressed="true"] { background: #243d30; color: #fffbf2; }
+.cp-left, .cp-note { margin: 0 0 14px; font-weight: 600; }
+.cp-note { margin: 14px 0 0; }
+
+.cp-first { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 40%; align-items: center; min-height: 204px; padding: 20px 0 20px 22px; border-radius: 28px; overflow: hidden; background: #254f3a; color: #fffbf2; text-decoration: none; }
+.cp-first strong { display: block; font: 750 clamp(1.65rem, 7.2vw, 2.5rem)/1.03 var(--font-head); letter-spacing: -.03em; overflow-wrap: anywhere; }
+.cp-first small { display: block; margin-top: 6px; font-size: .95rem; }
+.cp-first b { display: inline-block; margin-top: 14px; font: 750 1.5rem/1 var(--font-head); letter-spacing: -.02em; }
+.cp-first .food-art { width: 145%; max-width: none; transform: rotate(-8deg); transition: transform 500ms var(--ease-out); animation: plate-push-in 620ms var(--ease-out) backwards; }
+.cp-rows { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.cp-row { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 88px; padding: 6px 18px 6px 8px; border-radius: 24px; background: #fffbf2; color: #243d30; text-decoration: none; }
+.cp-row .food-art { transition: transform 500ms var(--ease-out); }
+.cp-row strong { display: block; font: 700 1.2rem/1.12 var(--font-head); letter-spacing: -.02em; overflow-wrap: anywhere; }
+.cp-row small { display: block; margin-top: 4px; font-size: .9rem; line-height: 1.35; color: #4d5f55; }
+.cp-row b { font: 750 1.15rem/1 var(--font-head); }
+.cp-row.sold strong, .cp-row.sold b { text-decoration: line-through; }
+.cp-row.sold { background: #f7e7ae; }
+.cp-first:active .food-art, .cp-row:active .food-art { transform: rotate(10deg); }
+@media (hover: hover) and (pointer: fine) { .cp-first:hover .food-art, .cp-row:hover .food-art { transform: rotate(10deg); } }
+.cp-list a:focus-visible, .cp-list button:focus-visible { outline: 3px solid #243d30; outline-offset: 3px; }
+.cp-list .stamp { animation: price-stamp 520ms cubic-bezier(.34, 1.56, .64, 1) 200ms backwards; transform-origin: 100% 50%; }
+@keyframes price-stamp { from { transform: scale(1.5) rotate(-6deg); } }
+
+.cp-foot { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.cp-foot p { flex: 1 1 100%; margin: 0; font-size: .95rem; line-height: 1.5; }
+.cp-foot .btn { flex: 1 1 150px; min-height: 50px; border-radius: 25px; justify-content: center; background: transparent; color: #243d30; border-color: rgba(36, 61, 48, .55); }
+.cp-choose { display: grid; margin-top: 10px; }
+.cp-list .decide-go { justify-content: center; background: #254f3a; color: #fffbf2; border-color: #254f3a; box-shadow: none; }
+
+.cp-dish .dish-stage { order: 1; } .cp-dish .decide-back { order: 0; } .cp-dish .decide-verdict { order: 2; } .cp-dish .decide-may { order: 3; } .cp-dish .decide-actions { order: 4; }
+.cp-dish .decide-facts { margin-top: 12px; }
+.cp-when { margin: 4px 0 0; }
+.cp-say { margin: 16px 0 0; padding: 14px 18px; border-radius: 20px; background: color-mix(in srgb, var(--ink) 10%, transparent); font: 650 1.4rem/1.2 var(--font-head); letter-spacing: -.02em; }
+.cp-say small { display: block; margin-bottom: 4px; font: 500 .95rem var(--font-text); letter-spacing: 0; }
+.cp-step { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 22px 0; }
+.cp-step button { flex: none; width: 56px; height: 56px; border: 2px solid currentColor; border-radius: 50%; background: none; color: inherit; font: 650 1.6rem/1 var(--font-text); cursor: pointer; }
+.cp-step label { display: flex; align-items: baseline; gap: 6px; font: 750 1.8rem var(--font-head); }
+.cp-step input { width: 4.2ch; min-height: 60px; padding: 0; border: 0; border-bottom: 3px solid currentColor; border-radius: 0; background: none; color: inherit; font: 750 2.6rem/1 var(--font-head); letter-spacing: -.03em; text-align: center; appearance: textfield; box-sizing: content-box; }
+.cp-step input::-webkit-inner-spin-button { display: none; }
+#cp-text { box-sizing: border-box; width: 100%; padding: 12px; line-height: 1.5; resize: vertical; }
+@media (min-width: 900px) {
+  .app-shell .page.cp-list { max-width: 1080px; }
+  .cp-list h1 { max-width: 14em; } .cp-list .decide-mode, .cp-cash { width: min(100%, 520px); }
+  .cp-first { grid-template-columns: minmax(0, 1fr) 40%; min-height: 0; padding: 0 24px 0 40px; } .cp-first .food-art { width: min(88%, 250px); margin: 14px 0 14px auto; }
+  .cp-rows { grid-template-columns: 1fr 1fr; }
+  .cp-choose { width: 420px; margin: 16px 0 6px; }
+}
+.cp-done .dish-stage { width: min(80%, 38vh, 340px); }
+.cp-done .decide-actions { margin-top: auto; }

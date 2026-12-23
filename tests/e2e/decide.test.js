@@ -19,7 +19,7 @@ test("two taps decide a meal that matches the craving; OK adds it to My day; Und
   assert.match(await page.textContent(".decide-facts"), /about RM \d+\.\d\d, [a-z]+/);
   await tap(page, "#decide-eat");
   await page.waitForSelector(".decide-done");
-  assert.match(await page.textContent(".decide-order"), /boss/);
+  if (crave.say !== null) assert.match(await page.textContent(".decide-order"), /boss/); // cup noodles come off a shelf, so there is nobody to say it to
   const log = await ate(page);
   assert.equal(log.length, 1);
   assert.equal(log[0].slot, "D");
