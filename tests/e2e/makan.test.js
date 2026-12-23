@@ -6,21 +6,22 @@ const { setup, settle, checkScreen, finishSetup } = require("./helpers");
 const env = setup(test);
 const profile = over => JSON.stringify({ budget: 120, kitchen: "shared", goal: "money", diet: { halal: true, vegetarian: false, noBeef: false, allergies: [] }, campusLunch: false, breakfast: true, cooks: 6, rahmah: false, preset: "normal", ...over });
 
-test("first run: one screen asks what you can't eat, then straight to how much money is left", async () => {
+test("first run: one screen asks what you can't eat, then straight to what the cafeteria has", async () => {
   const { page, ctx, errors } = await env.newPage({ width: 390 });
+  await page.clock.setFixedTime(new Date("2026-12-23T12:30:00"));
   await page.goto(env.url("app.html"));
   await page.waitForSelector("#setup-form");
   assert.match(await page.textContent("h1"), /can't.*you eat/s);
   await checkScreen(page, "first run rules 390");
   await finishSetup(page, { allergies: ["peanut", "crustacean"] });
-  await page.waitForSelector("#th-form");
+  await page.waitForSelector(".cp-list");
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("eft2-profile")));
   assert.deepEqual(saved.diet.allergies.sort(), ["crustacean", "peanut"]);
   assert.equal(saved.diet.halal, true, "halal is on unless switched off");
-  await checkScreen(page, "first run money 390");
-  const next = await page.locator("#th-form button[type=submit]").boundingBox();
-  assert.ok(next.y + next.height <= 844, "the whole question is on the first screen, without scrolling");
-  await page.click(".decide-mode a[href='#home']");
+  await checkScreen(page, "first run cafeteria 390");
+  const pick = await page.locator("#cp-pick").boundingBox(), first = await page.locator(".cp-first").boundingBox();
+  assert.ok(pick.y + pick.height <= 844 && first.y + first.height <= pick.y, "one dish, its price and \"choose for me\" are on the first screen, without scrolling");
+  await page.click(".cp-foot a[href^='#home']");
   await page.waitForSelector(".decide-ask .decide-tile");
   const any = await page.locator("#decide-any").boundingBox();
   assert.ok(any.y + any.height <= 844, "every answer is on the first screen, without scrolling");

@@ -2,17 +2,18 @@
 
 <img src="assets/favicon/favicon.svg" alt="Makan Apa rice-bowl logo" width="64" height="64">
 
-**RM 23 left. Six days to go. Can tahan.**
+**Hungry at APU? See what RM 8 gets you.**
 
-Type what's left, when more comes in and what food you have. Makan Apa? plans a meal for every slot until then. When you eat something else or pay a different price, it changes the days after. When the money can't stretch, it says so and shows where to find free and RM 5 food.
+Tap how much you can spend. Makan Apa? shows the food at the cafeteria that fits your money and your food rules, or picks one for you. **The stalls and prices are samples** until you type what you paid or paste in a stall's menu. It's made by a student and isn't an official APU service.
 
 Built for students aged 18–24 in Malaysia. No sign-up, works offline, and everything stays on your device.
 
-<img src="docs/screens/phone_tahan.png" alt="A Tahan plan on a phone: RM 23 can last 6 days" width="260"> <img src="docs/screens/phone_home.png" alt="The craving question on a phone: rice, noodles, or roti or bread" width="260"> <img src="docs/screens/phone_decided.png" alt="One decided meal on a phone" width="260">
+<img src="docs/screens/phone_campus.png" alt="The cafeteria list on a phone, with a drawing of each dish" width="260"> <img src="docs/screens/phone_tahan.png" alt="A Tahan plan on a phone: RM 23 can last 6 days" width="260"> <img src="docs/screens/phone_home.png" alt="The craving question on a phone: rice, noodles, or roti or bread" width="260"> <img src="docs/screens/phone_decided.png" alt="One decided meal on a phone" width="260">
 
 ## What it does
 
-- **Tahan** (the first screen): every meal until the next allowance. Food at home comes first, then one small shop, then meals out when there's money for it. Works with a stove or only a kettle.
+- **APU cafeteria** (the first screen): what's there now for the money you have. Mark a dish sold out, or add a stall's whole menu. Your price replaces the sample.
+- **Tahan:** every meal until the next allowance. Food at home comes first, then one small shop, then meals out when there's money for it. Works with a stove or only a kettle.
 - **Decide for me:** two taps about what sounds good, or "Anything lah" for none. The answer is one of about 25 meals you can buy at a stall, mamak, cafeteria or convenience store. It stays the same all day, never leads with what you ate yesterday, and only looks at money once you've set a budget.
 
 - **Cook what I have:** tick your ingredients and get one dish with its steps, written for exactly what you ticked. Works with a stove or only a kettle.
@@ -41,8 +42,8 @@ Or open `index.html` directly. Offline mode and installing as an app need the se
 ```bash
 npm install
 npx playwright install chromium    # first time only, or set CHROMIUM_PATH
-npm run test:unit                  # 119 unit tests: Tahan plans followed to payday, craving picks, cooking from ingredients and a 30-day variety check, pick engine incl. an allergen sweep, money and variety, group picks, knowledge data, planner, check-in, collection filters and favourites
-npm run test:e2e                   # 70 end-to-end tests: first run, Tahan, the decide and cook flows, pick → eat → Home, allergies on screen, friends, plan and check-in, every screen at 5 widths × light/dark (axe, overflow, 44px targets), security (CSP, hostile links, typed text and stored data), performance budgets and regressions
+npm run test:unit                  # 127 unit tests: Tahan plans followed to payday, craving picks, cooking from ingredients and a 30-day variety check, pick engine incl. an allergen sweep, money and variety, group picks, knowledge data, planner, check-in, collection filters and favourites
+npm run test:e2e                   # 76 end-to-end tests: first run, Tahan, the decide and cook flows, pick → eat → Home, allergies on screen, friends, plan and check-in, every screen at 5 widths × light/dark (axe, overflow, 44px targets), security (CSP, hostile links, typed text and stored data), performance budgets and regressions
 npm run test:design                # main screens in both themes
 npm run test:tour-design           # the walkthrough in both themes
 npm run data                       # rebuild js/knowledge.js from js/knowledge.json and js/swapsdata.json

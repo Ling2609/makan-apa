@@ -13,6 +13,7 @@ const press = async (page, sel) => { await settle(page); await page.click(sel); 
 test("RM 23 for 6 days: money, food at home, a plan; eating, spending more and undoing all change it", async () => {
   const { page, ctx, errors } = await open({ storage: { "eft2-profile": profile() } });
   await page.goto(env.url("app.html"));
+  await page.click(".decide-mode a[href='#tahan']");
   await page.waitForSelector("#th-form");
   await page.click("#th-form button[type=submit]");
   assert.match(await page.textContent("#th-error"), /Type how much is left/);

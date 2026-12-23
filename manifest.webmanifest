@@ -1,8 +1,8 @@
 {
   "name": "Makan Apa?",
   "short_name": "Makan Apa",
-  "description": "Make your food money last until more comes in. Every meal planned, starting with the food you already have.",
-  "start_url": "app.html#tahan",
+  "description": "See what the money you have can buy at the APU cafeteria, make it last until more comes in, or cook what you have.",
+  "start_url": "app.html#campus",
   "scope": "./",
   "display": "standalone",
   "background_color": "#fffbf2",

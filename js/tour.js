@@ -3,11 +3,11 @@ const MakanTour = (() => {
   'use strict';
   const KEY = 'ma-tour-v1';
   const steps = [
-    { route: 'tahan', target: '.decide-mode', tag: '01 / MAKE IT LAST', title: 'Start with your money.', text: 'Type what’s left and when more comes in. Tahan plans every meal until then, starting with food you have.', icon: 'wallet' },
+    { route: 'campus', target: '.cp-cash', tag: '01 / WHAT’S THERE NOW', title: 'Start with your money.', text: 'Tap what you can spend and see what the cafeteria sells for it. When you eat, type what you paid. Your price replaces the sample.', icon: 'wallet' },
     { route: 'home', target: '.decide-tile', tag: '02 / SAY WHAT SOUNDS GOOD', title: 'Tap a craving.', text: 'Two quick taps and one meal comes out. Can’t even do that? “Anything lah” decides the whole thing.', icon: 'plate' },
     { route: 'home?b=any', target: '.decide-verdict', tag: '03 / THE ANSWER', title: 'One meal. That’s it.', text: '“OK, eating this” adds it to your day. “Nah” gets you one more, then a last round of two.', icon: 'check' },
     { route: 'day', target: '.today-card', tag: '04 / MY DAY', title: 'It keeps track for you.', text: 'Meals you accept land here, with your money and fruit and veg. Tap a meal to log something else.', icon: 'wallet' },
-    { route: 'home', target: '#open-menu', tag: '05 / EVERYTHING ELSE', title: 'The rest is in the menu.', text: 'Cook something, eat with friends, plan a week, browse meals, or change what you can’t eat.', icon: 'calendar' }
+    { route: 'home', target: '#open-menu', tag: '05 / EVERYTHING ELSE', title: 'The rest is in the menu.', text: 'Make your money last, cook something, eat with friends, plan a week, browse meals, or change what you can’t eat.', icon: 'calendar' }
   ];
   const raw = storeGet(KEY, null);
   let state = { completed: !!(raw && raw.completed === true), setupAcknowledged: !!(raw && raw.setupAcknowledged === true), step: raw && Number.isInteger(raw.step) && raw.step >= 0 && raw.step < steps.length ? raw.step : 0 };

@@ -126,3 +126,67 @@
 @media (min-width: 700px) { .decide-rules { justify-content: center; } .decide-rules form { flex: none; } }
 .decide .cook-items .chip input:checked + span { background: #f4d878; border-color: #f4d878; color: #243d30; }
 .decide-cook .decide-go { box-shadow: 0 10px 0 12px var(--hero-bg); }
+
+/* ---------- the food ---------- */
+/* Tiles: the dish sits half off the edge, like a plate being pushed across the table */
+.decide-tile { position: relative; overflow: hidden; }
+.decide-tile > span, .decide-tile > small { position: relative; z-index: 1; max-width: 58%; }
+.decide-tile .food-art { position: absolute; right: -52px; top: 50%; width: 196px; max-width: none; transform: translateY(-50%) rotate(-10deg); transition: transform 500ms var(--ease-out); animation: plate-push 620ms var(--ease-out) backwards; }
+.decide-tile:nth-child(2) .food-art { animation-delay: 70ms; } .decide-tile:nth-child(3) .food-art { animation-delay: 140ms; }
+.decide-tile:active .food-art { transform: translate(-14px, -50%) rotate(4deg); }
+@media (hover: hover) and (pointer: fine) { .decide-tile:hover .food-art { transform: translate(-14px, -50%) rotate(4deg); } }
+@keyframes plate-push { from { transform: translate(90px, -50%) rotate(40deg); } }
+
+/* The answer: a woven tudung saji lifts off the plate */
+.dish-stage { position: relative; align-self: center; width: min(78%, 40vh, 340px); margin: 4px auto 0; pointer-events: none; }
+.dish-stage .food-art { width: 100%; max-width: none; }
+.dish-stage .food-cover { position: absolute; inset: 0; animation: cover-lift 900ms cubic-bezier(.6, 0, .3, 1) 220ms forwards; }
+.dish-stage.covered .food-art:first-child { animation: plate-land 560ms cubic-bezier(.34, 1.4, .64, 1) 640ms backwards; }
+@keyframes cover-lift { 25% { transform: translateY(5px) scale(.985); } 85% { opacity: 1; } 100% { transform: translate(38%, -125%) rotate(38deg) scale(1.2); opacity: 0; visibility: hidden; } }
+@keyframes plate-land { from { transform: scale(.94) rotate(-6deg); } }
+.app-shell #view:has(> .decide) { overflow-x: clip; }
+.decide .dish-stage + .decide-verdict { margin-top: 10px; }
+.decide-pick .dish-stage + .decide-verdict h1 { font-size: clamp(2.7rem, 13.5vw, 4.6rem); }
+.decide-done .dish-stage { width: min(56%, 28vh, 260px); }
+.decide-done .dish-stage + h1 { margin: 12px 0 20px; font-size: clamp(3.2rem, 17vw, 5.4rem); }
+.decide-none .dish-stage { width: min(54%, 26vh, 240px); margin: 12px auto 24px; }
+
+/* Ingredients you can recognise without reading */
+.food-item { flex: none; display: block; width: 34px; height: 34px; }
+.decide .cook-items .chip span { gap: 8px; min-height: 48px; border-radius: 24px; }
+.decide .cook-items .chip .food-item { margin-left: -7px; transition: transform 320ms cubic-bezier(.34, 1.56, .64, 1); }
+.decide .cook-items .chip input:checked + span .food-item { transform: scale(1.22) rotate(-8deg); }
+
+/* The tab highlight slides to where you went */
+.decide-mode { position: relative; }
+.decide-mode a { position: relative; z-index: 1; }
+.decide-mode a[aria-current], .th-plan .decide-mode a[aria-current] { background: none; }
+.decide-mode::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 16px) / 3); border-radius: 23px; background: var(--hero-ink); --step: calc(100% + 4px); transform: translateX(calc(var(--step) * var(--to, 0))); animation: tab-slide 380ms var(--ease-out); }
+.th-plan .decide-mode::before { background: #243d30; }
+@keyframes tab-slide { from { transform: translateX(calc(var(--step) * var(--from, 0))); } }
+.at-1 { --to: 1; } .at-2 { --to: 2; } .from-1 { --from: 1; } .from-2 { --from: 2; }
+
+@media (min-width: 700px) {
+  .decide-tile > span, .decide-tile > small { max-width: 100%; }
+  .decide-tiles { flex-basis: 380px; }
+  .decide-tile .food-art { width: min(118%, 280px); right: -34px; top: -14px; transform: rotate(-10deg); }
+  .decide-tile:active .food-art { transform: translate(-10px, 8px) rotate(4deg); }
+  @keyframes plate-push { from { transform: translate(60px, -70px) rotate(36deg); } }
+}
+@media (min-width: 700px) and (hover: hover) { .decide-tile:hover .food-art { transform: translate(-10px, 8px) rotate(4deg); } }
+@media (min-width: 900px) {
+  .app-shell .page.decide-pick, .app-shell .page.decide-done:has(> .dish-stage), .app-shell .page.decide-dish { max-width: 1080px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); column-gap: 56px; align-content: center; }
+  .decide-pick > *, .decide-done > *, .decide-dish > * { grid-column: 1; }
+  .decide-pick > .dish-stage, .decide-done > .dish-stage, .decide-dish > .dish-stage { grid-column: 2; grid-row: 1 / span 9; align-self: center; width: 100%; max-width: 420px; }
+  .decide-dish > .dish-stage { align-self: start; margin-top: 40px; }
+  .decide-pick .dish-stage + .decide-verdict h1 { font-size: 4.6rem; }
+}
+.app-shell.tour-open .food-cover { display: none; }
+.app-shell.tour-open .decide *, .app-shell.tour-open .decide-mode::before { animation: none; }
+@media (prefers-reduced-motion: reduce) { .food-cover { display: none; } }
+@media print { .dish-stage, .food-item, .decide-tile .food-art { display: none; } }
+/* These sit on their own colour, so the usual hover colour would hide the words */
+.app-shell .decide-cook .decide-go:hover { background: #ffe48c; color: #243d30; }
+.app-shell .cp-list .decide-go:hover, .app-shell .th-card .btn:not(.btn-quiet):not(.btn-ghost):hover { background: #1c4131; color: #fffbf2; }
+/* Keep a focused chip clear of the button that floats over the end of the list */
+.decide-cook .cook-items .chip, .decide-cook .cook-items input { scroll-margin-bottom: 110px; }
