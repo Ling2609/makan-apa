@@ -81,3 +81,31 @@ test("with motion turned off the plate is simply there, uncovered", async () => 
   assert.equal(await page.locator(".food-cover").isVisible(), false);
   assert.deepEqual(errors, []); await ctx.close();
 });
+
+test("every button on the coloured screens keeps readable words under a mouse pointer", async () => {
+  const { page, ctx, errors } = await open("#campus?d=chickenrice");
+  // Words against the button's own fill, or the screen behind it when the button has none
+  const contrast = el => {
+    const px = c => { const x = document.createElement("canvas").getContext("2d"); x.fillStyle = c; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data]; };
+    let bg = el; while (px(getComputedStyle(bg).backgroundColor)[3] < 255 && bg.parentElement) bg = bg.parentElement;
+    const lum = c => { const [r, g, b] = px(c).map(v => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const [a, b] = [lum(getComputedStyle(el).color), lum(getComputedStyle(bg).backgroundColor)].sort((x, y) => y - x);
+    return (a + 0.05) / (b + 0.05);
+  };
+  const check = async where => {
+    const buttons = page.locator(".decide .btn:visible"); assert.ok(await buttons.count(), where);
+    for (let i = 0; i < await buttons.count(); i++) {
+      await buttons.nth(i).hover(); await page.waitForTimeout(350);
+      const c = await buttons.nth(i).evaluate(contrast);
+      assert.ok(c >= 4.5, `${where}: "${(await buttons.nth(i).textContent()).trim()}" is ${c.toFixed(2)} to 1`);
+    }
+  };
+  await page.waitForSelector(".cp-dish"); await check("dish");
+  await page.click("#cp-eat"); await page.click("#cp-paid button[type=submit]"); await page.waitForSelector(".cp-done"); await check("campus done");
+  for (const [hash, sel] of [["#campus", ".cp-list"], ["#home?s=D&b=any", ".decide-pick"], ["#cook", ".decide-cook"], ["#tahan?new=1", ".tahan"]]) {
+    await page.evaluate(h => { location.hash = h; }, hash); await page.waitForSelector(sel); await check(hash);
+  }
+  await page.evaluate(() => { location.hash = "#home?s=D&b=any"; }); await page.waitForSelector(".decide-pick");
+  await page.click(".decide-pick .decide-go"); await page.waitForSelector(".decide-done"); await check("eat out done");
+  assert.deepEqual(errors, []); await ctx.close();
+});

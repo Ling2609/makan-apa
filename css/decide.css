@@ -186,7 +186,8 @@
 @media (prefers-reduced-motion: reduce) { .food-cover { display: none; } }
 @media print { .dish-stage, .food-item, .decide-tile .food-art { display: none; } }
 /* These sit on their own colour, so the usual hover colour would hide the words */
-.app-shell .decide-cook .decide-go:hover { background: #ffe48c; color: #243d30; }
-.app-shell .cp-list .decide-go:hover, .app-shell .th-card .btn:not(.btn-quiet):not(.btn-ghost):hover { background: #1c4131; color: #fffbf2; }
+.app-shell .decide-cook .btn.decide-go:not(.btn-quiet):hover, .app-shell .decide-done .btn.decide-go:not(.btn-quiet):hover { background: #ffe48c; color: #243d30; }
+.app-shell .cp-list .btn.decide-go:not(.btn-quiet):hover, .app-shell .th-card .btn:not(.btn-quiet):not(.btn-ghost):hover { background: #1c4131; color: #fffbf2; }
+.app-shell .decide-done .btn-quiet:not(.decide-go):not([disabled]):hover { background: rgba(255, 251, 242, .14); color: var(--hero-ink); border-color: var(--hero-ink); }
 /* Keep a focused chip clear of the button that floats over the end of the list */
 .decide-cook .cook-items .chip, .decide-cook .cook-items input { scroll-margin-bottom: 110px; }

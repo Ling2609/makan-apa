@@ -34,7 +34,7 @@ Load testing in the server sense doesn't apply: there is no backend, and the sta
 | Suite | Result |
 | --- | --- |
 | Unit | 127 of 127 passed |
-| End-to-end (system, regression, security, performance, responsive, accessibility) | 76 of 76 passed |
+| End-to-end (system, regression, security, performance, responsive, accessibility) | 77 of 77 passed |
 | Design audit | 160 of 160 screen × theme × width combinations passed |
 | Walkthrough audit | 40 of 40 passed |
 | Organization audit | passed |
