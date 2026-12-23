@@ -1,12 +1,13 @@
-// Optional walkthrough, opened from Home or Setup. No sample meals are logged or plans created by the tour.
+// Optional walkthrough, opened from the menu, My day or Setup. No sample meals are logged or plans created by the tour.
 const MakanTour = (() => {
   'use strict';
   const KEY = 'ma-tour-v1';
   const steps = [
-    { route: 'home', target: '#pick-now', tag: '01 / YOUR NEXT MEAL', title: 'Start with “makan apa?”', text: 'This button picks one meal for your budget, food rules and time of day. Eating with friends? The group option combines everyone’s rules.', icon: 'plate' },
-    { route: 'pick?slot=L', target: '.pick-card', tag: '02 / UNDERSTAND YOUR PICK', title: 'A meal. And the reasons.', text: 'Check the price, why it fits and the usual allergens. Save a favourite, ask for another pick, or log it with “I’ll eat this”. This tour won’t log anything for you.', icon: 'check' },
-    { route: 'home', target: '.today-card', tag: '03 / YOUR DAY, AT A GLANCE', title: 'Small choices add up.', text: 'Log breakfast, lunch, dinner or a snack here. Your weekly money and today’s fruit and vegetables update from your entries.', icon: 'wallet' },
-    { route: 'home', target: '[data-tab="plan"]', tag: '04 / THINK AHEAD', title: 'A whole week. One plan.', text: 'Plan builds a week of meals around your budget, kitchen and food rules, with a shopping list. Replay this guide any time from Setup.', icon: 'calendar' }
+    { route: 'tahan', target: '.decide-mode', tag: '01 / MAKE IT LAST', title: 'Start with your money.', text: 'Type what’s left and when more comes in. Tahan plans every meal until then, starting with food you have.', icon: 'wallet' },
+    { route: 'home', target: '.decide-tile', tag: '02 / SAY WHAT SOUNDS GOOD', title: 'Tap a craving.', text: 'Two quick taps and one meal comes out. Can’t even do that? “Anything lah” decides the whole thing.', icon: 'plate' },
+    { route: 'home?b=any', target: '.decide-verdict', tag: '03 / THE ANSWER', title: 'One meal. That’s it.', text: '“OK, eating this” adds it to your day. “Nah” gets you one more, then a last round of two.', icon: 'check' },
+    { route: 'day', target: '.today-card', tag: '04 / MY DAY', title: 'It keeps track for you.', text: 'Meals you accept land here, with your money and fruit and veg. Tap a meal to log something else.', icon: 'wallet' },
+    { route: 'home', target: '#open-menu', tag: '05 / EVERYTHING ELSE', title: 'The rest is in the menu.', text: 'Cook something, eat with friends, plan a week, browse meals, or change what you can’t eat.', icon: 'calendar' }
   ];
   const raw = storeGet(KEY, null);
   let state = { completed: !!(raw && raw.completed === true), setupAcknowledged: !!(raw && raw.setupAcknowledged === true), step: raw && Number.isInteger(raw.step) && raw.step >= 0 && raw.step < steps.length ? raw.step : 0 };
@@ -137,14 +138,14 @@ const MakanTour = (() => {
   function finish() {
     state.completed = true; state.setupAcknowledged = true; state.step = 0;
     save(); close();
-    document.getElementById('announcer').textContent = 'Guide closed. Replay it any time from Setup.';
+    document.getElementById('announcer').textContent = 'Guide closed. Replay it any time from the menu.';
   }
   function onRender(profile) {
     runtimeProfile = profile || loadProfile();
     if (queued) return; queued = true;
     requestAnimationFrame(() => {
       queued = false;
-      // The guide never starts by itself: people open it from Home or Setup
+      // The guide never starts by itself: people open it from the menu, My day or Setup
       if (active && hasProfile()) draw();
     });
   }

@@ -1,0 +1,71 @@
+/* Tahan: a verdict on one flat colour, then what to do about it. Yellow when the money lasts, clay when it doesn't. */
+.app-shell #view:has(> .th-ok) { background: #f4d878; color: #243d30; }
+.app-shell #view:has(> .th-short) { background: #f3d6c7; color: #243d30; }
+.tahan h1 { font-size: clamp(2.5rem, 11.5vw, 4rem); margin: 8px 0 0; }
+.tahan .lead { margin: 12px 0 20px; }
+.th-plan .decide-mode { background: rgba(36, 61, 48, .14); }
+.th-plan .decide-mode a[aria-current] { background: #243d30; color: #fffbf2; }
+.decide-mode:has(> :nth-child(3)) { grid-template-columns: repeat(3, 1fr); }
+
+.th-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; font-weight: 600; }
+.th-field select, .th-money { box-sizing: border-box; width: 100%; min-height: 60px; padding: 0 18px; border: 0; border-radius: 18px; background-color: #fffbf2; color: #243d30; font: 650 1.2rem var(--font-text); }
+.th-field select { appearance: none; padding-right: 44px; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-size: 7px 7px; background-position: right 25px center, right 18px center; background-repeat: no-repeat; }
+.th-money { display: flex; align-items: center; gap: 12px; min-height: 84px; }
+.th-money b { font: 750 1.6rem var(--font-head); }
+.tahan .th-money input { flex: 1; width: 100%; min-width: 0; min-height: 76px; padding: 0; border: 0; background: none; color: inherit; font: 750 3rem/1 var(--font-head); letter-spacing: -.03em; outline: none; box-shadow: none; appearance: textfield; }
+.th-money input::-webkit-inner-spin-button { display: none; }
+.th-money input::placeholder { color: #6f7a70; opacity: .6; }
+.th-money:focus-within, .th-field select:focus-visible { outline: 3px solid #f4d878; outline-offset: 3px; }
+.tahan .decide-go { box-shadow: none; }
+.th-start .decide-go { position: static; margin-top: 6px; }
+.th-note { margin: 12px 0 0; font-size: .95rem; line-height: 1.5; }
+.th-link { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+
+.th-food h2 { margin: 6px 0 0; font-size: 1.35rem; color: inherit; }
+.th-counts { list-style: none; margin: 10px 0 24px; padding: 0; }
+.th-counts li { display: flex; align-items: center; justify-content: space-between; min-height: 58px; border-top: 1px solid color-mix(in srgb, var(--hero-ink) 28%, transparent); font-size: 1.1rem; }
+.th-counts li > span:first-child::first-letter { text-transform: uppercase; }
+.th-step { display: flex; align-items: center; gap: 4px; }
+.th-step button { width: 46px; height: 46px; border: 1.5px solid currentColor; border-radius: 23px; background: none; color: inherit; font: 650 1.4rem/1 var(--font-text); cursor: pointer; }
+.th-step output { min-width: 44px; text-align: center; font: 750 1.4rem var(--font-head); }
+#th-counts { margin-bottom: auto; }
+
+.th-head { margin-bottom: 20px; }
+.th-card { margin-bottom: 14px; padding: 20px; border-radius: 24px; background: #fffbf2; color: #243d30; }
+.th-card h2 { margin: 0 0 12px; font-size: 1.4rem; color: inherit; }
+.th-card p { margin: 0 0 12px; }
+.th-shop ul { margin: 0 0 12px; padding-left: 1.2em; font-size: 1.1rem; line-height: 1.6; }
+.th-do { display: flex; flex-wrap: wrap; gap: 10px; }
+.th-do .btn { min-height: 50px; border-radius: 25px; padding-inline: 22px; justify-content: center; }
+.th-card .btn, .th-head > p .btn { background: #254f3a; color: #fffbf2; border-color: #254f3a; }
+.th-card .btn-quiet, .th-card .btn-ghost, .th-foot .btn-quiet { background: transparent; color: #243d30; border-color: rgba(36, 61, 48, .55); }
+.th-card .btn-ghost { border-color: transparent; text-decoration: underline; text-underline-offset: 4px; }
+.th-meals, .th-eaten, .th-days, .th-help { list-style: none; margin: 0; padding: 0; }
+.th-meal { padding: 18px 0; border-top: 1.5px solid rgba(36, 61, 48, .2); }
+.th-meals > .th-meal:first-child { padding-top: 4px; border-top: 0; }
+.th-eaten + .th-meals > .th-meal:first-child { padding-top: 18px; border-top: 1.5px solid rgba(36, 61, 48, .2); }
+.th-card .th-slot { margin: 0; font-weight: 600; }
+.th-meal h3 { margin: 2px 0 6px; font: 750 clamp(1.7rem, 7.5vw, 2.3rem)/1.05 var(--font-head); letter-spacing: -.025em; color: inherit; }
+.th-meal h3:focus { outline: none; }
+.th-meal summary, .th-more summary { display: flex; align-items: center; min-height: 44px; margin-top: 8px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.th-more summary { margin: 0; }
+.th-meal .cook-steps { margin: 6px 0 12px; }
+.th-eaten li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 60px; }
+.th-eaten li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.th-eaten small { display: block; padding-left: 26px; font-size: .95rem; }
+.th-eaten .icon { width: 20px; height: 20px; vertical-align: -4px; }
+.th-card .th-other { width: 100%; min-height: 50px; border-radius: 25px; }
+.th-days li { display: grid; grid-template-columns: 6.2em 1fr; gap: 10px; padding: 12px 0; border-top: 1px solid rgba(36, 61, 48, .2); line-height: 1.55; }
+.th-days em { font-style: normal; font-weight: 650; white-space: nowrap; }
+.th-help li { padding: 14px 0; border-top: 1.5px solid rgba(36, 61, 48, .25); }
+.th-help strong { font-size: 1.15rem; }
+.th-help p { margin: 4px 0 0; line-height: 1.5; }
+.th-help a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 650; text-underline-offset: 4px; }
+.th-check { display: flex; align-items: center; gap: 12px; min-height: 52px; font-weight: 600; }
+.th-check input { flex: none; width: 24px; height: 24px; accent-color: #254f3a; }
+.th-foot { display: flex; flex-wrap: wrap; gap: 10px; padding: 8px 0 12px; }
+.th-foot .btn { flex: 1 1 140px; min-height: 48px; border-radius: 24px; justify-content: center; }
+.th-done .decide-go { justify-content: center; }
+#th-text { box-sizing: border-box; width: 100%; padding: 12px; line-height: 1.5; resize: vertical; }
+.th-card :focus-visible, .th-foot :focus-visible, .th-head :focus-visible { outline: 3px solid #243d30; outline-offset: 3px; }
+.th-head h1:focus-visible { outline: none; }

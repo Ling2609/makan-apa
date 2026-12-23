@@ -1,8 +1,8 @@
 {
   "name": "Makan Apa?",
   "short_name": "Makan Apa",
-  "description": "Can't decide what to eat? One meal pick that fits your budget, allergies, kitchen and day, plus sourced food tips.",
-  "start_url": "app.html#home",
+  "description": "Make your food money last until more comes in. Every meal planned, starting with the food you already have.",
+  "start_url": "app.html#tahan",
   "scope": "./",
   "display": "standalone",
   "background_color": "#fffbf2",
@@ -23,12 +23,12 @@
   ],
   "shortcuts": [
     {
-      "name": "Pick for me",
-      "url": "app.html#pick"
+      "name": "Anything lah, decide",
+      "url": "app.html#home?b=any"
     },
     {
-      "name": "Learn",
-      "url": "app.html#learn"
+      "name": "My day",
+      "url": "app.html#day"
     },
     {
       "name": "My plan",

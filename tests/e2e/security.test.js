@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { setup, settle, ROOT } = require("./helpers");
+const { setup, settle, finishSetup, ROOT } = require("./helpers");
 const env = setup(test);
 
 const PAYLOAD = '<img src=x onerror="window.__pwned=(window.__pwned||0)+1"><script>window.__pwned=99</script>';
@@ -28,7 +28,7 @@ test("both pages ship a Content Security Policy that allows only this site's own
 test("links with hostile text in the address show a normal screen and run nothing", async () => {
   const { page, ctx, errors } = await env.newPage({ width: 390, storage: { "eft2-profile": profile } });
   const q = encodeURIComponent(PAYLOAD);
-  for (const hash of [`pick?slot=${q}`, `collection?q=${q}`, `plan?view=${q}`, `friends?slot=${q}`, q]) {
+  for (const hash of [`home?b=${q}`, `home?s=${q}&b=rice&k=${q}`, "home?b=constructor", `pick?slot=${q}`, `collection?q=${q}`, `plan?view=${q}`, `friends?slot=${q}`, q]) {
     await page.goto(env.url("app.html#" + hash));
     await page.waitForSelector("main#view > *");
     await page.waitForTimeout(150);
@@ -77,7 +77,7 @@ test("every stored text value replaced with markup still renders safely on every
       walk(v); localStorage.setItem(k, JSON.stringify(v));
     }
   }, PAYLOAD);
-  for (const route of ["home", "pick", "friends", "plan", "today", "collection", "setup"]) {
+  for (const route of ["home", "home?b=any", "day", "pick", "friends", "plan", "today", "collection", "setup"]) {
     await page.goto(env.url("app.html#" + route));
     await page.reload();
     await page.waitForSelector("main#view > *");
@@ -92,7 +92,7 @@ test("the app makes no requests to other sites", async () => {
   const { page, ctx, errors } = await env.newPage({ width: 390, storage: { "eft2-profile": profile } });
   const outside = [];
   page.on("request", r => { if (!r.url().startsWith(env.base) && !r.url().startsWith("data:") && !r.url().startsWith("blob:")) outside.push(r.url()); });
-  for (const route of ["home", "pick", "plan", "today", "collection", "friends"]) {
+  for (const route of ["home", "home?b=any", "day", "pick", "plan", "today", "collection", "friends"]) {
     await page.goto(env.url("app.html#" + route));
     await page.waitForSelector("main#view > *");
   }
@@ -109,20 +109,14 @@ test("with the CSP enforced, a normal day (setup, pick, log, plan, friends, coll
   await page.exposeFunction("__cspViolation", v => violations.push(v));
   await page.addInitScript(() => document.addEventListener("securitypolicyviolation", e => window.__cspViolation(`${e.violatedDirective} ${e.blockedURI}`)));
   await page.goto(env.url("app.html#home"));
-  for (let i = 0; i < 3; i++) {
-    await page.waitForSelector("#setup-form");
-    await settle(page);
-    await page.click("#setup-form button[type=submit]");
-    await page.waitForTimeout(250);
-  }
-  await page.waitForSelector("#pick-now");
+  await finishSetup(page);
   await settle(page);
-  await page.click("#pick-now");
-  await page.waitForSelector(".pick-card");
+  await page.click("#decide-any");
+  await page.waitForSelector("#decide-eat");
   await settle(page);
-  await page.locator("main button:has-text(\"eat this\")").first().click();
-  await page.waitForTimeout(300);
-  for (const route of ["plan", "today", "friends", "collection", "home"]) {
+  await page.click("#decide-eat");
+  await page.waitForSelector(".decide-done");
+  for (const route of ["plan", "today", "friends", "collection", "day", "home"]) {
     await page.goto(env.url("app.html#" + route));
     await page.waitForSelector("main#view > *");
     await page.waitForTimeout(150);

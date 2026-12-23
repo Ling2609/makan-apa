@@ -4,7 +4,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const { setup, settle, checkScreen, finishSetup, openMore, snapshotStorage } = require("./helpers");
+const { setup, settle, checkScreen, finishSetup, openMore, openSetup, snapshotStorage } = require("./helpers");
 
 const env = setup(test);
 
@@ -16,18 +16,19 @@ test("full loop on a phone, with downloads, keyboard and sheets", async () => {
   await page.goto(env.url("app.html#plan"));
   await page.waitForSelector("#setup-form");
   await checkScreen(page, "flow setup");
-  for (const step of ["allergies", "budget"]) { await settle(page); await page.click("#setup-form button[type=submit]"); await page.waitForSelector(`#setup-form[data-step=${step}]`); }
+  await finishSetup(page);
+  await page.waitForSelector("#plan-start");
 
   // Invalid budget is caught in-page, not with a pop-up
-  await page.fill("#su-budget", "5");
-  await settle(page);
-  await page.click("#setup-form button[type=submit]");
-  await page.waitForSelector("#setup-error:not(:empty)");
-  assert.match(await page.textContent("#setup-error"), /40/);
-  await page.fill("#su-budget", "120");
-  await page.waitForSelector("#setup-error:empty", { state: "attached" });   // the error clears as soon as you edit
-  await settle(page);
-  await page.click("#setup-form button[type=submit]");
+  await openSetup(page);
+  await page.fill("#st-budget", "5");
+  await page.click("#settings-form button[type=submit]");
+  await page.waitForSelector("#settings-error:not(:empty)");
+  assert.match(await page.textContent("#settings-error"), /40/);
+  await page.fill("#st-budget", "120");
+  await page.waitForSelector("#settings-error:empty", { state: "attached" });   // the error clears as soon as you edit
+  await page.click("#settings-form button[type=submit]");
+  await page.waitForFunction(() => !document.getElementById("sheet").open);
 
   // Plan
   await page.waitForSelector("#plan-start");
@@ -110,13 +111,11 @@ test("settings: the sheet says what a change resets, and closing it keeps progre
   await page.goto(env.url("app.html#plan"));
   await finishSetup(page);
   await page.waitForSelector("#plan-start");
-  await settle(page);
-  await page.click("#open-settings");
-  await page.waitForSelector("#settings-form");
+  await openSetup(page);
   await checkScreen(page, "settings sheet");
   await page.keyboard.press("Escape");
   await page.waitForFunction(() => !document.getElementById("sheet").open);
-  assert.equal(await page.evaluate(() => document.activeElement.id), "open-settings");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "open-menu");
   assert.ok(await page.evaluate(() => localStorage.getItem("eft2-plan")), "closing settings must not reset the plan");
   assert.deepEqual(errors, []);
   await ctx.close();
@@ -132,13 +131,13 @@ test("corrupted or hostile storage falls back to a clean start", async () => {
     theme: "neon"
   };
   const { page, ctx, errors } = await env.newPage({ width: 390, storage });
-  for (const route of ["home", "pick", "plan", "today"]) {
+  for (const route of ["home", "day", "pick", "plan", "today"]) {
     await page.goto(env.url("app.html#" + route));
     await page.waitForSelector("main#view > *");
     assert.equal(await page.locator("img[src=x]").count(), 0);
   }
   await page.goto(env.url("app.html#home"));
-  await page.waitForSelector("#setup-form, #pick-now");
+  await page.waitForSelector("#setup-form, .decide");
   assert.deepEqual(errors, []);
   await ctx.close();
 });

@@ -127,20 +127,35 @@ async function checkScreen(page, label) {
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, label.replace(/[^a-z0-9]+/gi, "_") + ".png") });
 }
 
-// Walk the three-step setup wizard (food rules → allergies → budget). The kitchen has a default
-// and is not a wizard step; a test that needs another kitchen sets the hidden field before saving.
-const SETUP_STEPS = ["rules", "allergies", "budget"];
+// First run: one screen, "what can't you eat?". Budget and kitchen have defaults and live in Setup, so a test
+// that needs other values changes the saved profile and reloads.
 async function finishSetup(page, { kitchen = null, budget = null, allergies = [] } = {}) {
   await page.waitForSelector("#setup-form");
-  for (let step = 0; step < SETUP_STEPS.length; step++) {
-    const id = await page.getAttribute("#setup-form", "data-step");
-    if (id === "budget" && budget) await page.fill("#su-budget", String(budget));
-    if (id === "budget" && kitchen) await page.evaluate(k => { const r = document.querySelector(`#setup-form input[name=su-kitchen][value=${k}]`); r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); }, kitchen);
-    if (id === "allergies") for (const a of allergies) await page.locator(`#setup-form input.allergy[value=${a}]`).check({ force: true });
-    await settle(page);
-    await page.click("#setup-form button[type=submit]");
-    if (step < SETUP_STEPS.length - 1) await page.waitForFunction(prev => { const f = document.getElementById("setup-form"); return f && f.dataset.step !== prev; }, id);
-  }
+  for (const a of allergies) await page.locator(`#setup-form input.allergy[value=${a}]`).check({ force: true });
+  await settle(page);
+  await page.click("#setup-form button[type=submit]");
+  await page.waitForFunction(() => !document.getElementById("setup-form"));
+  if (!kitchen && !budget) return;
+  await page.evaluate(([k, b]) => {
+    const p = JSON.parse(localStorage.getItem("eft2-profile"));
+    if (k) p.kitchen = k;
+    if (b) p.budget = b;
+    localStorage.setItem("eft2-profile", JSON.stringify(p));
+  }, [kitchen, budget]);
+  await page.reload();
+  await page.waitForSelector("main#view > *");
+}
+
+// Setup and the other screens are behind the Menu button
+async function openMenu(page) {
+  await settle(page);
+  await page.click("#open-menu");
+  await page.waitForSelector("#sheet[open] .menu-list");
+}
+async function openSetup(page) {
+  await openMenu(page);
+  await page.click(".menu-list [data-open-settings]");
+  await page.waitForSelector("#settings-form");
 }
 
 // Opens the plan's "More" menu if it's closed
@@ -148,4 +163,4 @@ async function openMore(page) {
   if (!(await page.locator(".more[open]").count())) await page.click(".more > summary");
 }
 
-module.exports = { SETUP_STEPS, ROOT, WIDTHS, STORE_KEYS, setup, snapshotStorage, settle, axeCheck, layoutProblems, checkScreen, finishSetup, openMore };
+module.exports = { openMenu, openSetup, ROOT, WIDTHS, STORE_KEYS, setup, snapshotStorage, settle, axeCheck, layoutProblems, checkScreen, finishSetup, openMore };

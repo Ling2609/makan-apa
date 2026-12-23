@@ -1,3 +1,24 @@
+# v3.1 — Tahan: make it last
+
+- The app opens on "Make your food money last". Type the money left and the day more comes in, tick the food at home, and get a meal for every slot until then (`js/tahan.js`, `js/tahanui.js`).
+- It searches small grocery baskets and bought meals together, plans at the high end of each price guess, and re-plans from the real money after every meal. A price you paid replaces the guess.
+- It never plans a skipped meal. If the money can't cover the days, it says how many it covers, how much is missing, and where to get free or RM 5 food (Dapur Siswa, Menu Rahmah, gurdwara kitchens; checked 22 December 2026).
+- Food that spoils is used first and left out once it's too old. Oats count as breakfast only, and a day never has two meals of plain rice and vegetables.
+- Meals logged in Eat out, Cook or My day come off the same money. Undo gives the money and the food back.
+- "Send feedback" makes a note to copy, with no amounts or meal names. Nothing is sent by the app.
+- The landing page and walkthrough start with Tahan. Offline cache bumped to `makan-v17`.
+
+# v3.0 — it decides first
+
+- The app opens on one question, "Don't think. What sounds good?". Two taps, or "Anything lah" for none, and it names one meal with the price and what to say at the counter. "Nah" gives one more; twice gives a last round of the two already seen.
+- Why: the old ranking weighed only money and vegetables, so the default setup got economy rice for 30 of 30 weekday lunches. The craving now decides, the answer changes from day to day, and yesterday's meal never leads (`js/decide.js`).
+- **Cook what I have:** tick ingredients, get one dish and its steps, written for exactly what was ticked (19 dishes, each with many versions). Soy sauce becomes salt and pepper when soy or gluten isn't safe. If nothing fits, it says which one thing to buy.
+- **Eat out:** a price limit, "Find it nearby" (opens Google Maps), "Can't get this here", your own usual meals and prices, and the price you really paid. A usual meal is held back when an allergy or food rule is added until you confirm it's still safe.
+- First run is one screen, "what can't you eat?", instead of three steps. The budget starts as a guess that never limits a decision; set it from My day, the plan or Setup.
+- Home, Plan and Setup tabs are gone. My day (the old Home), friends, the week plan, browsing and Setup are behind one Menu button. Saved data and profiles carry over.
+- The landing page says what the app is for and has one button.
+- The walkthrough follows the new flow. Offline cache bumped to `makan-v16`.
+
 # v2.3 — motion that explains what happened
 
 - A new pick sets its plate down and turns its star; the reasons slide in one after another.

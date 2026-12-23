@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const os = require("node:os");
 const path = require("node:path");
 const fs = require("node:fs");
-const { setup, settle, checkScreen, openMore } = require("./helpers");
+const { setup, settle, checkScreen, openMore, openSetup } = require("./helpers");
 
 const env = setup(test);
 const profile = over => JSON.stringify({ budget: 120, kitchen: "shared", goal: "money", diet: { halal: true, vegetarian: false }, campusLunch: true, breakfast: true, cooks: 6, rahmah: false, preset: "normal", ...over });
@@ -59,7 +59,7 @@ test("H3 + M15: remaking a plan with ticks asks first, then files them under Pas
   await page.goto(env.url("app.html#today"));
   await page.waitForSelector(".today-head h1");
   assert.match(await page.textContent(".today-head h1"), /^Today/);
-  await page.click("#open-settings-bar");
+  await openSetup(page);
   await page.waitForSelector("#settings-note");
   assert.match(await page.textContent("#settings-note"), /check-in ticks move to Past weeks/);
   await page.locator("#settings-form input[name=st-goal][value=health]").check({ force: true });

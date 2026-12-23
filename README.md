@@ -2,24 +2,31 @@
 
 <img src="assets/favicon/favicon.svg" alt="Makan Apa rice-bowl logo" width="64" height="64">
 
-**Can't decide what to eat? One pick, with the reasons.**
+**RM 23 left. Six days to go. Can tahan.**
 
-Makan Apa? picks one meal that fits your budget, allergies, halal or vegetarian rules, kitchen, the time you have, what's at home and what you've already eaten today. You get one pick, why it fits, and two backups, not a list of fifty options.
+Type what's left, when more comes in and what food you have. Makan Apa? plans a meal for every slot until then. When you eat something else or pay a different price, it changes the days after. When the money can't stretch, it says so and shows where to find free and RM 5 food.
 
 Built for students aged 18–24 in Malaysia. No sign-up, works offline, and everything stays on your device.
 
-<img src="docs/screens/phone_pick.png" alt="A meal pick on a phone" width="260">
+<img src="docs/screens/phone_tahan.png" alt="A Tahan plan on a phone: RM 23 can last 6 days" width="260"> <img src="docs/screens/phone_home.png" alt="The craving question on a phone: rice, noodles, or roti or bread" width="260"> <img src="docs/screens/phone_decided.png" alt="One decided meal on a phone" width="260">
 
 ## What it does
 
-- **Pick for me:** one meal for breakfast, lunch, dinner or a snack, from about 60 everyday Malaysian meals, with the price, the time, up to three reasons and the usual allergens. **Not this** tells it why (too pricey, not in the mood, don't have the stuff, never again) and the next pick listens. Eating with friends combines everyone's rules.
-- **Log it:** "I'll eat this" adds the meal to today. Home shows today's meals, money left this week and fruit and veg so far.
+- **Tahan** (the first screen): every meal until the next allowance. Food at home comes first, then one small shop, then meals out when there's money for it. Works with a stove or only a kettle.
+- **Decide for me:** two taps about what sounds good, or "Anything lah" for none. The answer is one of about 25 meals you can buy at a stall, mamak, cafeteria or convenience store. It stays the same all day, never leads with what you ate yesterday, and only looks at money once you've set a budget.
+
+- **Cook what I have:** tick your ingredients and get one dish with its steps, written for exactly what you ticked. Works with a stove or only a kettle.
+- **Places you really eat:** add your own meals and prices and it picks from those too. Set a price limit, find a dish nearby in Google Maps, or say "Can't get this here" and it stops suggesting it.
+
+Everything else is behind the **Menu** button:
+
+- **My day:** the meals you accepted, money, and fruit and veg so far.
+- **Pick with details** (from My day): picks for your kitchen, time and what's at home, with reasons and two backups.
+- **Eating with friends:** one meal that fits everyone's rules.
 - **Plan my week:** a weekly plan inside your budget with a shopping list by aisle, then a daily check-in once you start it.
-- **Browse:** search the meal collection, filter by price or meal time, and save favourites.
+- **Browse meals:** about 60 everyday Malaysian meals, and your saved ones.
 
 Allergies are strict. Ten groups are covered (Malaysia's allergen list plus sesame, with shellfish split into prawn/crab and squid/cockles). Any meal that contains your allergen, or often does (sambal belacan, oyster sauce, ghee), is never suggested. Stall food has no label, so always ask the seller.
-
-Setup is three short questions (food rules, allergies, budget). A four-step walkthrough is available from Home or Setup, and you can skip it.
 
 ## Run it
 
@@ -34,8 +41,8 @@ Or open `index.html` directly. Offline mode and installing as an app need the se
 ```bash
 npm install
 npx playwright install chromium    # first time only, or set CHROMIUM_PATH
-npm run test:unit                  # 91 unit tests: pick engine incl. an allergen sweep, money and variety, group picks, knowledge data, planner, check-in, collection filters and favourites
-npm run test:e2e                   # 55 end-to-end tests: first run, pick → eat → Home, allergies on screen, friends, plan and check-in, every screen at 5 widths × light/dark (axe, overflow, 44px targets), security (CSP, hostile links, typed text and stored data), performance budgets and regressions
+npm run test:unit                  # 119 unit tests: Tahan plans followed to payday, craving picks, cooking from ingredients and a 30-day variety check, pick engine incl. an allergen sweep, money and variety, group picks, knowledge data, planner, check-in, collection filters and favourites
+npm run test:e2e                   # 70 end-to-end tests: first run, Tahan, the decide and cook flows, pick → eat → Home, allergies on screen, friends, plan and check-in, every screen at 5 widths × light/dark (axe, overflow, 44px targets), security (CSP, hostile links, typed text and stored data), performance budgets and regressions
 npm run test:design                # main screens in both themes
 npm run test:tour-design           # the walkthrough in both themes
 npm run data                       # rebuild js/knowledge.js from js/knowledge.json and js/swapsdata.json

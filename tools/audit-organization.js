@@ -1,4 +1,4 @@
-// Verify the shared brand and that Home keeps its main actions.
+// Verify the shared brand and that My day keeps its main actions.
 const assert=require('node:assert/strict');
 const {setup}=require('../tests/e2e/helpers');
 let start,stop;const env=setup({before:f=>start=f,after:f=>stop=f});
@@ -13,11 +13,11 @@ let start,stop;const env=setup({before:f=>start=f,after:f=>stop=f});
    if(logo)assert.equal(sources.header,logo);logo=sources.header;
    assert.equal(await page.locator('.brand-mark').evaluate(e=>e.complete&&e.naturalWidth>0),true);
   }
-  await page.goto(env.url('app.html#home'));await page.waitForSelector('#pick-now');
+  await page.goto(env.url('app.html#day'));await page.waitForSelector('.today-card');
   for(const link of ['#friends','#plan','#collection','#collection?saved=1'])assert.ok(await page.locator(`main a[href="${link}"]`).count(),link+' missing');
   assert.equal(await page.locator('[data-quick-mood]').count(),3);
   assert.equal(await page.locator('.today-card [data-slot-pill]').count(),4);
-  assert.equal(await page.locator('.home [data-replay-tour]').count(),1,'Show me around is on Home');
-  assert.deepEqual(errors,[]);console.log('PASS: shared brand and Home actions');
+  assert.equal(await page.locator('.home [data-replay-tour]').count(),1,'Show me around is on My day');
+  assert.deepEqual(errors,[]);console.log('PASS: shared brand and My day actions');
  } finally {await ctx.close();}
 }finally{await stop();}})().catch(error=>{console.error(error);process.exitCode=1});

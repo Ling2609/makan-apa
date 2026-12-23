@@ -1,5 +1,5 @@
 // Regenerates docs/screens (phone 390×844 and desktop 1280×800). Run: node tests/screens.js
-// Starts its own server on a free port; uses a sample profile (halal, no peanuts or prawn & crab).
+// Starts its own server on a free port; uses a sample profile (halal, no peanuts).
 const path = require("node:path");
 const fs = require("node:fs");
 const http = require("node:http");
@@ -18,14 +18,15 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
   await new Promise(r => server.listen(0, "127.0.0.1", r));
   const BASE = `http://127.0.0.1:${server.address().port}/`;
   const OUT = path.join(ROOT, "docs/screens");
-  fs.readdirSync(OUT).forEach(f => fs.unlinkSync(path.join(OUT, f)));
+  fs.readdirSync(OUT).filter(f => f.endsWith(".png")).forEach(f => fs.unlinkSync(path.join(OUT, f)));
   const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
-  const prof = JSON.stringify({ budget: 120, kitchen: "shared", goal: "money", diet: { halal: true, allergies: ["peanut", "crustacean"] }, campusLunch: false, breakfast: true, cooks: 6 });
+  const prof = JSON.stringify({ budget: 120, kitchen: "shared", goal: "money", diet: { halal: true, allergies: ["peanut"] }, campusLunch: false, breakfast: true, cooks: 6 });
   for (const [w, h, tag] of [[390, 844, "phone"], [1280, 800, "desktop"]]) {
     const p = await browser.newPage({ viewport: { width: w, height: h } });
     await p.goto(BASE + "app.html");
-    await p.evaluate(pr => { localStorage.setItem("eft2-profile", pr); localStorage.setItem("ma-picks", JSON.stringify({ guideDone: true })); }, prof);
-    for (const [r, n] of [["home", "home"], ["pick?slot=D", "pick"], ["collection", "collection"], ["plan", "plan"]]) {
+    await p.evaluate(pr => { localStorage.setItem("eft2-profile", pr); const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+      localStorage.setItem("ma-tahan", JSON.stringify({ start: day(0), until: day(6), first: 23, left: 23, stock: { rice: { n: 5, d: day(0) }, eggs: { n: 3, d: day(0) } }, log: [] })); localStorage.setItem("ma-picks", JSON.stringify({ guideDone: true, have: { rice: true, eggs: true, chicken: true, veg: true, tomato: true }, own: [{ id: "u1", n: "Nasi ayam penyet", place: "Block B cafe", rm: 7.5, base: "rice", slots: ["L", "D"], ok: ["halal", "peanut"] }] })); }, prof);
+    for (const [r, n] of [["tahan", "tahan"], ["home?s=D", "home"], ["home?s=D&b=rice&k=b", "decided"], ["cook", "cook"], ["cook?go=1", "dish"], ["usuals", "usuals"], ["day", "day"], ["pick?slot=D", "pick"], ["collection", "collection"], ["plan", "plan"]]) {
       await p.goto(BASE + "app.html#" + r); await p.reload(); await p.waitForTimeout(400);
       await p.screenshot({ path: path.join(OUT, `${tag}_${n}.png`) });
     }

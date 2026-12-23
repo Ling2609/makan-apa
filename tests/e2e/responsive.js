@@ -2,7 +2,7 @@
 // critical), no sideways scrolling, no clipped text, 44px targets, no script errors.
 // Saved states are recorded once by using the app, then loaded per width.
 const assert = require("node:assert/strict");
-const { WIDTHS, setup, settle, checkScreen, finishSetup, openMore, snapshotStorage } = require("./helpers");
+const { WIDTHS, setup, settle, checkScreen, finishSetup, openMore, openMenu, openSetup, snapshotStorage } = require("./helpers");
 
 module.exports = function responsiveSuite(test, colorScheme) {
   const env = setup(test);
@@ -13,7 +13,7 @@ module.exports = function responsiveSuite(test, colorScheme) {
     const { page, ctx } = await env.newPage({ width: 1440, height: 900 });
     await page.goto(env.url("app.html#home"));
     await finishSetup(page);
-    await page.waitForSelector("#pick-now");
+    await page.waitForSelector(".decide-ask");
     await page.goto(env.url("app.html#plan"));
     await page.waitForSelector("#plan-start");
     await settle(page);
@@ -44,30 +44,41 @@ module.exports = function responsiveSuite(test, colorScheme) {
       };
       const all = [];
 
-      // Landing, setup, calibration
+      // Landing, the one setup question, and the whole decide flow
       let s = await open({}, "index.html");
       all.push(s);
       await checkScreen(s.page, L("landing"));
       await s.page.goto(env.url("app.html#home"));
       await s.page.waitForSelector("#setup-form");
       await checkScreen(s.page, L("setup"));
-      for (const step of ["allergies", "budget"]) {
-        await settle(s.page);
-        await s.page.click("#setup-form button[type=submit]");
-        await s.page.waitForSelector(`#setup-form[data-step=${step}]`);
-        await checkScreen(s.page, L("setup " + step));
-      }
+      await finishSetup(s.page);
+      await checkScreen(s.page, L("decide craving"));
+      await s.page.click(".decide-tile >> nth=0");
+      await s.page.waitForSelector(".decide-back");
+      await checkScreen(s.page, L("decide second question"));
+      await s.page.click(".decide-any");
+      await s.page.waitForSelector("#decide-eat");
+      await s.page.waitForTimeout(450);
+      await checkScreen(s.page, L("decide meal"));
+      for (let n = 0; n < 2; n++) { await settle(s.page); await s.page.click("#decide-nah"); }
+      await s.page.waitForSelector("[data-duel]");
+      await checkScreen(s.page, L("decide last round"));
       await settle(s.page);
-      await s.page.click("#setup-form button[type=submit]");
-      await s.page.waitForSelector("#pick-now");
+      await s.page.click("[data-duel] >> nth=0");
+      await s.page.waitForSelector(".decide-done");
+      await checkScreen(s.page, L("decide done"));
+      await openMenu(s.page);
+      await checkScreen(s.page, L("menu"));
+      await s.page.click('.menu-item[href="#day"]');
+      await s.page.waitForSelector(".today-card");
+      await checkScreen(s.page, L("my day, no budget yet"));
 
       // Plan
       s = await open({ "eft2-profile": states.today["eft2-profile"] }, "app.html#plan");
       all.push(s);
       await s.page.waitForSelector("#plan-start");
       await checkScreen(s.page, L("plan"));
-      await s.page.locator("[data-open-settings]:visible").first().click();
-      await s.page.waitForSelector("#settings-form");
+      await openSetup(s.page);
       await checkScreen(s.page, L("settings"));
       await s.page.keyboard.press("Escape");
       await s.page.waitForFunction(() => !document.getElementById("sheet").open);
@@ -110,11 +121,11 @@ module.exports = function responsiveSuite(test, colorScheme) {
       await s.page.waitForSelector("#confirm-drop");
       await checkScreen(s.page, L("plan remake confirm"));
 
-      // Home, Pick (with the Adjust panel and a logged pick), friends, collection
-      s = await open({ ...states.tools, "ma-picks": JSON.stringify({ guideDone: false }), "eft2-profile": JSON.stringify({ ...JSON.parse(states.tools["eft2-profile"]), diet: { halal: true, vegetarian: false, allergies: ["peanut", "crustacean"] } }) }, "app.html#home");
+      // My day, Pick (with the Adjust panel and a logged pick), friends, collection
+      s = await open({ ...states.tools, "ma-picks": JSON.stringify({ guideDone: false }), "eft2-profile": JSON.stringify({ ...JSON.parse(states.tools["eft2-profile"]), diet: { halal: true, vegetarian: false, allergies: ["peanut", "crustacean"] } }) }, "app.html#day");
       all.push(s);
-      await s.page.waitForSelector("#pick-now");
-      await checkScreen(s.page, L("home"));
+      await s.page.waitForSelector(".today-card");
+      await checkScreen(s.page, L("my day"));
       await s.page.goto(env.url("app.html#pick?slot=D"));
       await s.page.waitForSelector("#eat-this");
       await checkScreen(s.page, L("pick"));
@@ -144,6 +155,12 @@ module.exports = function responsiveSuite(test, colorScheme) {
       await s.page.goto(env.url("app.html#collection"));
       await s.page.waitForSelector(".collection-filters");
       await checkScreen(s.page, L("collection"));
+
+      // Nothing safe to buy: says so, and offers a way out
+      s = await open({ "eft2-profile": JSON.stringify({ ...JSON.parse(states.today["eft2-profile"]), diet: { halal: true, vegetarian: true, allergies: ["gluten", "egg", "milk", "soy", "peanut"] } }) }, "app.html#home?s=D");
+      all.push(s);
+      await s.page.waitForSelector(".decide-none");
+      await checkScreen(s.page, L("decide nothing safe"));
 
       for (const x of all) { assert.deepEqual(x.errors, [], L("script errors")); await x.ctx.close(); }
     });

@@ -1,4 +1,8 @@
-> v2.0 update: the app now focuses on Pick, Log and Plan. Learn's sub-pages, receipt scanning, My real week, stall notes, class mode and the practice-week game were removed, and the walkthrough is optional. The project contains 91 unit tests and 55 end-to-end tests, plus main-page and tour audits. Sections below that describe the removed features refer to the v1.x releases; their notes are in docs/history/.
+> v3.1 update: the app now opens on **Tahan**, which plans every meal until the next allowance from the money left and the food at home. The reason: running short of food money is a better-evidenced student problem than choosing a dish. In [a study of 663 students at one Malaysian university](https://pmc.ncbi.nlm.nih.gov/articles/PMC8197461) (2019 to 2020 data), 62.8% were food-insecure. It serves SDG target 2.1 (access to enough food) and, by using up food first, a small part of 12.3 (less food waste). Neither effect has been measured yet. Limits: portions are rough adult meals and not a nutrition plan, prices are estimates until corrected, oil and salt are assumed, and the app can stretch money but not create it.
+
+> v3.0 update: the app now opens on **Decide for me**. It asks what sounds good (two taps) and names one meal; the detailed pick, the day log and the weekly plan described below are behind the Menu button. First-run setup is one question, "what can't you eat?", and the budget is optional until you set it. The reason: on the default setup, the money-and-vegetables ranking picked economy rice for 30 of 30 weekday lunches, and nothing in the first visit asked what the person felt like eating. It also handles the two situations people are really in: **out**, with their own usual meals, a price limit and a map search, and **at home with some ingredients**, with one dish and its steps built from exactly those ingredients (`js/cook.js`).
+
+> v2.0 update: the app now focuses on Pick, Log and Plan. Learn's sub-pages, receipt scanning, My real week, stall notes, class mode and the practice-week game were removed, and the walkthrough is optional. The project contains 119 unit tests and 70 end-to-end tests, plus main-page and tour audits. Sections below that describe the removed features refer to the v1.x releases; their notes are in docs/history/.
 
 # Makan Apa? — Project Report
 
@@ -43,7 +47,7 @@ The research says the problem is real and specific:
 |---|---|
 | **Pick for me** (the core) | One meal for breakfast, lunch, dinner or a snack, chosen from about 60 everyday Malaysian meals (stalls, mamak, campus cafés, convenience stores, kettle-only and stove meals). Shows the price, the time, up to three reasons ("Fits the RM 6.00 you have for this meal", "160 g of fruit and veg (0 of 400 g so far today)", "No peanuts, prawn & crab in the usual recipe") and what the usual recipe contains. Two different backups, and **Surprise me**. |
 | **Not this** | Say why, and the next pick takes it into account: *too pricey* (it finds something cheaper, or says this is already the cheapest), *not in the mood* (gone for today), *don't have the stuff* (only meals from what's at home), *never suggest this*. |
-| **Adjust** | Time (5 / 15 / 30 min / any), buy or cook, light or filling, and **what's at home** (24 everyday items). Home-made picks only count what you'd still have to buy. Weekday lunch on campus means things to buy, unless you packed lunch. |
+| **Adjust** | Time (5 / 15 / 30 min / any), buy or cook, light or filling, and **what's at home** (25 everyday items). Home-made picks only count what you'd still have to buy. Weekday lunch on campus means things to buy, unless you packed lunch. |
 | **I'll eat this** | Logs the meal. Home shows **Today** (each meal, money left this week, fruit and veg so far against WHO's 400 g) and the next pick fits the rest of the day. Undo puts back whatever was there before. |
 | **Eating with friends** | Everyone's allergies, food rules and price limit together, then one place that works for all of you (stall, mamak, café; no convenience-store sandwich for a group meal). |
 | **Learn** | 7 tiles, one card per screen: **I want…** (healthier eyes, less tired, stronger bones, better digestion, muscle on a budget, blood pressure, steady energy; foods cheapest and easiest first, with *"Too pricey or hard to find?"* jumping to a cheaper food), **Smart swaps** (kale → kailan, blueberries → guava, salmon → ikan kembung, with where the local food *loses*), **Myth or real?** (食物相克 tested), **Cook it better**, **Unsung local heroes** (冷知识), **Which has more?** (a quiz built from the nutrient data) and **Plate check** (suku-suku separuh). |
@@ -101,22 +105,22 @@ An independent fact-check spot-checked about 30 claims and 10 foods against thei
 | Requirements | Owner interviews over several sessions (the "messy, no tour guide, no real target" feedback; the 选择困难 target; evidence-only rule; fit one screen); research on choice overload, food insecurity, gamification and allergen law |
 | Design | One-pick card, evidence labels, one card per screen, the original Eat For Tomorrow gradient kept as the wordmark; two rounds of independent UI critique |
 | Implementation | Plain HTML/CSS/JS, no build step; pure logic modules (`makan.js`, `foods.js`, `planner.js`, `checkin.js`) separate from screens |
-| Testing | 91 unit tests and 55 end-to-end tests (below); two rounds of independent code review and one fact-check; every critical and high finding fixed |
+| Testing | 119 unit tests and 70 end-to-end tests (below); two rounds of independent code review and one fact-check; every critical and high finding fixed |
 | Deployment | Not in scope. It's a static site: any static host works, with HTTPS needed for install and offline mode |
 
 ## 8. Testing
 
 ```bash
-npm run test:unit    # 91 unit tests
-npm run test:e2e     # 55 end-to-end tests (set CHROMIUM_PATH or run `npx playwright install chromium` first)
+npm run test:unit    # 119 unit tests
+npm run test:e2e     # 70 end-to-end tests (set CHROMIUM_PATH or run `npx playwright install chromium` first)
 ```
 
-- **91 unit tests**, including:
+- **119 unit tests**, including:
   - an allergen sweep: every pick and backup for 14 allergy sets × 2 kitchens × 4 diets × 4 meals × 3 modes × 2 seeds, never breaking an allergy, halal, vegetarian or no-beef rule;
   - money never over what's left, variety, time and mood filters, the meal budget, the eaten log and Monday weeks, group picks, quiz answers checked against the data, the Plate check;
   - the knowledge data: built from its sources, every item has an evidence level and an https link, no mirror links, myths labelled myths, the kale and watercress fact kept honest;
   - the planner, check-in and spend-log tests carried over from Eat For Tomorrow.
-- **55 end-to-end tests** in Chromium:
+- **70 end-to-end tests** in Chromium:
   - first run, pick → eat → Home → remove;
   - allergies in the browser (no pick, backup or log option ever shows an allergen);
   - "Too pricey" chains, friends with the edit panel, the optional walkthrough;

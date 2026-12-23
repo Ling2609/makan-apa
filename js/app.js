@@ -3,7 +3,7 @@
 // All numbers come from the pure modules (foods, planner, checkin).
 // =============================================================
 /* global icon, KEYS, storeGet, storeSet, storeRemove, validateProfile, defaultProfile, loadProfile, BUDGET_MIN, BUDGET_MAX,
-   TIGHT_WEEK, validateIfThen, KITCHENS, MEALS, PACKS, SOURCES, AISLES, VENUES, mealById, mealStats, fitsDiet, fitsKitchen, round2, ALLERGENS, allergenName, MA_ROUTES, MA_UI,
+   TIGHT_WEEK, validateIfThen, KITCHENS, MEALS, PACKS, SOURCES, AISLES, VENUES, mealById, mealStats, fitsDiet, fitsKitchen, round2, ALLERGENS, allergenName, MA_ROUTES, MA_UI, mkSlotForHour,
    FV_TARGET_G, healthyPlate, mealPrice, packPrice, cleanPriceOverrides, setPriceOverrides, PRICE_MIN, PRICE_MAX,
    DAY_NAMES, DAY_SHORT, SLOT_NAMES,
    planWeek, evaluate, swapOptions,
@@ -39,8 +39,6 @@
   // ---------- state ----------
   let profile = loadProfile();
   let busy = false;            // guards against double taps between screens
-  let setupStep = 0;           // onboarding wizard step
-  let draft = null;            // answers between wizard steps (saved on the last step)
 
   // The student's own prices, used everywhere
   setPriceOverrides(storeGet(KEYS.prices, null));
@@ -57,7 +55,8 @@
   function openSheet(title, html, onMount) {
     const origin = document.activeElement;
     const originMenu = origin && origin.closest && origin.closest("details.more");
-    sheetOpener = originMenu ? originMenu.querySelector("summary") : origin;
+    // Opened from another sheet (the menu): closing goes back to whatever opened the first one
+    if (!(sheet.open && sheet.contains(origin))) sheetOpener = originMenu ? originMenu.querySelector("summary") : origin;
     view.querySelectorAll("details.more[open]").forEach(menu => { menu.open = false; });
     sheetTitle.textContent = title;
     sheetBody.innerHTML = html;
@@ -92,7 +91,7 @@
   const ROUTES = ["setup", "plan", "today"].concat(typeof MA_ROUTES !== "undefined" ? MA_ROUTES : []);
   function currentRoute() {
     const h = location.hash.replace(/^#/, "").split("?")[0];
-    return ROUTES.includes(h) ? h : "home";
+    return ROUTES.includes(h) ? h : "tahan";
   }
   function go(route) {
     if (location.hash === "#" + route) render(); else location.hash = route;
@@ -103,32 +102,24 @@
   }
   window.addEventListener("hashchange", render);
 
-  // Which bottom tab a screen belongs to
-  const TAB_OF = { home: "home", collection: "home", pick: "home", friends: "home", plan: "plan", today: "plan" };
-  function setTabs(route) {
-    document.querySelectorAll("[data-tab]").forEach(a => {
-      if (a.dataset.tab === TAB_OF[route]) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
-    });
+  function setTitle(route) {
     // The browser tab names the screen you are on
-    const TITLES = { setup: "Set up", collection: "Meal collection", home: "Home", pick: "Pick for me", friends: "Eating with friends", plan: "Plan", today: "Today" };
+    const TITLES = { setup: "Set up", tahan: "Tahan", collection: "Meal collection", day: "My day", cook: "Cook", usuals: "My usual places", pick: "Pick with details", friends: "Eating with friends", plan: "Plan", today: "Today" };
     document.title = (TITLES[route] ? TITLES[route] + " · " : "") + "Makan Apa?";
   }
 
-  const NO_PROFILE = [];
-  // Where the last setup button goes, in words
-  const DEST_NAME = { home: "Done", pick: "Show me a pick", friends: "Done", today: "Go to today" };
   let lastRoute = null;
   let todayDayOverride = null; // a day dot tapped on the Today screen; cleared on any route change
   function render() {
     const route = currentRoute();
     if (route !== lastRoute) { todayDayOverride = null; lastRoute = route; }
-    setTabs(route);
+    setTitle(route);
     closeSheet();
-    document.body.classList.toggle("onboarding", !profile && !NO_PROFILE.includes(route));
+    document.body.classList.toggle("onboarding", !profile || route === "setup");
     document.body.dataset.route = route;
-    // Every screen asks for setup first, then carries on to the link that was opened
-    if (!profile && route !== "setup" && !NO_PROFILE.includes(route)) { renderSetup(location.hash.replace(/^#/, "") || "home"); focusHeading(); if (typeof MakanTour !== "undefined") MakanTour.onRender(profile); return; }
-    if (route === "setup") renderSetup("home");
+    // Every screen asks once what you can't eat, then carries on to the link that was opened
+    if (!profile && route !== "setup") { renderSetup(location.hash.replace(/^#/, "") || "tahan"); focusHeading(); guard(); if (typeof MakanTour !== "undefined") MakanTour.onRender(profile); return; }
+    if (route === "setup") renderSetup("tahan");
     else if (route === "plan") renderPlan();
     else if (route === "today") renderToday();
     else if (typeof MA_UI !== "undefined" && MA_UI.routes.includes(route)) MA_UI.render(route, toolsUi());
@@ -138,18 +129,8 @@
   }
 
   // =============================================================
-  // SETUP (a three-step wizard on first run; one form in the settings sheet, which also has the kitchen)
+  // SETUP (first run: one screen, "what can't you eat?"; everything else has a default and lives in the settings sheet)
   // =============================================================
-  // First run: three steps. Kitchen and the plan goal have sensible defaults and live in Setup.
-  const STEPS = [
-    { id: "rules", name: "Food rules" }, { id: "allergies", name: "Allergies" }, { id: "budget", name: "Budget" }
-  ];
-  // Heading and lead for each step, keyed by id so they always match the fields shown
-  const STEP_COPY = {
-    rules: { title: "Any food rules?", lead: "Picks only ever show meals that fit. Everything stays on this device." },
-    allergies: { title: "Any allergies?", lead: "Tick anything you must avoid. Tap Next if none." },
-    budget: { title: "How much is your food week?", lead: "Every pick fits this. You can change it, and where you live, any time in Setup." }
-  };
   function profileFormHtml(p, idPrefix) {
     const k = id => `${idPrefix}-${id}`;
     const radio = (name, val, cur, title, desc) => `
@@ -267,7 +248,7 @@
       sync();
     }));
     root.querySelectorAll("input[type=radio], input[type=checkbox]").forEach(i => i.addEventListener("change", sync));
-    if (((idPrefix === "su" && draft) || profile || {}).preset === "tight") root.dataset.preset = "tight";
+    if ((profile || {}).preset === "tight") root.dataset.preset = "tight";
     sync();
   }
 
@@ -277,103 +258,70 @@
       .concat(pr.diet.allergies && pr.diet.allergies.length ? ["No " + pr.diet.allergies.map(allergenName).join(", ").toLowerCase()] : [], pr.rahmah ? ["Menu Rahmah"] : []).join(" · ");
   }
 
+  // One question before the first meal. Food rules sit with the allergies because the question is the same.
+  const CANT_EAT = [["halal", "Non-halal food"], ["noBeef", "Beef"], ["vegetarian", "Meat and fish"]];
+  const SLOT_WORD = { B: "breakfast", L: "lunch", D: "dinner", S: "supper" };
   function renderSetup(next) {
-    const p = draft || profile || defaultProfile();
-    if (setupStep >= STEPS.length) setupStep = 0;
-    const last = setupStep === STEPS.length - 1;
-    const nextRoute = String(next || "home").split("?")[0];
+    const p = profile || defaultProfile();
+    const slot = SLOT_WORD[mkSlotForHour(new Date().getHours())];
+    const toHome = String(next || "tahan").split("?")[0] === "home";
     view.innerHTML = `
-      <div class="page setup">
-        <section class="setup-main">
-          <p class="step-count small"><span>Step ${setupStep + 1} of ${STEPS.length}</span><span class="muted">${STEPS[setupStep].name}</span></p>
-          <div class="meter step-meter" aria-hidden="true"><span style="width:${((setupStep + 1) / STEPS.length) * 100}%"></span></div>
-          <h1>${STEP_COPY[STEPS[setupStep].id].title}</h1>
-          <p class="lead">${STEP_COPY[STEPS[setupStep].id].lead}</p>
-          ${setupStep === 0 && !profile ? `<p class="promise">${icon("check")} <span><strong>Makan Apa? picks one meal for you, with the reasons.</strong> Three quick questions first, so every pick fits.</span></p>` : ""}
-          <p class="setup-pinned small" id="setup-pinned" aria-live="polite"></p>
-          <form id="setup-form" novalidate data-step="${STEPS[setupStep].id}">
-            ${profileFormHtml(p, "su")}
-            <div id="setup-error" role="alert"></div>
-            <div class="btn-row wizard-nav">
-              ${setupStep > 0 ? `<button class="btn btn-quiet" type="button" id="setup-back">${icon("back")} Back</button>` : ""}
-              <button class="btn" type="submit">${last ? (nextRoute === "plan" ? "Make my plan" : DEST_NAME[nextRoute] || "Done") : `Next: ${STEPS[setupStep + 1].name}`} ${icon("arrow")}</button>
-            </div>
-          </form>
-        </section>
-        <aside class="setup-aside" aria-labelledby="preview-title" ${STEPS[setupStep].id === "budget" ? "" : "hidden"}>
-          <h2 id="preview-title">What this budget looks like</h2>
-          <div id="preview" class="preview" aria-live="polite"><p class="muted small">Working it out…</p></div>
-          <p class="tiny muted">Prices are Klang Valley estimates for 2026 unless a source is shown. Rice is the controlled RM 2.60/kg price; nasi lemak, satay and beef use DOSM 2024 averages. You can enter your own prices in your plan.</p>
-        </aside>
+      <div class="page decide decide-rules">
+        <h1>${toHome ? `I'll decide<br>your ${slot}.` : "What can't<br>you eat?"}</h1>
+        <p class="lead" id="cant-lead">${toHome ? "First, tap what you can't eat." : "Tap everything that applies, or nothing."} I only ask once.</p>
+        <form id="setup-form" novalidate>
+          <div class="cant-eat" role="group" aria-labelledby="cant-lead">
+            ${CANT_EAT.map(([id, name]) => `<label class="chip"><input type="checkbox" data-rule="${id}" ${p.diet[id] ? "checked" : ""}><span>${name}</span></label>`).join("")}
+            ${ALLERGENS.map(a => `<label class="chip"><input type="checkbox" class="allergy" value="${a.id}" ${p.diet.allergies.includes(a.id) ? "checked" : ""}><span>${esc(a.name)}</span></label>`).join("")}
+          </div>
+          <p class="small muted">I leave out meals that often contain it too, like belacan in sambal. Saved on this device only.</p>
+          <button class="btn decide-go" type="submit">${toHome ? `Done. Decide my ${slot}` : "Done"}</button>
+        </form>
       </div>`;
     const form = document.getElementById("setup-form");
-    form.querySelectorAll("[data-part]").forEach(f => { f.hidden = f.dataset.part !== STEPS[setupStep].id; });
-    let t = null;
-    const preview = () => {
-      const pr = readProfileForm(form, "su");
-      document.getElementById("setup-pinned").textContent = setupSummary(pr);
-      clearTimeout(t);
-      t = setTimeout(() => {
-        const box = document.getElementById("preview");
-        if (!box || !form.isConnected) return; // the student has already moved on
-        if (!pr) { box.innerHTML = `<p class="muted">Enter a budget between RM ${BUDGET_MIN} and RM ${BUDGET_MAX}.</p>`; return; }
-        const r = planFor(pr);
-        const cmp = document.getElementById("su-budget-compare");
-        if (cmp) cmp.textContent = r.feasible ? `Buying every meal: ${rm(r.baseline.outlay)} a week. Cheapest realistic week for you: ${rm(r.minOutlay)}.` : `Even the cheapest week with this setup costs ${rm(r.minOutlay)}.`;
-        const meals = pr.breakfast ? 21 : 14;
-        box.innerHTML = `
-          <dl class="preview-list">
-            <div><dt>Buying every meal</dt><dd class="num">${rm(r.baseline.outlay)}</dd></div>
-            <div><dt>Cheapest realistic week for you</dt><dd class="num">${rm(r.minOutlay)}</dd></div>
-            <div class="${r.feasible ? "" : "over"}"><dt>Your budget</dt><dd class="num">${rm(pr.budget)}</dd></div>
-          </dl>
-          ${r.feasible
-            ? `<p class="small">${pr.budget >= r.baseline.outlay ? "You could buy every meal and stay inside this budget." : `Buying every meal would go ${rm(r.baseline.outlay - pr.budget)} over. Cooking some meals closes the gap.`}</p>`
-            : `<div class="banner bad">${icon("alert")}<p>Even the cheapest week for ${meals} meals with this setup costs ${rm(r.minOutlay)}.${pr.rahmah ? "" : " Menu Rahmah meals may close the gap."}</p></div>`}`;
-      }, 350);
-    };
-    wireProfileForm(form, "su", preview);
-    const save = target => {
-      const pr = readProfileForm(form, "su");
-      const changed = !profile || JSON.stringify(profile) !== JSON.stringify(pr);
-      profile = pr;
-      storeSet(KEYS.profile, profile);
-      if (changed) dropPlan("setup changed");
-      setupStep = 0;
-      draft = null;
-      go(target);
-    };
-    const stepValid = () => {
-      const b = Number(form.querySelector("#su-budget").value);
-      if (STEPS[setupStep].id === "budget" && !(Number.isFinite(b) && b >= BUDGET_MIN && b <= BUDGET_MAX)) {
-        showError(document.getElementById("setup-error"), `Enter a weekly budget between RM ${BUDGET_MIN} and RM ${BUDGET_MAX}.`, form);
-        form.querySelector("#su-budget").focus();
-        return false;
-      }
-      return !!readProfileForm(form, "su") || setupStep < STEPS.length - 1;
-    };
-    const stay = () => { draft = readProfileForm(form, "su") || draft; }; // keep answers between steps
     form.addEventListener("submit", e => {
       e.preventDefault();
-      if (busy || !stepValid()) return;
-      if (setupStep < STEPS.length - 1) {
-        stay();
-        setupStep++;
-        renderSetupWith(next);
-        return;
-      }
-      save(next || "home");
+      if (busy) return;
+      const diet = { allergies: [...form.querySelectorAll("input.allergy:checked")].map(i => i.value) };
+      form.querySelectorAll("[data-rule]").forEach(i => { diet[i.dataset.rule] = i.checked; });
+      const pr = validateProfile({ ...p, diet });
+      const first = !profile;
+      const changed = first || JSON.stringify(profile) !== JSON.stringify(pr);
+      profile = pr;
+      storeSet(KEYS.profile, profile);
+      // The budget is still our guess, so it doesn't limit the first screen's answers until it's set
+      if (first) markBudget(false);
+      if (changed && !first) dropPlan("setup changed");
+      go(next || "tahan");
     });
-    const back = document.getElementById("setup-back");
-    if (back) back.addEventListener("click", () => { stay(); setupStep--; renderSetupWith(next); });
-    const skip = document.getElementById("setup-plan");
-    if (skip) skip.addEventListener("click", () => { if (stepValid()) save("plan"); });
   }
-  function renderSetupWith(next) {
-    renderSetup(next);
-    focusHeading();
-    guard();
+  // Whether the weekly budget is the student's own number (profiles from before this flag had to set one)
+  function markBudget(set) {
+    const raw = storeGet(KEYS.picks, null);
+    storeSet(KEYS.picks, { ...(raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}), budgetSet: set });
   }
+  const budgetIsSet = () => (storeGet(KEYS.picks, null) || {}).budgetSet !== false;
+
+  // The one way into everything else
+  function openMenu() {
+    const item = (href, ic, name, desc) => `<li><a class="menu-item" href="${href}">${icon(ic)}<span><strong>${name}</strong><small>${desc}</small></span></a></li>`;
+    openSheet("Menu", `<ul class="menu-list">
+        ${item("#tahan", "wallet", "Tahan", "Make your money last until more comes in")}
+        ${item("#home", "plate", "Decide for me", "One meal, right now")}
+        ${item("#day", "today", "My day", "What you've eaten and spent")}
+        ${item("#cook", "pot", "Cook what I have", "Tick your ingredients, get one dish and its steps")}
+        ${item("#usuals", "pin", "My usual places", "Meals you really buy, so I pick those")}
+        ${item("#friends", "users", "Eating with friends", "One place that works for everyone")}
+        ${item("#plan", "calendar", "Plan my week", "Seven days, with a shopping list")}
+        ${item("#collection", "search", "Browse meals", "About 60 meals and your saved ones")}
+        <li><button type="button" class="menu-item" data-open-settings>${icon("settings")}<span><strong>Setup</strong><small>What you can't eat, budget, kitchen</small></span></button></li>
+        <li><button type="button" class="menu-item" data-replay-tour>${icon("info")}<span><strong>Show me around</strong><small>Five quick stops</small></span></button></li>
+      </ul>`, root => {
+      // A link to the screen you're already on changes nothing in the address, so close the menu by hand
+      root.querySelectorAll("a").forEach(a => a.addEventListener("click", () => { if (a.getAttribute("href") === location.hash) closeSheet(); }));
+    });
+  }
+  document.getElementById("open-menu").addEventListener("click", openMenu);
 
   function openSettings() {
     const p = profile || defaultProfile();
@@ -386,7 +334,17 @@
           <button class="btn btn-quiet" type="button" id="st-prices">${icon("tag")} My prices</button></div>
       </form>`, root => {
       const form = root.querySelector("#settings-form");
-      wireProfileForm(form, "st");
+      // What this budget can buy, worked out shortly after the last change
+      let t = null;
+      wireProfileForm(form, "st", () => {
+        clearTimeout(t);
+        t = setTimeout(() => {
+          const pr = form.isConnected && readProfileForm(form, "st"), cmp = form.querySelector("#st-budget-compare");
+          if (!pr || !cmp) return;
+          const r = planFor(pr);
+          cmp.textContent = r.feasible ? `Buying every meal: ${rm(r.baseline.outlay)} a week. Cheapest realistic week for you: ${rm(r.minOutlay)}.` : `Even the cheapest week with this setup costs ${rm(r.minOutlay)}.`;
+        }, 350);
+      });
       root.querySelector("#st-prices").addEventListener("click", openPrices);
       form.addEventListener("submit", e => {
         e.preventDefault();
@@ -395,6 +353,7 @@
         const changed = JSON.stringify(profile) !== JSON.stringify(pr);
         profile = pr;
         storeSet(KEYS.profile, profile);
+        markBudget(true);
         if (changed) dropPlan("setup changed");
         closeSheet();
         render();
@@ -402,10 +361,11 @@
       });
     });
   }
-  document.querySelectorAll("[data-open-settings]").forEach(b => b.addEventListener("click", () => {
+  document.addEventListener("click", e => {
+    if (!e.target.closest || !e.target.closest("[data-open-settings]")) return;
     if (!profile) { go("setup"); return; }
     openSettings();
-  }));
+  });
 
   // ---------- My prices ----------
   function openPrices() {
@@ -584,6 +544,7 @@
           <div class="plan-title">
             <h1>Your plan for the week</h1>
             <p class="setup-line small"><span>${esc(setupSummary(profile))}</span> <button type="button" class="btn btn-ghost" id="plan-setup">Change</button></p>
+            ${budgetIsSet() ? "" : `<p class="small budget-guess">${icon("info")}<span>${rm0(profile.budget)} is my guess. <button type="button" class="btn btn-ghost inline" data-open-settings>Set your budget</button></span></p>`}
             <p class="lead">${planLead(ev, saving, over)}</p>
           </div>
           <div class="plan-actions">
@@ -1084,7 +1045,7 @@
 
   // Helpers the Makan Apa screens (makanui.js) use
   function toolsUi() {
-    return { view, esc, rm, rm0, icon, say, showError, openSheet, closeSheet, focusHeading, guard, go,
+    return { view, esc, rm, rm0, icon, say, showError, openSheet, closeSheet, focusHeading, guard, busy: () => busy, go,
       profile: () => profile, loadPlan, loadHave, dateLabel, planDayName,
       fitsAll: m => !!profile && fitsDiet(m, profile.diet) && fitsKitchen(m, profile.kitchen), rerender: render };
   }
