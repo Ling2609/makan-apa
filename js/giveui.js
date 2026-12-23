@@ -3,8 +3,8 @@
 // The step is in the address (#box?v=cook&d=id), so Back works. What's in a link is checked in give.js and escaped here.
 // The first screen and Masak Apa are in Malay and English; the rest is for students and is in English.
 // =============================================================
-/* global GiveArt, FoodArt, BOX_FOODS, BOX_KITCHEN, BOX_DISHES, planBox, boxSteps, boxContains, loadBox, saveBox, allergenName, JOM_HOURS, JOM_ALLERGENS, packPost, readPost, jomTimes, jomWarnings,
-   giveNow, loadJom, saveJom, loadDapur, saveDapur, validateCupboard, packCupboard, readCupboard, givePhone, giveText, giveQr, DAPUR_ITEMS, toKey */
+/* global GiveArt, FoodArt, BOX_FOODS, BOX_KITCHEN, BOX_DISHES, planBox, boxSteps, boxContains, BOX_OTHER, BOX_CARE, loadBox, saveBox, allergenName, JOM_HOURS, JOM_ALLERGENS, packPost, readPost, jomTimes, jomWarnings,
+   giveNow, loadJom, saveJom, loadDapur, saveDapur, validateCupboard, packCupboard, readCupboard, packGive, readGive, takeOff, givePhone, giveText, giveQr, DAPUR_ITEMS, toKey */
 const GIVE_ROUTES = ["start", "box", "jom", "dapur"];
 const GIVE_UI = (function () {
   "use strict";
@@ -64,6 +64,7 @@ const GIVE_UI = (function () {
     }
     const v = q.get("v");
     if (v === "card") return card();
+    if (v === "other") return other();
     if (v === "done" && undo) return cooked();
     if (!box.box.length || !v) return pick();
     if (v === "kitchen") return kitchen();
@@ -77,7 +78,7 @@ const GIVE_UI = (function () {
       <div class="gv-crate-wrap" id="crate">${GiveArt.crate(box.box)}</div>
       <div class="gv-tiles">${Object.keys(BOX_FOODS).map(id => `<button type="button" class="gv-tile" data-food="${id}" aria-pressed="${box.box.includes(id)}">${GiveArt.icon(id)}<span>${nameOf(id)}</span></button>`).join("")}</div>
       <button type="button" class="gv-go" id="gv-next"></button>
-      <p class="gv-links"><a href="#box?v=card">${ui.icon("print")} ${t("Sukarelawan? Buat kad untuk kotak", "Volunteer? Make cards for the boxes")}</a></p>`, !box.lang);
+      <p class="gv-links"><a href="#box?v=other">${ui.icon("search")} ${t("Ada yang tiada dalam senarai", "Something that isn't here")}</a><br><a href="#box?v=card">${ui.icon("print")} ${t("Sukarelawan? Buat kad untuk kotak", "Volunteer? Make cards for the boxes")}</a></p>`, !box.lang);
     const next = $("#gv-next"), label = () => { const n = box.box.length; next.disabled = !n; next.textContent = n ? t(`Masak ${n} bahan ini`, n > 1 ? `Cook these ${n}` : "Cook this") : t("Tekan apa yang anda dapat", "Tap what you got"); };
     label();
     on("[data-food]", el => {
@@ -89,12 +90,18 @@ const GIVE_UI = (function () {
     });
     next.addEventListener("click", () => { location.hash = "#box?v=kitchen"; });
   }
+  function other() {
+    show("gv-leaf", `${back("#box", t("Kembali ke kotak", "Back to the box"))}
+      <h1>${t("Tiada dalam senarai?", "Not on the list?")}</h1><p class="lead">${t("Masak mengikut jenisnya.", "Cook it by what kind of thing it is.")}</p>
+      <ul class="gv-kinds">${BOX_OTHER.map(o => `<li>${GiveArt.icon(o.art)}<div><h2>${o.n[box.lang]}</h2><p>${o.s[box.lang]}</p></div></li>`).join("")}</ul>
+      <h2>${t("Masak betul-betul", "Cook these properly")}</h2><ul class="gv-care">${BOX_CARE.map(c => `<li>${c[box.lang]}</li>`).join("")}</ul>`, !box.lang);
+  }
   function kitchen() {
     const opt = (kind, id, on1, art) => `<button type="button" class="gv-opt" data-${kind}="${id}" aria-pressed="${on1}">${art}<span>${nameOf(id)}</span></button>`;
     show("gv-leaf", `${back("#box", t("Kembali ke kotak", "Back to the box"))}
       <h1>${t("Mana yang sudah lembut?", "Which are already soft?")}</h1><p class="lead">${t("Itu kita masak dahulu.", "Those get cooked first.")}</p>
       <div class="gv-opts">${box.box.map(id => opt("soft", id, box.soft.includes(id), GiveArt.icon(id))).join("")}</div>
-      <p class="gv-note">${t("Lembut atau kecut masih boleh dimasak. Buang jika berlendir, berkulat atau berbau busuk, atau jika kentang sudah hijau.", "Soft or wrinkled is fine to cook. Throw it away if it is slimy, mouldy or smells bad, or if a potato has turned green.")}</p>
+      <p class="gv-note">${t("Lembut atau kecut masih boleh dimasak. Buang jika berlendir, berkulat atau berbau busuk, atau jika kentang sudah hijau.", "Soft or wrinkled is fine to cook. Throw it away if it is slimy, mouldy or smells bad, or if a potato has turned green.")}${box.box.includes("roti") ? t(" Jika satu keping roti berkulat, buang semuanya.", " If one slice of bread is mouldy, throw away the whole loaf.") : ""}</p>
       <h2>${t("Apa ada di dapur?", "What is in your kitchen?")}</h2><p>${t("Jangan pilih apa yang keluarga anda tidak boleh makan. Tiada pun tidak mengapa.", "Leave out anything your family can't eat. None of these is fine too.")}</p>
       <div class="gv-opts">${Object.keys(BOX_KITCHEN).map(id => opt("home", id, box.home.includes(id), "")).join("")}</div>
       <button type="button" class="gv-go" id="gv-next">${t("Apa boleh masak?", "What can I cook?")}</button>`, !box.lang);
@@ -175,7 +182,8 @@ const GIVE_UI = (function () {
   // =============================================================
   // JOM HABIS
   // =============================================================
-  const clock = min => new Date(min * 60000).toLocaleTimeString("en-MY", { hour: "numeric", minute: "2-digit" });
+  // With the day when it isn't today, because packed food can be collected tomorrow
+  const clock = min => { const d = new Date(min * 60000), time = d.toLocaleTimeString("en-MY", { hour: "numeric", minute: "2-digit" }); return toKey(d) === toKey(new Date()) ? time : `${d.toLocaleDateString("en-MY", { weekday: "long" })} ${time}`; };
   const hhmm = min => { const d = new Date(min * 60000); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
   function leftText(min) { const m = Math.max(0, Math.ceil(min)), h = Math.floor(m / 60); return h ? `${h} h ${m % 60} min` : `${m} min`; }
   const foodArt = p => (FoodArt.has({ n: p.food }) ? FoodArt.plate({ n: p.food }) : FoodArt.cover());
@@ -183,7 +191,7 @@ const GIVE_UI = (function () {
   function jomRoute() {
     const q = query();
     if (q.has("p")) return post(q.get("p"));
-    if (q.has("new")) return jomForm();
+    if (q.has("new")) return jomForm(q.get("new"));
     if (q.has("mine")) { const s = q.get("mine"); if (loadJom().mine.includes(s)) return shared(s); }
     jomHome();
   }
@@ -199,21 +207,28 @@ const GIVE_UI = (function () {
       <h2>Food you can get</h2>${seen.length ? `<ul class="gv-rows">${seen.map(s => row(s)).join("")}</ul>` : `<p class="gv-note">Nothing right now. Open a Jom Habis link from a group chat and it stays here until its time is up.</p>`}`);
     timer = setInterval(() => { if (!$(".gv-clay h1") || document.querySelector("dialog[open]")) return; $$(".gv-rows a").forEach(a => { const p = readPost(a.hash.split("=")[1]), em = a.querySelector("em"); if (p) em.textContent = p.until > giveNow() ? `${leftText(p.until - giveNow())} left` : "Time's up"; }); }, 15000);
   }
-  function jomForm() {
-    const now = Math.floor(giveNow()), field = (id, label, input, hint) => `<div class="gv-field"><label for="${id}">${label}</label>${hint ? `<small>${hint}</small>` : ""}${input}</div>`;
-    show("gv-clay", `${back("#jom", "Leftovers")}<h1>What's left?</h1>
+  // from: one of my own posts, opened again to put something right
+  function jomForm(from) {
+    const old = loadJom().mine.includes(from) ? readPost(from) : null, now = Math.floor(giveNow()), v = old || { kind: "cooked", food: "", n: 10, where: "", cooked: now - 60, until: now + 60, halal: "", has: [], unsure: false, by: "" }, tick = b => (b ? " checked" : ""), field = (id, label, input, hint) => `<div class="gv-field"><label for="${id}">${label}</label>${hint ? `<small>${hint}</small>` : ""}${input}</div>`;
+    show("gv-clay", `${back("#jom", "Leftovers")}<h1>${old ? "Put it right." : "What's left?"}</h1>
       <form id="jom-form" novalidate>
-        ${field("jom-food", "Food", `<input id="jom-food" type="text" maxlength="60" placeholder="Nasi lemak ayam" autocomplete="off">`)}
-        <div class="gv-two">${field("jom-n", "How many portions", `<input id="jom-n" type="number" inputmode="numeric" min="1" max="500" value="10">`)}
-        ${field("jom-where", "Where", `<input id="jom-where" type="text" maxlength="80" placeholder="Block B lobby" autocomplete="off">`)}</div>
-        <div class="gv-two">${field("jom-cooked", "Cooked or served at", `<input id="jom-cooked" type="time" value="${hhmm(now - 60)}">`)}
-        ${field("jom-until", "Collect until", `<input id="jom-until" type="time" value="${hhmm(now + 60)}">`)}</div>
-        <p class="gv-note">Cooked food shouldn't stay at room temperature for more than ${JOM_HOURS} hours, so a post can't run longer than that. Keep it covered.</p>
-        <fieldset class="gv-set"><legend>Is it halal?</legend><div class="gv-chips">${[["yes", "Halal"], ["no", "Not halal"], ["ask", "Not sure"]].map(([v, l]) => `<label class="chip"><input type="radio" name="halal" value="${v}"><span>${l}</span></label>`).join("")}</div></fieldset>
-        <fieldset class="gv-set"><legend>What has it got in it?</legend><div class="gv-chips">${JOM_ALLERGENS.map(a => `<label class="chip"><input type="checkbox" name="has" value="${a}"><span>${ui.esc(allergenName(a))}</span></label>`).join("")}<label class="chip"><input type="checkbox" id="jom-unsure"><span>I'm not sure</span></label></div></fieldset>
-        ${field("jom-by", "Who is sharing it", `<input id="jom-by" type="text" maxlength="40" placeholder="Club or event name" autocomplete="off">`, "If you want. Everyone with the link can see it.")}
+        <fieldset class="gv-set"><legend>What kind of food?</legend><div class="gv-chips">${[["cooked", "Cooked"], ["packed", "Packed, bread or fruit"]].map(([k, l]) => `<label class="chip"><input type="radio" name="kind" value="${k}"${tick(v.kind === k)}><span>${l}</span></label>`).join("")}</div></fieldset>
+        ${field("jom-food", "Food", `<input id="jom-food" type="text" maxlength="60" value="${ui.esc(v.food)}" placeholder="Nasi lemak ayam" autocomplete="off">`)}
+        <div class="gv-two">${field("jom-n", "How many portions", `<input id="jom-n" type="number" inputmode="numeric" min="1" max="500" value="${v.n}">`)}
+        ${field("jom-where", "Where", `<input id="jom-where" type="text" maxlength="80" value="${ui.esc(v.where)}" placeholder="Block B lobby" autocomplete="off">`)}</div>
+        <div class="gv-two" id="jom-times">${field("jom-cooked", "Cooked or served at", `<input id="jom-cooked" type="time" value="${hhmm(v.cooked)}">`)}
+        ${field("jom-until", "Collect until", `<input id="jom-until" type="time" value="${hhmm(v.until)}">`)}</div>
+        <p class="gv-note" id="jom-rule"></p>
+        <fieldset class="gv-set"><legend>Is it halal?</legend><div class="gv-chips">${[["yes", "Halal"], ["no", "Not halal"], ["ask", "Not sure"]].map(([h, l]) => `<label class="chip"><input type="radio" name="halal" value="${h}"${tick(v.halal === h)}><span>${l}</span></label>`).join("")}</div></fieldset>
+        <fieldset class="gv-set"><legend>What has it got in it?</legend><div class="gv-chips">${JOM_ALLERGENS.map(a => `<label class="chip"><input type="checkbox" name="has" value="${a}"${tick(v.has.includes(a))}><span>${ui.esc(allergenName(a))}</span></label>`).join("")}<label class="chip"><input type="checkbox" id="jom-unsure"${tick(v.unsure)}><span>I'm not sure</span></label></div></fieldset>
+        ${field("jom-by", "Who is sharing it", `<input id="jom-by" type="text" maxlength="40" value="${ui.esc(v.by)}" placeholder="Club or event name" autocomplete="off">`, "If you want. Everyone with the link can see it.")}
         <div id="jom-error" role="alert"></div>
-        <button type="submit" class="gv-go">Make the post</button></form>`);
+        <button type="submit" class="gv-go">${old ? "Make the corrected post" : "Make the post"}</button></form>`);
+    const kind = () => $("[name=kind]:checked").value, rule = () => {
+      const packed = kind() === "packed"; $("#jom-cooked").closest(".gv-field").hidden = packed; $("#jom-times").classList.toggle("one", packed);
+      $("#jom-rule").textContent = packed ? "Check the expiry date first. A time that has already passed today means tomorrow." : `Cooked food shouldn't stay at room temperature for more than ${JOM_HOURS} hours, so a post can't run longer than that. Keep it covered.`;
+    };
+    $$("[name=kind]").forEach(r => r.addEventListener("change", rule)); rule();
     const form = $("#jom-form"), val = id => $(id).value, err = (msg, id) => { ui.showError($("#jom-error"), msg, form); if (id) $(id).focus(); };
     form.addEventListener("submit", e => {
       e.preventDefault();
@@ -221,23 +236,23 @@ const GIVE_UI = (function () {
       if (!food) return err("Say what the food is.", "#jom-food");
       if (!Number.isInteger(n) || n < 1 || n > 500) return err("Type a number of portions from 1 to 500.", "#jom-n");
       if (!where) return err("Say where people can collect it.", "#jom-where");
-      const time = jomTimes(val("#jom-cooked"), val("#jom-until"), new Date());
+      const time = jomTimes(val("#jom-cooked"), val("#jom-until"), new Date(), kind());
       if (time.error) return err(time.error, /cooked|hours ago/.test(time.error) && !/earlier time/.test(time.error) ? "#jom-cooked" : "#jom-until");
       if (!halal) return err("Say if it's halal. “Not sure” is fine.");
       if (!has.length && !unsure) return err("Tick what's in it, or tick “I'm not sure”. Someone's allergy may depend on it.");
-      const s = packPost({ food, n, where, ...time, halal: halal.value, has, unsure, by: val("#jom-by") });
+      const s = packPost({ kind: kind(), food, n, where, ...time, halal: halal.value, has, unsure, by: val("#jom-by") });
       if (!s) return err("Something in the post isn't right. Check each answer.");
-      const j = loadJom(); j.mine.unshift(s); saveJom(j); location.hash = `#jom?mine=${s}`;
+      const j = loadJom(); if (old) j.mine = j.mine.filter(x => x !== from); j.mine.unshift(s); saveJom(j); location.hash = `#jom?mine=${s}${old ? "&fixed=1" : ""}`;
     });
   }
-  const postText = (p, s) => `Free food: ${p.food}, ${packs(p.n)}\n${p.where}, until ${clock(p.until)}\n${link(`jom?p=${s}`)}`;
+  const postText = (p, s, fixed) => `${fixed ? "Correction. " : ""}Free food: ${p.food}, ${packs(p.n)}\n${p.where}, until ${clock(p.until)}\n${link(`jom?p=${s}`)}`;
   function shared(s) {
-    const p = readPost(s), url = link(`jom?p=${s}`);
-    show("gv-clay gv-shared", `<div class="no-print">${back("#jom", "Leftovers")}<h1>Now tell people.</h1><p class="lead">Nobody sees your post until you send it. Put it in your club or class group.</p></div>
-      ${shareHtml(postText(p, s))}
+    const p = readPost(s), url = link(`jom?p=${s}`), fixed = query().has("fixed");
+    show("gv-clay gv-shared", `<div class="no-print">${back("#jom", "Leftovers")}<h1>${fixed ? "Send it again." : "Now tell people."}</h1><p class="lead">${fixed ? "The link you sent before still shows the old details, so send this one to the same group." : "Nobody sees your post until you send it. Put it in your club or class group."}</p></div>
+      ${shareHtml(postText(p, s, fixed))}
       <article class="gv-poster"><h2>${ui.esc(p.food)}</h2><p>Free. ${packs(p.n)}, ${ui.esc(p.where)}, until ${clock(p.until)}.</p>${qrSvg(url, "QR code that opens this post")}<p class="gv-small">Scan to see what's in it.</p></article>
-      <div class="gv-acts no-print"><button type="button" class="gv-quiet" id="jom-gone">It's all gone</button><a class="gv-quiet" href="#jom?p=${s}">See what others see</a></div>`);
-    wireShare(postText(p, s));
+      <div class="gv-acts no-print"><button type="button" class="gv-quiet" id="jom-gone">It's all gone</button><a class="gv-quiet" href="#jom?new=${s}">Fix or update it</a><a class="gv-quiet" href="#jom?p=${s}">See what others see</a></div>`);
+    wireShare(postText(p, s, fixed));
     $("#jom-gone").addEventListener("click", () => {
       const j = loadJom(); j.mine = j.mine.filter(x => x !== s); j.seen = j.seen.filter(x => x !== s); saveJom(j);
       const text = `All gone: ${p.food} at ${p.where}. Thank you for finishing it.`;
@@ -258,12 +273,12 @@ const GIVE_UI = (function () {
         <div class="gv-ring"><svg viewBox="0 0 320 320" aria-hidden="true"><circle cx="160" cy="160" r="150" pathLength="100"/><circle class="gv-ring-left" cx="160" cy="160" r="150" pathLength="100" stroke-dasharray="${over ? 0 : Math.max(1, Math.min(100, left / total * 100)).toFixed(1)} 100"/></svg>${foodArt(p)}</div>
         <p class="gv-count" id="jom-left">${over ? "Time's up" : `${leftText(left)} left`}</p>
         <h1>${ui.esc(p.food)}</h1>
-        <p class="lead">${over ? `Collection ended at ${clock(p.until)}. Please don't eat it now, even if some is left.` : `${ui.esc(p.where)}, until ${clock(p.until)}. Free.`}</p>
+        <p class="lead">${over ? `Collection ended at ${clock(p.until)}. ${p.kind === "packed" ? "Ask them before you go." : "Please don't eat it now, even if some is left."}` : `${ui.esc(p.where)}, until ${clock(p.until)}. Free.`}</p>
         ${over ? `<a class="gv-go" href="#start">Find other food</a>` : `
         ${warn.length ? `<div class="gv-warn">${ui.icon("alert")}<ul>${warn.map(w => `<li>${warnLine(w)}</li>`).join("")}</ul></div>` : ""}
-        <dl class="gv-facts"><div><dt>Started with</dt><dd>${packs(p.n)}</dd></div><div><dt>Cooked</dt><dd>${clock(p.cooked)}</dd></div><div><dt>Halal</dt><dd>${{ yes: "Yes", no: "No", ask: "Not sure" }[p.halal]}</dd></div>
+        <dl class="gv-facts"><div><dt>Started with</dt><dd>${packs(p.n)}</dd></div>${p.kind === "packed" ? "<div><dt>Kind</dt><dd>Packed, bread or fruit</dd></div>" : `<div><dt>Cooked</dt><dd>${clock(p.cooked)}</dd></div>`}<div><dt>Halal</dt><dd>${{ yes: "Yes", no: "No", ask: "Not sure" }[p.halal]}</dd></div>
         <div><dt>Has</dt><dd>${p.has.map(a => ui.esc(allergenName(a).toLowerCase())).join(", ")}${p.unsure ? `${p.has.length ? ", and maybe more" : "They're not sure. Ask first."}` : ""}</dd></div>${p.by ? `<div><dt>From</dt><dd>${ui.esc(p.by)}</dd></div>` : ""}</dl>
-        <p class="gv-small">These details come from the person sharing the food. Bring a container. If it smells or looks wrong, leave it.</p>
+        <p class="gv-small">These details come from the person sharing the food. ${p.kind === "packed" ? "Check the expiry date." : "Bring a container and eat it soon."} If it smells or looks wrong, leave it.</p>
         <a class="gv-quiet" href="${ui.esc(waHref(postText(p, s)))}" target="_blank" rel="noopener noreferrer">Tell a friend<span class="sr-only"> (opens WhatsApp)</span></a>`}`);
       return over;
     };
@@ -284,6 +299,7 @@ const GIVE_UI = (function () {
   function dapurRoute() {
     const q = query();
     if (q.has("c")) return cupboard(q.get("c"));
+    if (q.has("give")) return handOver(q.get("give"));
     if (q.has("run")) return keeper();
     if (q.has("share")) return posterFor();
     const d = loadDapur();
@@ -307,7 +323,7 @@ const GIVE_UI = (function () {
       ${c.items.length ? `<h2>What do you need?</h2><ul class="gv-stock">${c.items.map((i, k) => `<li><span><strong>${ui.esc(i.n)}</strong><small>${i.q} there</small></span><span class="gv-count-by"><button type="button" data-k="${k}" data-by="-1" aria-label="One less ${ui.esc(i.n)}" disabled>−</button><output id="want-${k}" aria-label="${ui.esc(i.n)} wanted">0</output><button type="button" data-k="${k}" data-by="1" aria-label="One more ${ui.esc(i.n)}">+</button></span></li>`).join("")}</ul>
       <div class="gv-acts" id="ask"></div><p class="gv-small" id="gv-copied" role="status"></p><p class="gv-small">${c.phone ? "Only the person who runs the cupboard sees your message. " : ""}This app keeps no record of what you ask for.</p>` : `<p class="lead">It's empty right now.</p><a class="gv-go" href="#tahan?food=1">See other free food</a>`}`);
     if (!c.items.length) return;
-    const text = () => `Hi, may I collect from ${c.name}: ${enList([...want].filter(([, n]) => n).map(([k, n]) => `${n} x ${c.items[k].n}`))}? When can I come?`;
+    const at = giveNow(), text = () => { const l = [...want].filter(([, n]) => n).map(([k, n]) => ({ n: c.items[k].n, q: n })); return `Hi, may I collect from ${c.name}: ${enList(l.map(i => `${i.q} x ${i.n}`))}? When can I come?\n\nFor whoever runs it: open this after I collect, to take it off your list.\n${link(`dapur?give=${packGive(c.name, l, at)}`)}`; };
     const ask = () => {
       const any = [...want.values()].some(Boolean);
       $("#ask").innerHTML = !any ? `<button type="button" class="gv-go" disabled>Tap + on what you need</button>`
@@ -321,6 +337,19 @@ const GIVE_UI = (function () {
       ask();
     });
     ask();
+  }
+  // Opened from a student's message by whoever runs the cupboard, on the phone that holds the list
+  function handOver(s) {
+    const g = readGive(s), d = loadDapur(), c = d.mine, end = (h, p, href, label) => show("gv-leaf gv-end", `<div class="gv-shelf-wrap">${GiveArt.shelf(c ? c.items.filter(i => i.q).length : 0)}</div><h1>${h}</h1><p class="lead">${p}</p><a class="gv-go" href="${href}">${label}</a>`);
+    if (!g) return end("This link is broken.", "Ask for the message again, or change the numbers by hand.", "#dapur", "Go to food cupboards");
+    if (!c || c.name.toLowerCase() !== g.name.toLowerCase()) return end("This is for whoever runs it.", `Open it on the phone and browser that hold the list for ${ui.esc(g.name)}.`, "#dapur", "Go to food cupboards");
+    if (d.done.includes(s)) return end("Already taken off.", "This request was counted before, so nothing changed.", "#dapur?run=1", "See my list");
+    const { items, missing } = takeOff(c.items, g);
+    show("gv-leaf", `${back("#dapur?run=1", "My cupboard")}<h1>Did they collect it?</h1><p class="lead">This takes it off your list.</p>
+      <ul class="gv-stock">${g.items.map(i => { const k = c.items.findIndex(x => x.n.toLowerCase() === i.n.toLowerCase()); return `<li><span><strong>${i.q} x ${ui.esc(i.n)}</strong><small>${k < 0 ? "Not on your list" : `${c.items[k].q} on your list, ${items[k].q} after`}</small></span></li>`; }).join("")}</ul>
+      ${missing.length ? `<p class="gv-note">Your list has less than they asked for: ${ui.esc(enList(missing))}. Check the shelf.</p>` : ""}
+      <button type="button" class="gv-go" id="dp-give">Yes, take it off</button>`);
+    $("#dp-give").addEventListener("click", once(() => { c.items = items; c.day = toKey(new Date()); d.done.unshift(s); saveDapur(d); location.hash = "#dapur?share=1"; ui.say("Taken off the list"); }));
   }
   const QUICK = ["Rice", "Eggs", "Instant noodles", "Tinned sardines", "Bread", "Milk", "Biscuits", "Cooking oil", "Oats", "Sanitary pads"];
   function keeper() {

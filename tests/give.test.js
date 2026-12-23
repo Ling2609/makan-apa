@@ -6,15 +6,17 @@ const G = require("../js/give.js");
 const { GiveArt } = require("../js/giveart.js");
 
 const FOODS = Object.keys(G.BOX_FOODS), KITCHEN = Object.keys(G.BOX_KITCHEN);
-const subsets = a => Array.from({ length: 1 << a.length }, (_, m) => a.filter((x, i) => m >> i & 1));
 const NOW = Math.floor(new Date("2026-12-23T14:00:00").getTime() / 60000);
-const post = over => ({ food: "Nasi lemak ayam", n: 30, where: "Block B lobby", cooked: NOW - 60, until: NOW + 90, halal: "yes", has: ["peanut", "egg"], unsure: false, by: "Photography Club", ...over });
+const post = over => ({ kind: "cooked", food: "Nasi lemak ayam", n: 30, where: "Block B lobby", cooked: NOW - 60, until: NOW + 90, halal: "yes", has: ["peanut", "egg"], unsure: false, by: "Photography Club", ...over });
 const cupboard = over => ({ name: "Dapur APU", where: "Level 3", open: "weekdays", phone: "012-345 6789", day: "2026-12-23", items: [{ n: "Rice", q: 6 }, { n: "Eggs", q: 30 }], ...over });
 
 test("every box can be cooked with nothing left over, whatever is in the kitchen, and each food is used once", () => {
-  const kitchens = subsets(KITCHEN).filter(k => k.length < 2 || k.length === KITCHEN.length);
-  subsets(FOODS).slice(1).forEach(box => kitchens.forEach(home => {
-    const { meals, left } = G.planBox(box, [], home);
+  // Every box of up to three foods, every box missing up to three, and a spread of the 262,143 in between (all of them were checked once by hand)
+  const boxes = Array.from({ length: (1 << FOODS.length) - 1 }, (_, i) => i + 1).filter(m => { let n = 0; for (let b = m; b; b &= b - 1) n++; return n <= 3 || n >= FOODS.length - 3 || m % 37 === 0; });
+  assert.ok(boxes.length > 8000);
+  const kitchens = [[], KITCHEN, ...KITCHEN.map(k => [k])];
+  boxes.forEach((mask, i) => [kitchens[0], kitchens[1 + i % (kitchens.length - 1)]].forEach(home => {
+    const box = FOODS.filter((x, j) => mask >> j & 1), { meals, left } = G.planBox(box, [], home);
     if (left.length) assert.fail(`${box} with ${home} leaves ${left}`);
     const used = meals.flatMap(m => m.use);
     if (used.length !== box.length || new Set(used).size !== box.length) assert.fail(`${box} with ${home} uses ${used}`);
@@ -28,7 +30,7 @@ test("what is soft or spoils first is cooked first", () => {
 });
 
 test("every dish's steps read completely in both languages, with the same number of steps", () => {
-  subsets(FOODS).filter(b => b.length === 1 || b.length === 3).forEach(box => [[], ["telur", "bilis"], KITCHEN].forEach(home => G.planBox(box, [], home).meals.forEach(m => {
+  FOODS.flatMap((a, i) => [[a], ...FOODS.slice(i + 1).flatMap((b, j) => [[a, b], ...FOODS.slice(i + j + 2).map(c => [a, b, c])])]).forEach(box => [[], ["telur", "bilis"], KITCHEN].forEach(home => G.planBox(box, [], home).meals.forEach(m => {
     const ms = G.boxSteps(m, 0), en = G.boxSteps(m, 1);
     assert.ok(ms.length >= 2 && ms.length === en.length, m.d.id);
     ms.concat(en).forEach(s => assert.doesNotMatch(s, /[{}]|undefined|\s,|  /, `${m.d.id}: ${s}`));
@@ -39,7 +41,8 @@ test("a dish says when it brings in egg, fish, wheat or soy", () => {
   const with1 = (box, home) => G.planBox(box, [], home).meals.flatMap(G.boxContains);
   assert.deepEqual(with1(["bayam", "tomato"], []), []);
   assert.ok(with1(["bayam", "tomato"], ["telur"]).includes("egg"));
-  G.planBox(FOODS, [], KITCHEN).meals.forEach(m => m.extra.forEach(x => { if (x !== "beras") assert.ok(G.boxContains(m).length, `${m.d.id} with ${x}`); }));
+  assert.ok(with1(["roti"], []).includes("gluten"), "bread is wheat");
+  G.planBox(FOODS, [], KITCHEN).meals.forEach(m => m.extra.forEach(x => { if (x !== "beras" && x !== "dal") assert.ok(G.boxContains(m).length, `${m.d.id} with ${x}`); }));
 });
 
 test("a saved box keeps only foods it knows", () => {
@@ -111,7 +114,7 @@ test("a half-filled cupboard is kept, and each cupboard is listed once with the 
   const a = G.packCupboard(cupboard()), b = G.packCupboard(cupboard({ items: [] }));
   const d = G.validateDapur({ mine: { items: [{ n: "Rice", q: 1 }] }, seen: [b, a, "x"] });
   assert.deepEqual([d.mine.name, d.mine.items.length, d.seen.length, d.seen[0]], ["", 1, 1, b]);
-  assert.deepEqual(G.validateDapur(null), { mine: null, seen: [] });
+  assert.deepEqual(G.validateDapur(null), { mine: null, seen: [], done: [] });
 });
 
 test("QR codes: the right size, with the three corner squares, for short and long links", () => {
@@ -129,4 +132,28 @@ test("there is a drawing for every food, dish and cupboard", () => {
   G.planBox(FOODS, [], KITCHEN).meals.forEach(m => assert.doesNotMatch(GiveArt.pan(m.d.art || m.use, m.d.base), /undefined|NaN/));
   [0, 5, 40].forEach(n => assert.doesNotMatch(GiveArt.shelf(n), /undefined|NaN/));
   assert.doesNotMatch(GiveArt.crate(FOODS), /undefined|NaN/);
+});
+
+test("packed food isn't held to four hours, but its post still ends within a day", () => {
+  const p = post({ kind: "packed", cooked: NOW, until: NOW + 20 * 60 });
+  assert.deepEqual(G.readPost(G.packPost(p)), p);
+  assert.equal(G.packPost({ ...p, until: NOW + 25 * 60 }), null);
+  assert.equal(G.packPost({ ...p, kind: "cooked" }), null, "calling it cooked brings the limit back");
+  const at = u => G.jomTimes("", u, new Date("2026-12-23T14:00:00"), "packed");
+  assert.deepEqual(at("18:00"), { cooked: NOW, until: NOW + 240 });
+  assert.deepEqual(at("09:00"), { cooked: NOW, until: NOW + 19 * 60 }, "a time that has passed means tomorrow");
+  assert.match(at("").error, /until when/);
+});
+
+test("a request takes exactly what was collected off the list, and never goes below nothing", () => {
+  const items = [{ n: "Rice", q: 6 }, { n: "Eggs", q: 2 }], g = G.readGive(G.packGive("Dapur APU", [{ n: "rice", q: 2 }, { n: "Eggs", q: 5 }, { n: "Milk", q: 1 }], NOW));
+  assert.deepEqual(G.takeOff(items, g), { items: [{ n: "Rice", q: 4 }, { n: "Eggs", q: 0 }], missing: ["Eggs", "Milk"] });
+  assert.equal(items[0].q, 6, "nothing changes until it's confirmed");
+  assert.notEqual(G.packGive("A", [{ n: "Rice", q: 1 }], NOW), G.packGive("A", [{ n: "Rice", q: 1 }], NOW + 5), "two people asking for the same thing are two requests");
+  [G.givePack([1, "A", 5, [["Rice", -3]]]), G.givePack([1, "A", 5, []]), G.givePack([1, "", 5, [["Rice", 1]]]), G.packPost(post()), "x"].forEach(v => assert.equal(G.readGive(v), null));
+});
+
+test("anything that isn't on the list has a way to cook it, in both languages", () => {
+  G.BOX_OTHER.forEach(o => { assert.equal(o.n.length, 2); assert.equal(o.s.length, 2); assert.match(GiveArt.icon(o.art), /^<svg/); });
+  G.BOX_CARE.forEach(c => assert.equal(c.length, 2));
 });

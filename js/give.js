@@ -12,11 +12,12 @@ const giveObj = v => !!v && typeof v === "object" && !Array.isArray(v);
 // ---------- Masak Apa ----------
 // k: how soon to use it (3 now, 2 this week, 1 can wait). A general guide for a warm kitchen.
 const BOX_FOODS = {
-  bayam: ["Bayam", "Spinach", 3], sawi: ["Sawi", "Mustard greens", 3], tomato: ["Tomato", "Tomatoes", 3], pisang: ["Pisang", "Bananas", 3],
+  bayam: ["Bayam", "Spinach", 3], sawi: ["Sawi", "Mustard greens", 3], tomato: ["Tomato", "Tomatoes", 3], pisang: ["Pisang", "Bananas", 3], kangkung: ["Kangkung", "Water spinach", 3], roti: ["Roti", "Bread", 3],
   timun: ["Timun", "Cucumber", 2], kacang: ["Kacang panjang", "Long beans", 2], bendi: ["Bendi", "Okra", 2], terung: ["Terung", "Brinjal", 2],
-  kubis: ["Kubis", "Cabbage", 1], lobak: ["Lobak merah", "Carrots", 1], kentang: ["Kentang", "Potatoes", 1], labu: ["Labu", "Pumpkin", 1]
+  brokoli: ["Brokoli", "Broccoli", 2], bungakubis: ["Bunga kubis", "Cauliflower", 2], jagung: ["Jagung", "Sweetcorn", 2],
+  kubis: ["Kubis", "Cabbage", 1], lobak: ["Lobak merah", "Carrots", 1], kentang: ["Kentang", "Potatoes", 1], labu: ["Labu", "Pumpkin", 1], keledek: ["Keledek", "Sweet potatoes", 1]
 };
-const BOX_KITCHEN = { beras: ["Beras", "Rice"], telur: ["Telur", "Eggs"], bilis: ["Ikan bilis", "Dried anchovies"], sardin: ["Sardin tin", "Tinned sardines"], mee: ["Mee atau bihun", "Noodles"], tepung: ["Tepung", "Flour"] };
+const BOX_KITCHEN = { beras: ["Beras", "Rice"], telur: ["Telur", "Eggs"], bilis: ["Ikan bilis", "Dried anchovies"], sardin: ["Sardin tin", "Tinned sardines"], mee: ["Mee atau bihun", "Noodles"], tepung: ["Tepung", "Flour"], dal: ["Kacang dal", "Dhal"] };
 // must: all needed. any: whatever is left of these goes in too. home: needed from the kitchen. nice: added if there.
 const BOX_DISHES = [
   { id: "telurtomato", n: ["Telur tomato", "Tomato and egg"], must: ["tomato"], any: [], home: ["telur"], base: "red", min: 15,
@@ -45,16 +46,34 @@ const BOX_DISHES = [
     s: [["Lenyek pisang. Pisang yang sangat masak lebih manis.", "Mash the bananas. Very ripe ones are sweeter."], ["Campur tepung dan secubit garam hingga pekat.", "Mix in flour and a pinch of salt until thick."], ["Goreng sesudu demi sesudu dalam minyak panas hingga perang.", "Fry by the spoonful in hot oil until brown."]] },
   { id: "pisang", n: ["Pisang panggang kuali", "Pan-fried bananas"], must: ["pisang"], any: [], home: [], base: "dry", min: 10, snack: 1,
     s: [["Belah pisang.", "Cut the bananas in half."], ["Panaskan sedikit minyak atau marjerin.", "Heat a little oil or margarine."], ["Goreng setiap sisi hingga perang.", "Fry each side until brown."]] },
+  { id: "kangkung", n: ["Kangkung goreng", "Fried water spinach"], must: ["kangkung"], any: ["lobak"], home: [], nice: ["bilis"], base: "dry", min: 10,
+    s: [["Basuh kangkung beberapa kali. Asingkan batang dan daun.", "Wash the water spinach several times. Separate the stems and leaves."], ["Tumis bawang putih dan cili{b}.", "Fry garlic and chilli{b}."], ["Masukkan {hard} dan goreng dua minit.", "Add the {hard} and fry for two minutes.", "hard"], ["Masukkan batang dahulu, kemudian daun. Goreng hingga layu.", "Add the stems first, then the leaves. Fry until wilted."], ["Tambah garam secukupnya.", "Add salt to taste."]] },
+  { id: "brokoli", n: ["Brokoli bawang putih", "Garlic broccoli"], must: ["brokoli"], any: ["bungakubis", "lobak"], home: [], nice: ["telur"], base: "dry", min: 15,
+    s: [["Potong {v}. Batang brokoli yang dikupas pun boleh dimakan.", "Cut up the {v}. The broccoli stem is good to eat too, once peeled."], ["Tumis bawang putih.", "Fry garlic."], ["Masukkan sayur dan sedikit air. Tutup lima minit.", "Add the vegetables and a little water. Cover for five minutes."], ["Goreng telur di tepi kuali hingga masak.", "Fry the eggs at the side of the pan until cooked.", "telur"], ["Tambah garam dan gaul.", "Add salt and mix."]] },
+  { id: "bungakubis", n: ["Bunga kubis kunyit", "Turmeric cauliflower"], must: ["bungakubis"], any: ["kentang", "kacang", "tomato"], home: [], base: "gold", min: 25,
+    s: [["Potong {v}.", "Cut up the {v}."], ["Tumis bawang dan secubit kunyit.", "Fry onion and a pinch of turmeric."], ["Masukkan sayur yang keras dahulu, kemudian yang lembut.", "Add the hard vegetables first, then the soft ones."], ["Tambah sedikit air dan garam. Tutup hingga lembut.", "Add a little water and salt. Cover until soft."]] },
+  { id: "dal", n: ["Dhal sayur", "Dhal with vegetables"], must: [], any: ["terung", "tomato", "lobak", "kentang", "labu"], home: ["dal"], base: "gold", min: 45,
+    s: [["Basuh dhal. Rebus hingga lembut dan pecah.", "Rinse the dhal. Boil until soft and falling apart."], ["Potong {v}. Masukkan dan masak hingga lembut.", "Cut the {v}. Add and cook until soft."], ["Tumis bawang, cili dan secubit kunyit. Tuang ke dalam dhal.", "Fry onion, chilli and a pinch of turmeric. Pour it into the dhal."], ["Tambah garam secukupnya.", "Add salt to taste."]] },
+  { id: "supjagung", n: ["Sup jagung", "Sweetcorn soup"], must: ["jagung"], any: ["lobak", "kentang"], home: [], nice: ["telur"], base: "soup", min: 30,
+    s: [["Potong {v}.", "Cut up the {v}."], ["Rebus dalam air dengan bawang hingga semuanya lembut.", "Boil in water with onion until everything is soft."], ["Tuang telur yang dipukul perlahan-lahan. Masak hingga pejal.", "Slowly pour in beaten eggs. Cook until firm.", "telur"], ["Tambah garam dan lada.", "Add salt and pepper."]] },
+  { id: "rotitelur", n: ["Roti telur", "Eggy bread"], must: ["roti"], any: [], home: ["telur"], base: "gold", min: 10, snack: 1,
+    s: [["Pukul telur dengan secubit garam atau gula.", "Beat the eggs with a pinch of salt or sugar."], ["Celup roti dalam telur. Roti yang sudah keras pun sesuai.", "Dip the bread in the egg. Stale bread works well."], ["Goreng setiap sisi hingga perang dan telur masak.", "Fry each side until brown and the egg is cooked."]] },
+  { id: "rotibakar", n: ["Roti bakar kuali", "Pan-toasted bread"], must: ["roti"], any: ["pisang"], home: [], base: "dry", min: 5, snack: 1,
+    s: [["Bakar roti dalam kuali kering atau dengan sedikit marjerin.", "Toast the bread in a dry pan, or with a little margarine."], ["Hiris {hard} dan letak di atas.", "Slice the {hard} and put them on top.", "hard"], ["Makan semasa panas.", "Eat it hot."]] },
+  { id: "keledekgoreng", n: ["Keledek goreng", "Sweet potato fritters"], must: ["keledek"], any: ["pisang"], home: ["tepung"], base: "fry", min: 25, snack: 1,
+    s: [["Kupas dan potong {v}.", "Peel and slice the {v}."], ["Campur tepung, air dan secubit garam hingga pekat.", "Mix flour, water and a pinch of salt until thick."], ["Celup dan goreng dalam minyak panas hingga perang dan lembut di dalam.", "Dip and fry in hot oil until brown, and soft inside."]] },
+  { id: "keledek", n: ["Keledek rebus", "Boiled sweet potato"], must: ["keledek"], any: ["jagung"], home: [], base: "soup", min: 30, snack: 1,
+    s: [["Basuh {v}. Potong besar.", "Wash the {v}. Cut into big pieces."], ["Rebus dalam air dengan secubit garam hingga lembut.", "Boil in water with a pinch of salt until soft."], ["Toskan dan makan panas.", "Drain and eat hot."]] },
   { id: "acar", n: ["Acar timun", "Quick cucumber pickle"], must: ["timun"], any: ["lobak"], home: [], base: "acar", min: 10,
     s: [["Hiris {v}. Gaul dengan garam dan biar sepuluh minit.", "Slice the {v}. Mix with salt and leave for ten minutes."], ["Perah airnya.", "Squeeze out the water."], ["Gaul dengan cuka dan gula. Makan dengan nasi hari ini.", "Mix with vinegar and sugar. Eat it with rice today."]] },
-  { id: "tumis", n: ["Tumis sayur", "Fried vegetables"], must: [], any: ["kacang", "lobak", "tomato", "bendi", "terung", "kubis", "sawi", "bayam"], home: [], nice: ["telur"], base: "dry", min: 15,
+  { id: "tumis", n: ["Tumis sayur", "Fried vegetables"], must: [], any: ["kacang", "lobak", "tomato", "bendi", "terung", "kubis", "sawi", "bayam", "kangkung", "brokoli", "bungakubis", "jagung"], home: [], nice: ["telur"], base: "dry", min: 15,
     s: [["Potong {v}.", "Cut the {v}."], ["Tumis bawang putih dalam sedikit minyak.", "Fry garlic in a little oil."], ["Masukkan sayur yang keras dahulu, kemudian yang lembut.", "Add the hard vegetables first, then the soft ones."], ["Goreng telur di tepi kuali hingga masak.", "Fry the eggs at the side of the pan until cooked.", "telur"], ["Tambah garam. Angkat apabila lembut.", "Add salt. Take it off when soft."]] }
 ];
 // Which meals, in which order, so that what spoils first is eaten first
 function planBox(box, soft = [], home = []) {
   let left = box.slice(); const out = [], seen = new Set();
   const w = v => soft.includes(v) ? 6 : [0, .8, 1.7, 3][BOX_FOODS[v][2]];
-  while (left.length && out.length < 12) {
+  while (left.length && out.length < 18) {
     let best = null, top = -1;
     for (const d of BOX_DISHES) {
       if (seen.has(d.id) || !d.must.every(v => left.includes(v)) || !d.home.every(h => home.includes(h))) continue;
@@ -78,15 +97,29 @@ function boxSteps(m, l) {
   const when = { hard: others.length, nohard: !others.length, more: others.length, nomore: !others.length, telur: has("telur"), bilis: has("bilis") };
   return m.d.s.filter(s => !s[2] || when[s[2]]).map(s => s[l].replace("{v}", list(m.use)).replace("{hard}", list(others)).replace("{b}", has("bilis") ? (l ? " and the anchovies" : " dan ikan bilis") : ""));
 }
-// What a dish brings in from the kitchen that some people can't eat. Soy sauce has soy and wheat.
-const BOX_ALLERGENS = { telur: ["egg"], bilis: ["fish"], sardin: ["fish"], mee: ["gluten", "egg", "soy"], tepung: ["gluten"] };
-const boxContains = m => [...new Set(m.extra.flatMap(h => BOX_ALLERGENS[h] || []).concat(m.d.id === "nasigoreng" ? ["soy", "gluten"] : []))];
+// For anything in the box that isn't on the list: how to cook it by what kind of thing it is, [Malay, English]
+const BOX_OTHER = [
+  { n: ["Sayur berdaun", "Leaves"], art: "sawi", s: ["Basuh beberapa kali dan potong. Tumis bawang putih, masukkan batang dahulu, kemudian daun. Siap apabila layu, kira-kira tiga minit.", "Wash several times and cut. Fry garlic, add the stems first, then the leaves. Done when they wilt, in about three minutes."] },
+  { n: ["Sayur keras atau ubi", "Hard vegetables and roots"], art: "lobak", s: ["Kupas dan potong kecil. Rebus dengan bawang dan garam hingga garpu masuk dengan mudah. Jadikan sup, atau toskan dan goreng.", "Peel and cut small. Boil with onion and salt until a fork goes in easily. Eat it as soup, or drain and fry it."] },
+  { n: ["Sayur lembut", "Soft vegetables"], art: "terung", s: ["Potong. Tumis bawang dan cili, masukkan sayur dan sedikit air. Tutup hingga lembut, kemudian tambah garam.", "Cut it up. Fry onion and chilli, add the vegetable and a little water. Cover until soft, then add salt."] },
+  { n: ["Buah", "Fruit"], art: "pisang", s: ["Basuh, buang bahagian yang lebam dan makan hari ini. Buah yang terlalu masak boleh dikisar atau dimasak dengan sedikit gula.", "Wash it, cut off bruises and eat it today. Very ripe fruit can be blended, or cooked with a little sugar."] }
+];
+// Foods that make people ill unless they are cooked in a certain way (WHO, natural toxins in food; Centre for Food Safety, Hong Kong)
+const BOX_CARE = [
+  ["Ubi kayu dan rebung: jangan makan mentah. Kupas, potong kecil dan rendam. Kemudian rebus hingga betul-betul lembut dan buang airnya.", "Cassava and bamboo shoots: never eat them raw. Peel, cut small and soak. Then boil until completely soft and throw the water away."],
+  ["Kacang merah kering: rendam sekurang-kurangnya 12 jam, tukar air, kemudian rebus menggelegak sekurang-kurangnya sepuluh minit sebelum masak hingga lembut.", "Dried red beans: soak for at least 12 hours, change the water, then boil hard for at least ten minutes before cooking until soft."],
+  ["Tidak pasti apa itu? Tanya sukarelawan sebelum makan.", "Not sure what it is? Ask a volunteer before you eat it."]
+];
+
+// What is in a dish that some people can't eat. Soy sauce has soy and wheat.
+const BOX_ALLERGENS = { telur: ["egg"], bilis: ["fish"], sardin: ["fish"], mee: ["gluten", "egg", "soy"], tepung: ["gluten"], roti: ["gluten"] };
+const boxContains = m => [...new Set(m.use.concat(m.extra).flatMap(h => BOX_ALLERGENS[h] || []).concat(m.d.id === "nasigoreng" ? ["soy", "gluten"] : []))];
 
 const BOX_KEY = "ma-box";
 function validateBox(raw) {
   const r = giveObj(raw) ? raw : {}, ids = (a, from) => (Array.isArray(a) ? [...new Set(a.filter(x => typeof x === "string" && Object.prototype.hasOwnProperty.call(from, x)))] : []);
   const box = ids(r.box, BOX_FOODS);
-  return { box, soft: ids(r.soft, BOX_FOODS).filter(v => box.includes(v)), home: ids(r.home, BOX_KITCHEN), total: Number.isInteger(r.total) && r.total > 0 && r.total <= 12 ? Math.max(r.total, box.length) : box.length, lang: r.lang === 0 ? 0 : 1 };
+  return { box, soft: ids(r.soft, BOX_FOODS).filter(v => box.includes(v)), home: ids(r.home, BOX_KITCHEN), total: Number.isInteger(r.total) && r.total > 0 && r.total <= Object.keys(BOX_FOODS).length ? Math.max(r.total, box.length) : box.length, lang: r.lang === 0 ? 0 : 1 };
 }
 const loadBox = () => validateBox(storeGet(BOX_KEY, null));
 const saveBox = b => storeSet(BOX_KEY, validateBox(b));
@@ -110,26 +143,32 @@ const giveInt = (v, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : 
 // Cooked food shouldn't stay at room temperature for more than four hours (Ministry of Health Malaysia, food safety)
 const JOM_HOURS = 4, JOM_KEY = "ma-jom", JOM_HALAL = ["yes", "no", "ask"];
 const JOM_ALLERGENS = ["gluten", "peanut", "treenut", "soy", "fish", "crustacean", "mollusc", "egg", "milk", "sesame"]; // the order is part of the link: only add at the end
-// { food, n, where, cooked, until (minutes since 1970), halal, has: allergen ids, unsure, by }
+// kind "packed" is bread, fruit or anything sealed: no four-hour limit, but a post still ends within a day.
+const JOM_PACKED_HOURS = 24, jomLimit = kind => (kind === "packed" ? JOM_PACKED_HOURS : JOM_HOURS) * 60;
+// { kind, food, n, where, cooked (when posted, for packed food), until (minutes since 1970), halal, has: allergen ids, unsure, by }
 function validatePost(p) {
   if (!giveObj(p)) return null;
   const food = giveText(p.food, 60), where = giveText(p.where, 80), n = giveInt(p.n, 1, 500), cooked = giveInt(p.cooked, 1, 1e8), until = giveInt(p.until, 1, 1e8);
-  if (!food || !where || !n || !cooked || !until || until <= cooked || until > cooked + JOM_HOURS * 60 || !JOM_HALAL.includes(p.halal)) return null;
-  return { food, n, where, cooked, until, halal: p.halal, has: JOM_ALLERGENS.filter(a => Array.isArray(p.has) && p.has.includes(a)), unsure: p.unsure === true, by: giveText(p.by, 40) };
+  if (!food || !where || !n || !cooked || !until || until <= cooked || until > cooked + jomLimit(p.kind) || !JOM_HALAL.includes(p.halal)) return null;
+  return { kind: p.kind === "packed" ? "packed" : "cooked", food, n, where, cooked, until, halal: p.halal, has: JOM_ALLERGENS.filter(a => Array.isArray(p.has) && p.has.includes(a)), unsure: p.unsure === true, by: giveText(p.by, 40) };
 }
 function packPost(p) {
   const v = validatePost(p); if (!v) return null;
-  return givePack([1, v.food, v.n, v.where, v.cooked, v.until, JOM_HALAL.indexOf(v.halal), v.has.reduce((s, a) => s | 1 << JOM_ALLERGENS.indexOf(a), 0), v.unsure ? 1 : 0, v.by]);
+  return givePack([1, v.food, v.n, v.where, v.cooked, v.until, JOM_HALAL.indexOf(v.halal), v.has.reduce((s, a) => s | 1 << JOM_ALLERGENS.indexOf(a), 0), v.unsure ? 1 : 0, v.by, v.kind === "packed" ? 1 : 0]);
 }
 function readPost(text) {
   const a = giveUnpack(text);
   if (!Array.isArray(a) || a[0] !== 1) return null;
-  return validatePost({ food: a[1], n: a[2], where: a[3], cooked: a[4], until: a[5], halal: JOM_HALAL[a[6]], has: Number.isInteger(a[7]) ? JOM_ALLERGENS.filter((x, i) => a[7] >> i & 1) : [], unsure: a[8] === 1, by: a[9] });
+  return validatePost({ kind: a[10] === 1 ? "packed" : "cooked", food: a[1], n: a[2], where: a[3], cooked: a[4], until: a[5], halal: JOM_HALAL[a[6]], has: Number.isInteger(a[7]) ? JOM_ALLERGENS.filter((x, i) => a[7] >> i & 1) : [], unsure: a[8] === 1, by: a[9] });
 }
 // What the person posting typed, as times of day, into minutes. now is a Date.
-function jomTimes(cookedAt, untilAt, now) {
+function jomTimes(cookedAt, untilAt, now, kind = "cooked") {
   const at = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(t || ""); if (!m || +m[1] > 23 || +m[2] > 59) return null; const d = new Date(now); d.setHours(+m[1], +m[2], 0, 0); return d.getTime() / 60000; };
   let c = at(cookedAt), u = at(untilAt); const n = now.getTime() / 60000;
+  if (kind === "packed") {
+    if (u === null) return { error: "Say until when people can collect it." };
+    return { cooked: Math.floor(n), until: Math.floor(u <= n ? u + 1440 : u) }; // a time that has passed means tomorrow
+  }
   if (c === null) return { error: "Say when it was cooked." };
   if (u === null) return { error: "Say until when people can collect it." };
   if (c > n + 5) c -= 1440; // 11:40 pm, posted after midnight
@@ -181,13 +220,27 @@ function readCupboard(text) {
   if (!Array.isArray(a) || a[0] !== 1) return null;
   return validateCupboard({ name: a[1], where: a[2], open: a[3], phone: a[4], day: a[5], items: Array.isArray(a[6]) ? a[6].map(i => (Array.isArray(i) ? { n: i[0], q: i[1] } : null)) : [] });
 }
+// What a student asked for, in a link inside their message, so whoever runs the cupboard can take it off the list in one tap.
+// The time makes each request its own, so the same one isn't taken off twice.
+const packGive = (name, items, now) => givePack([1, giveText(name, 40), Math.floor(now), items.map(i => [i.n, i.q])]);
+function readGive(text) {
+  const a = giveUnpack(text); if (!Array.isArray(a) || a[0] !== 1 || !Array.isArray(a[3])) return null;
+  const name = giveText(a[1], 40), items = a[3].map(i => (Array.isArray(i) ? { n: giveText(i[0], 32), q: giveInt(i[1], 1, 999) } : {})).filter(i => i.n && i.q).slice(0, DAPUR_ITEMS);
+  return name && Number.isInteger(a[2]) && items.length ? { name, items } : null;
+}
+// The list after a request is handed over. missing: asked for, but there isn't enough on the list
+function takeOff(items, give) {
+  const missing = [], left = items.map(i => ({ ...i }));
+  give.items.forEach(g => { const i = left.find(x => x.n.toLowerCase() === g.n.toLowerCase()); if (!i || i.q < g.q) missing.push(g.n); if (i) i.q = Math.max(0, i.q - g.q); });
+  return { items: left, missing };
+}
 // The one being run on this phone, half-filled or not, and the lists opened from links (newest first, one per cupboard)
 function validateDapur(raw) {
   const r = giveObj(raw) ? raw : {}, m = giveObj(r.mine) ? r.mine : null, names = new Set();
   const mine = m ? validateCupboard({ ...m, name: giveText(m.name, 40) || "?", where: giveText(m.where, 80) || "?", day: m.day || "2000-01-01" }) : null;
   if (mine) { mine.name = giveText(m.name, 40); mine.where = giveText(m.where, 80); }
   const seen = (Array.isArray(r.seen) ? r.seen : []).filter(t => { const c = readCupboard(t), k = c && `${c.name}|${c.where}`.toLowerCase(); if (!c || names.has(k)) return false; names.add(k); return true; }).slice(0, 8);
-  return { mine, seen };
+  return { mine, seen, done: (Array.isArray(r.done) ? r.done : []).filter(t => typeof t === "string" && t.length <= GIVE_MAX).slice(0, 60) };
 }
 const loadDapur = () => validateDapur(storeGet(DAPUR_KEY, null));
 const saveDapur = d => storeSet(DAPUR_KEY, validateDapur(d));
@@ -253,4 +306,4 @@ function giveQr(text) {
   return m;
 }
 
-if (typeof module !== "undefined") module.exports = { BOX_FOODS, BOX_KITCHEN, BOX_DISHES, planBox, boxSteps, boxContains, validateBox, givePack, giveUnpack, giveText, JOM_HOURS, JOM_ALLERGENS, validatePost, packPost, readPost, jomTimes, jomWarnings, validateJom, givePhone, validateCupboard, packCupboard, readCupboard, validateDapur, giveQr };
+if (typeof module !== "undefined") module.exports = { BOX_FOODS, BOX_KITCHEN, BOX_DISHES, planBox, boxSteps, boxContains, BOX_OTHER, BOX_CARE, validateBox, givePack, giveUnpack, giveText, JOM_HOURS, JOM_ALLERGENS, validatePost, packPost, readPost, jomTimes, jomWarnings, validateJom, givePhone, validateCupboard, packCupboard, readCupboard, validateDapur, packGive, readGive, takeOff, giveQr };

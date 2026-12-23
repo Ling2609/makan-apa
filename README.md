@@ -12,9 +12,9 @@ No sign-up and no server. It works offline, and everything stays on your device 
 
 ## What it does
 
-- **Masak Apa** (Malay and English): tap what came in the box and what's soft already. You get dishes that use all of it, with what spoils first at the top. Volunteers can print recipe cards to put in the boxes, each with a code that opens the app with that box filled in.
-- **Jom Habis:** say what's left, where, when it was cooked and until when. You get a link and a QR code to put in the group chats people already use. It shows a countdown, allergens and halal status, and never runs past four hours after cooking.
-- **Dapur:** whoever runs a food cupboard lists what's inside and prints a code for the door. Students see what's there and ask for it in a private message.
+- **Masak Apa** (Malay and English): tap what came in the box and what's soft already. You get dishes that use all of it, with what spoils first at the top. Volunteers can print recipe cards to put in the boxes, each with a code that opens the app with that box filled in. Anything that isn't one of the 18 foods has a way to cook it too.
+- **Jom Habis:** say what's left, where, when it was cooked and until when. You get a link and a QR code to put in the group chats people already use. It shows a countdown, allergens and halal status. Cooked food never runs past four hours after cooking; bread, fruit and packed food can run until tomorrow.
+- **Dapur:** whoever runs a food cupboard lists what's inside and prints a code for the door. Students see what's there and ask for it in a private message. When they've collected it, one tap on that message takes it off the list.
 
 The posts and lists travel inside their own links, so there's nothing to host and no account. It also means a link can't be changed after it's sent: update the list, then share or print it again.
 
@@ -50,8 +50,8 @@ Or open `index.html` directly. Offline mode and installing as an app need the se
 ```bash
 npm install
 npx playwright install chromium    # first time only, or set CHROMIUM_PATH
-npm run test:unit                  # 142 unit tests: every possible box, leftover and cupboard links incl. hostile ones, QR codes, Tahan plans followed to payday, craving picks, cooking from ingredients and a 30-day variety check, pick engine incl. an allergen sweep, money and variety, group picks, knowledge data, planner, check-in, collection filters and favourites
-npm run test:e2e                   # 84 end-to-end tests: first run, a donated box, leftovers, a food cupboard, Tahan, the decide and cook flows, pick → eat → Home, allergies on screen, friends, plan and check-in, every screen at 5 widths × light/dark (axe, overflow, 44px targets), security (CSP, hostile links, typed text and stored data), performance budgets and regressions
+npm run test:unit                  # 145 unit tests: boxes of up to 18 foods, leftover and cupboard links incl. hostile ones, QR codes, Tahan plans followed to payday, craving picks, cooking from ingredients and a 30-day variety check, pick engine incl. an allergen sweep, money and variety, group picks, knowledge data, planner, check-in, collection filters and favourites
+npm run test:e2e                   # 87 end-to-end tests: first run, a donated box, leftovers, a food cupboard, Tahan, the decide and cook flows, pick → eat → Home, allergies on screen, friends, plan and check-in, every screen at 5 widths × light/dark (axe, overflow, 44px targets), security (CSP, hostile links, typed text and stored data), performance budgets and regressions
 npm run test:design                # main screens in both themes
 npm run test:tour-design           # the walkthrough in both themes
 npm run data                       # rebuild js/knowledge.js from js/knowledge.json and js/swapsdata.json

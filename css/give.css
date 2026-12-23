@@ -208,3 +208,11 @@
 @media (prefers-reduced-motion: reduce) {
   .gv *, .gv *::before, .gv *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- not on the list ---------- */
+.gv .gv-kinds { display: grid; gap: 8px; margin-top: 18px; }
+.gv-kinds li { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 14px; align-items: center; padding: 14px 18px 16px 12px; border-radius: 24px; background: #fffbf2; }
+.gv .gv-kinds h2 { margin: 0 0 4px; font-size: 1.25rem; } .gv-kinds p { margin: 0; line-height: 1.45; }
+.gv-care li { padding: 13px 0; border-top: 1.5px solid rgba(36, 61, 48, .22); line-height: 1.45; }
+.gv-two.one { grid-template-columns: minmax(0, 1fr); }
+.gv .lead + .gv-stock { margin-top: 18px; }
