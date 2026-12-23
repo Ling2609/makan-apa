@@ -5,7 +5,7 @@ const { setup, settle, checkScreen } = require("./helpers");
 const env = setup(test);
 const profile = over => JSON.stringify({ budget: 120, kitchen: "shared", goal: "money", diet: { halal: true, allergies: [] }, breakfast: true, ...over });
 const at = async (page, time = "2026-12-23T12:30:00") => page.clock.setFixedTime(new Date(time));
-const open = async (hash = "", over = {}) => { const e = await env.newPage({ width: 390, storage: { "eft2-profile": profile(), "ma-picks": JSON.stringify({ budgetSet: false }), ...over } }); await at(e.page); await e.page.goto(env.url("app.html" + hash)); return e; };
+const open = async (hash = "#campus", over = {}) => { const e = await env.newPage({ width: 390, storage: { "eft2-profile": profile(), "ma-picks": JSON.stringify({ budgetSet: false }), ...over } }); await at(e.page); await e.page.goto(env.url("app.html" + hash)); return e; };
 
 test("a limit narrows the list, and choosing for me gives a dish inside it, then a different one", async () => {
   const { page, ctx, errors } = await open();
@@ -68,7 +68,7 @@ test("a pasted stall menu joins the list after I confirm it's safe, and is never
 });
 
 test("with a Tahan plan running, the list stops at the money that's left", async () => {
-  const { page, ctx, errors } = await open("", { "ma-tahan": JSON.stringify({ start: "2026-12-23", until: "2026-12-28", first: 5, left: 5, stock: {}, log: [] }) });
+  const { page, ctx, errors } = await open("#campus", { "ma-tahan": JSON.stringify({ start: "2026-12-23", until: "2026-12-28", first: 5, left: 5, stock: {}, log: [] }) });
   await page.waitForSelector(".cp-list");
   assert.match(await page.textContent(".cp-left"), /RM 5\.00 left until your money comes in/);
   for (const t of await page.$$eval(".cp-list b.num", els => els.map(e => e.textContent))) assert.ok(Number(t.replace("RM", "")) <= 5, t);

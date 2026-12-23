@@ -88,10 +88,10 @@
   }
 
   // ---------- router ----------
-  const ROUTES = ["setup", "plan", "today"].concat(typeof MA_ROUTES !== "undefined" ? MA_ROUTES : []);
+  const ROUTES = ["setup", "plan", "today"].concat(typeof MA_ROUTES !== "undefined" ? MA_ROUTES : [], typeof GIVE_ROUTES !== "undefined" ? GIVE_ROUTES : []);
   function currentRoute() {
     const h = location.hash.replace(/^#/, "").split("?")[0];
-    return ROUTES.includes(h) ? h : "campus";
+    return ROUTES.includes(h) ? h : "start";
   }
   function go(route) {
     if (location.hash === "#" + route) render(); else location.hash = route;
@@ -104,7 +104,7 @@
 
   function setTitle(route) {
     // The browser tab names the screen you are on
-    const TITLES = { setup: "Set up", campus: "APU cafeteria", tahan: "Tahan", collection: "Meal collection", day: "My day", cook: "Cook", usuals: "My usual places", pick: "Pick with details", friends: "Eating with friends", plan: "Plan", today: "Today" };
+    const TITLES = { setup: "Set up", box: "Masak Apa", jom: "Jom Habis", dapur: "Dapur", campus: "APU cafeteria", tahan: "Tahan", collection: "Meal collection", day: "My day", cook: "Cook", usuals: "My usual places", pick: "Pick with details", friends: "Eating with friends", plan: "Plan", today: "Today" };
     document.title = (TITLES[route] ? TITLES[route] + " · " : "") + "Makan Apa?";
   }
 
@@ -115,11 +115,14 @@
     if (route !== lastRoute) { todayDayOverride = null; lastRoute = route; }
     setTitle(route);
     closeSheet();
-    document.body.classList.toggle("onboarding", !profile || route === "setup");
+    // The first screen and the parts anyone can use without setting anything up
+    const open = typeof GIVE_UI !== "undefined" && GIVE_UI.routes.includes(route);
+    document.body.classList.toggle("onboarding", (!profile && !open) || route === "setup");
     document.body.dataset.route = route;
-    // Every screen asks once what you can't eat, then carries on to the link that was opened
-    if (!profile && route !== "setup") { renderSetup(location.hash.replace(/^#/, "") || "campus"); focusHeading(); guard(); if (typeof MakanTour !== "undefined") MakanTour.onRender(profile); return; }
+    // Every other screen asks once what you can't eat, then carries on to the link that was opened
+    if (!profile && !open && route !== "setup") { renderSetup(location.hash.replace(/^#/, "") || "campus"); focusHeading(); guard(); if (typeof MakanTour !== "undefined") MakanTour.onRender(profile); return; }
     if (route === "setup") renderSetup("campus");
+    else if (open) GIVE_UI.render(toolsUi(), route);
     else if (route === "plan") renderPlan();
     else if (route === "today") renderToday();
     else if (typeof MA_UI !== "undefined" && MA_UI.routes.includes(route)) MA_UI.render(route, toolsUi());
@@ -306,6 +309,9 @@
   function openMenu() {
     const item = (href, ic, name, desc) => `<li><a class="menu-item" href="${href}">${icon(ic)}<span><strong>${name}</strong><small>${desc}</small></span></a></li>`;
     openSheet("Menu", `<ul class="menu-list">
+        ${item("#box", "pot", "Masak Apa", "What to cook from a donated box")}
+        ${item("#jom", "clock", "Jom Habis", "Share food left over, or go and get some")}
+        ${item("#dapur", "home", "Dapur", "Free food cupboards, and how to run one")}
         ${item("#campus", "store", "APU cafeteria", "What's there now, for the money you have")}
         ${item("#tahan", "wallet", "Tahan", "Make your money last until more comes in")}
         ${item("#home", "plate", "Decide for me", "One meal from a craving, anywhere")}

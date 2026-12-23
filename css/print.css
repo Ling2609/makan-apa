@@ -45,3 +45,13 @@ a { text-decoration: none; }
 .plan-views, .day-chips { display: none !important; }
 .part { display: block !important; }
 .part-chips { display: none !important; }
+
+/* Recipe cards for donated boxes, and posters with a code */
+.no-print { display: none !important; }
+.gv-sheet { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; }
+.gv-card { break-inside: avoid; padding: 5mm; border: 1px solid #000; }
+.gv-card, .gv-poster { transform: none !important; border-radius: 0 !important; }
+.gv-card svg, .gv-poster svg { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.gv-card-head { display: flex; justify-content: space-between; gap: 4mm; }
+.gv-poster { margin: 20mm auto 0 !important; width: 150mm !important; font-size: 16pt; }
+.gv-poster h2 { font-size: 34pt !important; } .gv-poster .gv-qr { width: 110mm !important; }

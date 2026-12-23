@@ -2,17 +2,25 @@
 
 <img src="assets/favicon/favicon.svg" alt="Makan Apa rice-bowl logo" width="64" height="64">
 
-**Hungry at APU? See what RM 8 gets you.**
+**Got food? Need food? Start here.**
 
-Tap how much you can spend. Makan Apa? shows the food at the cafeteria that fits your money and your food rules, or picks one for you. **The stalls and prices are samples** until you type what you paid or paste in a stall's menu. It's made by a student and isn't an official APU service.
+Good food gets thrown away while people nearby go without. Makan Apa? helps the food that's already here get eaten: a donated box before it spoils, what's left after an event, and what's inside a free food cupboard. It works towards [SDG 2, Zero Hunger](https://sdgs.un.org/goals/goal2). It's made by a student and isn't an official APU service.
 
-Built for students aged 18–24 in Malaysia. No sign-up, works offline, and everything stays on your device.
+No sign-up and no server. It works offline, and everything stays on your device until you send a link yourself.
 
-<img src="docs/screens/phone_campus.png" alt="The cafeteria list on a phone, with a drawing of each dish" width="260"> <img src="docs/screens/phone_tahan.png" alt="A Tahan plan on a phone: RM 23 can last 6 days" width="260"> <img src="docs/screens/phone_home.png" alt="The craving question on a phone: rice, noodles, or roti or bread" width="260"> <img src="docs/screens/phone_decided.png" alt="One decided meal on a phone" width="260">
+<img src="docs/screens/phone_start.png" alt="The first screen on a phone: What food do you have, or need?" width="260"> <img src="docs/screens/phone_box.png" alt="Masak Apa: tapping what came in a donated box" width="260"> <img src="docs/screens/phone_dishes.png" alt="The dishes that use the whole box, with what spoils first at the top" width="260"> <img src="docs/screens/phone_dapur.png" alt="Listing what's inside a food cupboard" width="260">
 
 ## What it does
 
-- **APU cafeteria** (the first screen): what's there now for the money you have. Mark a dish sold out, or add a stall's whole menu. Your price replaces the sample.
+- **Masak Apa** (Malay and English): tap what came in the box and what's soft already. You get dishes that use all of it, with what spoils first at the top. Volunteers can print recipe cards to put in the boxes, each with a code that opens the app with that box filled in.
+- **Jom Habis:** say what's left, where, when it was cooked and until when. You get a link and a QR code to put in the group chats people already use. It shows a countdown, allergens and halal status, and never runs past four hours after cooking.
+- **Dapur:** whoever runs a food cupboard lists what's inside and prints a code for the door. Students see what's there and ask for it in a private message.
+
+The posts and lists travel inside their own links, so there's nothing to host and no account. It also means a link can't be changed after it's sent: update the list, then share or print it again.
+
+And for your own meals:
+
+- **APU cafeteria:** what's there now for the money you have. Mark a dish sold out, or add a stall's whole menu. **The stalls and prices are samples**; your price replaces them.
 - **Tahan:** every meal until the next allowance. Food at home comes first, then one small shop, then meals out when there's money for it. Works with a stove or only a kettle.
 - **Decide for me:** two taps about what sounds good, or "Anything lah" for none. The answer is one of about 25 meals you can buy at a stall, mamak, cafeteria or convenience store. It stays the same all day, never leads with what you ate yesterday, and only looks at money once you've set a budget.
 
@@ -42,8 +50,8 @@ Or open `index.html` directly. Offline mode and installing as an app need the se
 ```bash
 npm install
 npx playwright install chromium    # first time only, or set CHROMIUM_PATH
-npm run test:unit                  # 127 unit tests: Tahan plans followed to payday, craving picks, cooking from ingredients and a 30-day variety check, pick engine incl. an allergen sweep, money and variety, group picks, knowledge data, planner, check-in, collection filters and favourites
-npm run test:e2e                   # 77 end-to-end tests: first run, Tahan, the decide and cook flows, pick → eat → Home, allergies on screen, friends, plan and check-in, every screen at 5 widths × light/dark (axe, overflow, 44px targets), security (CSP, hostile links, typed text and stored data), performance budgets and regressions
+npm run test:unit                  # 142 unit tests: every possible box, leftover and cupboard links incl. hostile ones, QR codes, Tahan plans followed to payday, craving picks, cooking from ingredients and a 30-day variety check, pick engine incl. an allergen sweep, money and variety, group picks, knowledge data, planner, check-in, collection filters and favourites
+npm run test:e2e                   # 84 end-to-end tests: first run, a donated box, leftovers, a food cupboard, Tahan, the decide and cook flows, pick → eat → Home, allergies on screen, friends, plan and check-in, every screen at 5 widths × light/dark (axe, overflow, 44px targets), security (CSP, hostile links, typed text and stored data), performance budgets and regressions
 npm run test:design                # main screens in both themes
 npm run test:tour-design           # the walkthrough in both themes
 npm run data                       # rebuild js/knowledge.js from js/knowledge.json and js/swapsdata.json

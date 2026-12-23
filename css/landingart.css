@@ -5,3 +5,11 @@
 @media (hover: hover) and (pointer: fine) { li:hover > .step-art .food-cover { transform: translate(58%, -44%) rotate(48deg); } }
 .hero-sample { margin: 14px 0 0; font-size: .95rem; }
 @media (prefers-reduced-motion: reduce) { .step-art .food-cover { transition: none; } }
+/* The three parts: a box and a cupboard stand on the same line as the plate */
+.steps.parts li { padding-top: 0; } .steps.parts li::before { content: none; }
+.parts .step-art { display: flex; align-items: flex-end; width: min(80%, 260px); aspect-ratio: auto; height: 200px; }
+.parts .step-art > svg { display: block; width: 100%; height: auto; }
+.parts .step-art .food-art { width: 200px; } .parts .step-art .food-cover { inset: 0 auto auto 0; }
+.parts h3 a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); text-underline-offset: 4px; }
+.steps.parts { list-style: none; padding: 0; }
+@media (max-width: 759px) { .parts .step-art { height: auto; margin-bottom: 4px; } }

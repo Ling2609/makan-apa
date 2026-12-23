@@ -9,7 +9,7 @@ const profile = over => JSON.stringify({ budget: 120, kitchen: "shared", goal: "
 test("first run: one screen asks what you can't eat, then straight to what the cafeteria has", async () => {
   const { page, ctx, errors } = await env.newPage({ width: 390 });
   await page.clock.setFixedTime(new Date("2026-12-23T12:30:00"));
-  await page.goto(env.url("app.html"));
+  await page.goto(env.url("app.html#campus"));
   await page.waitForSelector("#setup-form");
   assert.match(await page.textContent("h1"), /can't.*you eat/s);
   await checkScreen(page, "first run rules 390");

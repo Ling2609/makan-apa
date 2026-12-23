@@ -1,0 +1,181 @@
+// The first screen, Masak Apa, Jom Habis and Dapur in the browser, as the people who'd use them: someone with a donated box,
+// a club with leftovers and a student who gets the link, and whoever runs a food cupboard.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { setup, settle, checkScreen } = require("./helpers");
+const G = require("../../js/give.js");
+const env = setup(test);
+const NOW = new Date("2026-12-23T14:00:00"), MIN = Math.floor(NOW.getTime() / 60000);
+const profile = allergies => JSON.stringify({ budget: 120, kitchen: "shared", goal: "money", diet: { halal: true, vegetarian: false, noBeef: false, allergies }, campusLunch: false, breakfast: true, cooks: 6, rahmah: false, preset: "normal" });
+const open = async (hash, over = {}) => { const s = await env.newPage(over); await s.page.clock.setFixedTime(over.now || NOW); await s.page.goto(env.url(`app.html${hash}`)); return s; };
+const post = over => G.packPost({ food: "Nasi lemak ayam", n: 30, where: "Block B lobby", cooked: MIN - 60, until: MIN + 75, halal: "yes", has: ["egg", "peanut"], unsure: false, by: "Photography Club", ...over });
+const cupboard = over => G.packCupboard({ name: "Dapur APU", where: "Level 3", open: "weekdays", phone: "012-345 6789", day: "2026-12-23", items: [{ n: "Rice", q: 6 }, { n: "Eggs", q: 2 }], ...over });
+const wa = async loc => decodeURIComponent((await loc.getAttribute("href")).split("text=")[1]);
+
+test("the first screen needs no setup, leads to every part, and speaks Malay", async () => {
+  const { page, ctx, errors } = await open("");
+  await page.waitForSelector(".gv-start");
+  assert.deepEqual(await page.locator(".gv-door").evaluateAll(a => a.map(x => x.getAttribute("href"))), ["#box", "#jom", "#dapur", "#campus", "#tahan"]);
+  await page.click("[data-lang='0']");
+  assert.match(await page.textContent("h1"), /Makanan apa/);
+  assert.equal(await page.getAttribute(".gv", "lang"), "ms");
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.lang), "0", "the language button keeps the focus");
+  await checkScreen(page, "start in Malay");
+  await page.reload(); await page.waitForSelector(".gv-start");
+  assert.match(await page.textContent("h1"), /Makanan apa/, "remembered");
+  await page.click("a[href='#campus']");
+  await page.waitForSelector("#setup-form"); // food rules are asked only where a meal gets picked
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("a donated box: pick, say what's soft, cook every dish until it's empty, and undo", async () => {
+  const { page, ctx, errors } = await open("#box");
+  await page.waitForSelector(".gv-pick");
+  assert.ok(await page.isDisabled("#gv-next"));
+  for (const id of ["bayam", "tomato", "labu"]) await page.click(`[data-food=${id}]`);
+  await page.click("#gv-next");
+  await page.waitForSelector("[data-soft]");
+  await page.click("[data-soft=labu]");
+  await page.click("[data-home=telur]");
+  await checkScreen(page, "box kitchen");
+  await page.click("#gv-next");
+  await page.waitForSelector(".gv-first");
+  assert.match(await page.textContent(".gv-first"), /soft pumpkin/);
+  const n = 1 + await page.locator(".gv-rows li").count();
+  await page.click(".gv-first");
+  for (let i = 0; i < n; i++) {
+    await page.waitForSelector("#gv-cooked");
+    if (!i) await checkScreen(page, "box dish");
+    await settle(page); await page.click("#gv-cooked");
+    await page.waitForSelector(".gv-end");
+    if (!i) {
+      await settle(page); await page.click("#gv-left"); // some was left over: it all comes back
+      await page.waitForSelector(".gv-first");
+      assert.equal(1 + await page.locator(".gv-rows li").count(), n);
+      await page.click(".gv-first"); await page.waitForSelector("#gv-cooked"); await settle(page); await page.click("#gv-cooked"); await page.waitForSelector(".gv-end");
+    }
+    if (i < n - 1) await page.click(".gv-acts a.gv-go");
+  }
+  assert.match(await page.textContent(".gv-end"), /The box is empty.*All 3 foods got cooked/s);
+  await page.click("#gv-new"); await page.waitForSelector(".gv-pick");
+  assert.equal(await page.locator("[data-food][aria-pressed=true]").count(), 0);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("cards for the box: both languages, a code that opens the same box, and nothing else on the paper", async () => {
+  const { page, ctx, errors } = await open("#box?f=bayam,tomato,__proto__,labu");
+  await page.waitForSelector(".gv-pick");
+  assert.deepEqual(await page.locator("[data-food][aria-pressed=true]").evaluateAll(a => a.map(x => x.dataset.food)), ["bayam", "tomato", "labu"]);
+  await page.click("a[href='#box?v=card']");
+  await page.waitForSelector(".gv-card");
+  assert.match(await page.textContent(".gv-card"), /Sup bayam.*Spinach soup/s);
+  assert.ok(await page.locator(".gv-card .gv-qr").count());
+  await page.emulateMedia({ media: "print" });
+  assert.equal(await page.isVisible("#gv-print"), false);
+  assert.equal(await page.isVisible(".topbar"), false);
+  assert.ok(await page.isVisible(".gv-card"));
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("a club posts leftovers: every question is asked, then a link, a code and a way to say it's gone", async () => {
+  const { page, ctx, errors } = await open("#jom?new=1");
+  await page.waitForSelector("#jom-form");
+  const send = async re => { await page.click("#jom-form button[type=submit]"); assert.match(await page.textContent("#jom-error"), re); };
+  await send(/what the food is/);
+  await page.fill("#jom-food", "Mee goreng <img src=x onerror=alert(1)>");
+  await page.fill("#jom-n", "0"); await send(/1 to 500/);
+  await page.fill("#jom-n", "12"); await send(/where/);
+  await page.fill("#jom-where", "Level 4 foyer");
+  await page.fill("#jom-cooked", "09:00"); await send(/isn't safe to give away/);
+  await page.fill("#jom-cooked", "13:00"); await page.fill("#jom-until", "18:00"); await send(/earlier time/);
+  await page.fill("#jom-until", "16:00"); await send(/halal/);
+  await page.locator("[name=halal][value=yes]").check({ force: true }); await send(/Tick what's in it/);
+  await page.locator("[name=has][value=egg]").check({ force: true });
+  await checkScreen(page, "jom form");
+  await page.click("#jom-form button[type=submit]");
+  await page.waitForSelector(".gv-shared");
+  await checkScreen(page, "jom shared");
+  const text = await wa(page.locator(".gv-acts a.gv-go"));
+  assert.match(text, /Free food: Mee goreng.*12 portions\nLevel 4 foyer, until 4:00/s);
+  const link = text.match(/http\S+/)[0];
+  assert.equal(await page.locator(".gv-poster img").count(), 0, "typed markup stays text");
+  await settle(page); await page.click("#jom-gone");
+  await page.waitForSelector(".gv-end");
+  assert.match(await wa(page.locator(".gv-acts a.gv-go")), /All gone: Mee goreng/);
+  // Someone in the group opens it on their own phone
+  const b = await env.newPage({}); await b.page.clock.setFixedTime(NOW); await b.page.goto(link);
+  await b.page.waitForSelector(".gv-post");
+  assert.match(await b.page.textContent(".gv-post"), /2 h 0 min left.*Mee goreng <img/s);
+  assert.deepEqual(errors.concat(b.errors), []);
+  await b.ctx.close(); await ctx.close();
+});
+
+test("a leftover link: warns about my allergy, waits in my list, and closes when time is up", async () => {
+  const { page, ctx, errors } = await open(`#jom?p=${post()}`, { storage: { "eft2-profile": profile(["egg"]) } });
+  await page.waitForSelector(".gv-post");
+  assert.match(await page.textContent(".gv-warn"), /It has eggs, which you said you can't eat/);
+  await checkScreen(page, "jom post");
+  await page.click(".decide-back");
+  await page.waitForSelector(".gv-rows a");
+  assert.match(await page.textContent(".gv-rows"), /1 h 15 min left.*Nasi lemak ayam/s);
+  await page.click(".gv-rows a"); await page.waitForSelector(".gv-post");
+  await page.clock.setFixedTime(new Date(NOW.getTime() + 76 * 60000));
+  await page.waitForSelector(".gv-post.over", { timeout: 9000 }); // it notices by itself
+  assert.match(await page.textContent(".gv-post"), /Time's up.*Please don't eat it now/s);
+  await checkScreen(page, "jom time's up");
+  await page.goto(env.url("app.html#jom")); await page.waitForSelector(".gv-clay");
+  assert.equal(await page.locator(".gv-rows a").count(), 0);
+  await page.goto(env.url("app.html#jom?p=broken")); await page.waitForSelector(".gv-end");
+  assert.match(await page.textContent("h1"), /link is broken/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("a cupboard: list what's inside, print the door code, and ask for things privately", async () => {
+  const { page, ctx, errors } = await open("#dapur");
+  await page.waitForSelector(".gv-leaf"); await page.click("a[href='#dapur?run=1']");
+  await page.waitForSelector("#dp-form");
+  await page.click("[data-quick=Rice]"); await page.click("[data-i='0'][data-by='1']");
+  await page.fill("#dp-new", "Kurma"); await page.keyboard.press("Enter");
+  await page.fill("[data-q='1']", "20"); await page.locator("[data-q='1']").blur();
+  await page.click("#dp-form button[type=submit]"); assert.match(await page.textContent("#dp-error"), /name/);
+  await page.fill("#dp-name", "Dapur APU"); await page.fill("#dp-where", "Level 3"); await page.fill("#dp-phone", "call me");
+  await page.click("#dp-form button[type=submit]"); assert.match(await page.textContent("#dp-error"), /phone number/);
+  await page.fill("#dp-phone", "012-345 6789");
+  await checkScreen(page, "dapur form");
+  await page.click("#dp-form button[type=submit]");
+  await page.waitForSelector(".gv-poster .gv-qr");
+  await checkScreen(page, "dapur poster");
+  await page.click("text=See what students see");
+  await page.waitForSelector("[data-k]");
+  assert.match(await page.textContent(".gv-stock"), /Rice2 there.*Kurma20 there/s);
+  assert.match(await page.textContent("#ask"), /Tap \+/);
+  await page.click("[data-k='0'][data-by='1']"); await page.click("[data-k='0'][data-by='1']");
+  assert.ok(await page.isDisabled("[data-k='0'][data-by='1']"), "no more than there is");
+  await page.click("[data-k='1'][data-by='1']");
+  const ask = page.locator("#ask a");
+  assert.match(await ask.getAttribute("href"), /^https:\/\/wa\.me\/60123456789\?/);
+  assert.match(await wa(ask), /Dapur APU: 2 x Rice and 1 x Kurma\?/);
+  await checkScreen(page, "dapur asking");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("an old cupboard list says so, an empty one points elsewhere, and a cupboard can be removed", async () => {
+  const { page, ctx, errors } = await open(`#dapur?c=${cupboard({ day: "2026-12-10" })}`);
+  await page.waitForSelector("[data-k]");
+  assert.match(await page.textContent(".gv-note"), /Updated 13 days ago.*ask first/s);
+  await page.goto(env.url(`app.html#dapur?c=${cupboard({ items: [] })}`));
+  await page.waitForSelector("a[href='#tahan?food=1']");
+  await page.goto(env.url("app.html#dapur?run=1")); await page.waitForSelector("#dp-form");
+  await page.click("[data-quick=Milk]");
+  await page.goto(env.url("app.html#dapur")); await page.waitForSelector("text=Update my cupboard");
+  assert.equal(await page.locator(".gv-rows li").count(), 1, "the newer list took the older one's place");
+  await page.click("a[href='#dapur?run=1']"); await page.waitForSelector("#dp-remove"); await page.click("#dp-remove"); await page.click("#dp-yes");
+  await page.waitForSelector("text=Set up a cupboard");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
