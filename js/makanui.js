@@ -1138,6 +1138,7 @@ const MA_UI = (function () {
     today: todayKey, prefs: loadPrefs, savePrefs, stove: canUseStove, modeNav, artOf, nearHref, mayContain, buyMeal: decMeal,
     ate: (slot, meal, rm, label, home) => { const st = dayState(); if (meal && !meal.own) saveEaten(st, slot, meal, { total: rm, toBuy: rm }, undefined, home); else saveEaten(st, slot, null, rm, meal ? meal.n : label, home); },
     unate: slot => undoEaten(dayState(), slot),
+    eaten: () => dayState().entries.map(e => { const m = e.mealId && mealById(e.mealId), c = m && craveOf(m); return { slot: e.slot, n: (c && c.n) || e.label }; }),
     setPaid: (id, rm) => { const p = loadPrefs(); if (mealById(id)) p.paid[id] = rm; else p.own = p.own.map(u => (u.id === id ? { ...u, rm } : u)); savePrefs(p); }
   };
   // What the cafeteria screens need besides that

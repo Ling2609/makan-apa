@@ -80,10 +80,18 @@ test("cards for the box: both languages, a code that opens the same box, and not
   await ctx.close();
 });
 
+// The reason has to be on the screen, next to the answer it's about, not somewhere below
+const inView = (page, box) => page.evaluate(sel => {
+  const top = el => { const r = el.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.top >= 0 && r.bottom <= innerHeight && !!hit && (el.contains(hit) || hit.contains(el)); };
+  const b = document.querySelector(sel), a = document.activeElement, field = a.closest("label.chip") || a;
+  return { reason: top(b), answer: top(field), told: ["radio", "checkbox"].includes(a.type) || (a.getAttribute("aria-invalid") === "true" && a.getAttribute("aria-describedby") === b.id) };
+}, box);
+const SEEN = { reason: true, answer: true, told: true };
+
 test("a club posts leftovers: every question is asked, then a link, a code and a way to say it's gone", async () => {
   const { page, ctx, errors } = await open("#jom?new=1");
   await page.waitForSelector("#jom-form");
-  const send = async re => { await page.click("#jom-form button[type=submit]"); assert.match(await page.textContent("#jom-error"), re); };
+  const send = async re => { await page.click("#jom-form button[type=submit]"); assert.match(await page.textContent("#jom-error"), re); assert.deepEqual(await inView(page, "#jom-error"), SEEN, String(re)); };
   await send(/what the food is/);
   await page.fill("#jom-food", "Mee goreng <img src=x onerror=alert(1)>");
   await page.fill("#jom-n", "0"); await send(/1 to 500/);
@@ -141,7 +149,8 @@ test("a cupboard: list what's inside, print the door code, and ask for things pr
   await page.click("[data-quick=Rice]"); await page.click("[data-i='0'][data-by='1']");
   await page.fill("#dp-new", "Kurma"); await page.keyboard.press("Enter");
   await page.fill("[data-q='1']", "20"); await page.locator("[data-q='1']").blur();
-  await page.click("#dp-form button[type=submit]"); assert.match(await page.textContent("#dp-error"), /name/);
+  await page.click("#dp-form button[type=submit]"); assert.match(await page.textContent("#dp-error"), /name/); assert.deepEqual(await inView(page, "#dp-error"), SEEN);
+  await page.click("#dp-add"); assert.match(await page.textContent("#dp-error"), /Type the food first/); assert.deepEqual(await inView(page, "#dp-error"), SEEN);
   await page.fill("#dp-name", "Dapur APU"); await page.fill("#dp-where", "Level 3"); await page.fill("#dp-phone", "call me");
   await page.click("#dp-form button[type=submit]"); assert.match(await page.textContent("#dp-error"), /phone number/);
   await page.fill("#dp-phone", "012-345 6789");

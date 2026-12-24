@@ -3,7 +3,7 @@
 // after every meal. The maths is in tahan.js; makanui.js passes `api` (the day's log and saved choices).
 // =============================================================
 /* global HOME_ITEMS, PACKS, KEYS, mealById, addDays, allergenName, ingShort, cookItemSafe, craveOf, craveOrder, buyRange, TAHAN_DAYS, KEEP_DAYS,
-   loadTahan, saveTahan, tahanLog, tahanUnlog, tahanBought, tahanPlan, tahanNah, tahanSummary, packMeals, dayGap */
+   loadTahan, saveTahan, tahanLog, tahanUnlog, tahanBefore, tahanBought, tahanPlan, tahanNah, tahanSummary, packMeals, dayGap */
 const TAHAN_UI = (function () {
   "use strict";
   let ui = null, api = null, memo = null, open = {}, shownPlates = "", fresh = null; // fresh: the meal that just changed, so only that one moves
@@ -76,7 +76,7 @@ const TAHAN_UI = (function () {
       const raw = $("#th-rm").value, rm = Math.round(Number(raw) * 100) / 100, n = Number($("#th-days").value);
       if (raw === "" || !Number.isFinite(rm) || rm < 0 || rm > 3000) { ui.showError($("#th-error"), "Type how much is left, from RM 0 to RM 3000.", form); $("#th-rm").focus(); return; }
       if (!n) { ui.showError($("#th-error"), "Choose the day more money comes in. A guess is fine.", form); $("#th-days").focus(); return; }
-      saveTahan({ start: today, until: addDays(today, n), first: rm, left: rm, stock: t ? t.stock : {}, meals: Number($("#th-meals").value), rahmah: !!(t && t.rahmah), log: t ? t.log.filter(x => x.date === today && x.slot !== "X").map(x => ({ ...x, rm: 0 })) : [], nah: { date: today }, swaps: 0 });
+      saveTahan({ start: today, until: addDays(today, n), first: rm, left: rm, stock: t ? t.stock : {}, meals: Number($("#th-meals").value), rahmah: !!(t && t.rahmah), log: tahanBefore(t ? t.log : [], api.eaten(), today), nah: { date: today }, swaps: 0 });
       location.hash = "#tahan?food=1";
     });
   }
@@ -146,22 +146,24 @@ const TAHAN_UI = (function () {
     const now = p.meals.filter(m => m.day === 0), next = p.meals.filter(m => m.day > 0);
     const eaten = t.log.filter(e => e.date === today), end = longDay(t.until);
     const noFood = p.short === null; // it isn't the money: there aren't enough meals I know are safe
-    const head = p.enough ? `${money(left)} can last ${p.days === 1 ? "today" : plural(p.days, "day")}.` : p.covers ? `${money(left)} covers ${p.covers} of ${plural(p.days, "day")}.` : noFood ? "I can't plan this safely." : `${money(left)} won't cover today.`;
+    const head = p.enough ? `${money(left)} can last ${p.days === 1 ? "today" : plural(p.days, "day")}.` : p.covers ? `${money(left)} covers ${p.covers} of ${plural(p.days, "day")}.` : noFood ? "I can't plan this safely." : `${money(left)} won't cover ${p.over ? "tomorrow" : "today"}.`;
     const say = p.enough ? `That gets you to ${end}. It's about ${ui.rm(p.perDay)} a day${p.spare >= 1 ? `, and this plan keeps ${ui.rm(p.spare)} spare` : ""}.`
       : noFood ? "I don't know enough meals that fit your food rules. Add ones you trust in My usual places, and I'll use those."
       : `You need about ${money(p.short)} more to reach ${end}. Don't skip meals. Start here:`;
     const days = [...new Set(next.map(m => m.date))];
+    // Buying what's already ticked looks like a mistake unless it says why
+    const more = p.shop.filter(id => t.stock[id] && !p.old.includes(id)).map(id => { const uses = p.meals.filter(m => m.use && m.use.includes(id)).length; return uses > t.stock[id].n ? `This plan uses ${ui.esc(ingShort(id))} in ${uses} meals, and yours is enough for ${t.stock[id].n}.` : ""; }).filter(Boolean).join(" ");
     frame(`th-plan ${p.enough ? "th-ok" : "th-short"}`, `
       ${api.modeNav("tahan")}
       <section class="th-head"><h1>${head}</h1>${noFood ? "" : plates(p)}<p class="lead">${say}</p>
         ${p.enough ? "" : noFood ? `<p><a class="btn" href="#usuals">Add my usual meals</a></p>` : helpList(t.rahmah)}
         ${t.left < 0 ? `<p class="th-note">You're ${ui.rm(-t.left)} past what you started with. If you have more than RM 0, correct it below.</p>` : ""}</section>
       ${p.shop.length ? `<section class="th-card th-shop"><h2>Buy this ${t.noShop === today ? "tomorrow" : "today"}</h2><ul>${p.shop.map((id, i) => `<li>${FoodArt.item(id)}<span>${ui.esc(PACKS[id].name)}${p.packs[i] > 1 ? `, ${p.packs[i]} packs` : ""}</span></li>`).join("")}</ul>
-        <p>Up to <strong>${ui.rm(p.shopRm)}</strong>. It goes into ${plural(p.meals.filter(m => m.needs && m.needs.length).length, "meal")} below.${api.stove(api.prefs()) ? " You'll need cooking oil and salt too." : ""}</p>
+        <p>Up to <strong>${ui.rm(p.shopRm)}</strong>. It goes into ${plural(p.meals.filter(m => m.needs && m.needs.length).length, "meal")} below.${api.stove(api.prefs()) ? " You'll need cooking oil and salt too." : ""}${more ? ` ${more}` : ""}</p>
         <div class="th-do"><button type="button" class="btn" id="th-bought">Bought it</button>${t.noShop === today ? `<button type="button" class="btn btn-quiet" id="th-shop">I can shop today</button>` : `<button type="button" class="btn btn-quiet" id="th-noshop">Can't shop today</button>`}</div></section>` : ""}
       ${p.soon.length ? `<p class="th-note th-soon">Eat soon, before it spoils: ${ui.esc(words(p.soon.map(ingShort)))}.</p>` : ""}
       <section class="th-card" aria-labelledby="th-today"><h2 id="th-today">Today</h2>
-        ${eaten.length ? `<ul class="th-eaten">${eaten.map((e, i) => `<li class="${fresh === e.slot && i === eaten.length - 1 ? "fresh" : ""}"><span>${ui.icon("check")} <strong>${ui.esc(e.n)}</strong><small>${SLOT[e.slot]}, ${ui.rm(e.rm)}</small></span><button type="button" class="btn btn-ghost" data-undo="${i}">Undo<span class="sr-only"> ${ui.esc(e.n)}</span></button></li>`).join("")}</ul>` : ""}
+        ${eaten.length ? `<ul class="th-eaten">${eaten.map((e, i) => `<li class="${fresh === e.slot && i === eaten.length - 1 ? "fresh" : ""}"><span>${ui.icon("check")} <strong>${ui.esc(e.n)}</strong><small>${SLOT[e.slot]}, ${e.pre ? "before this plan" : ui.rm(e.rm)}</small></span><button type="button" class="btn btn-ghost" data-undo="${i}">Undo<span class="sr-only"> ${ui.esc(e.n)}</span></button></li>`).join("")}</ul>` : ""}
         ${now.length ? `<ul class="th-meals">${now.map(m => mealRow(t, m)).join("")}</ul>` : `<p>${p.covers || !p.meals.length && p.enough ? "Nothing more to plan today." : "No money left for today's meals. Try the places above first."}</p>`}
         <button type="button" class="btn btn-quiet th-other" id="th-other">I ate or bought something else</button></section>
       ${days.length ? `<section class="th-card"><h2>Next ${days.length === 1 ? "day" : `${days.length} days`}</h2><ul class="th-days">${days.map(d => `<li><strong>${shortDay(d)}</strong><span>${next.filter(m => m.date === d).map(m => `${ui.esc(m.n)}${m.hi ? ` <em>${ui.rm(m.hi)}</em>` : ""}`).join("<br>")}</span></li>`).join("")}</ul>
@@ -183,7 +185,7 @@ const TAHAN_UI = (function () {
     $$("[data-undo]").forEach(b => b.addEventListener("click", once(() => {
       const e = eaten[Number(b.dataset.undo)];
       if (e.slot === "X") { if (e.n === "Groceries") undoShop(t, e); else saveTahan({ ...t, menu: null, left: Math.round((t.left + e.rm) * 100) / 100, log: t.log.filter(x => x !== e) }); } else api.unate(e.slot);
-      again("Undone. The money is back");
+      again(e.pre ? "Undone. That meal is off your day" : "Undone. The money is back");
     })));
     $$("details[data-open]").forEach(d => d.addEventListener("toggle", () => { open[d.dataset.open] = d.open; }));
     click("#th-bought", () => askShop(t, p));

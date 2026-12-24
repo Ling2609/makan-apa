@@ -24,6 +24,16 @@ const GIVE_UI = (function () {
   const link = hash => `${location.origin}${location.pathname}#${hash}`;
   function refocus(msg) { ui.view.scrollTo(0, 0); const h = $("h1"); if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } if (msg) ui.say(msg); }
   const langNav = () => `<div class="gv-lang" role="group" aria-label="${t("Bahasa", "Language")}"><button type="button" data-lang="0" lang="ms" aria-pressed="${!box.lang}">Bahasa Melayu</button><button type="button" data-lang="1" lang="en" aria-pressed="${!!box.lang}">English</button></div>`;
+  // Says what's wrong right under the question it's about, and brings both onto the screen
+  function wrong(box, msg, form, near) {
+    const el = $(near), typed = !["radio", "checkbox"].includes(el.type);
+    form.querySelectorAll("[aria-invalid]").forEach(x => { x.removeAttribute("aria-invalid"); x.removeAttribute("aria-describedby"); });
+    (el.closest(".gv-two, .gv-add") || el.closest(".gv-field, .gv-set")).after(box);
+    ui.showError(box, msg, form);
+    if (typed) { el.setAttribute("aria-invalid", "true"); el.setAttribute("aria-describedby", box.id); }
+    form.addEventListener("input", () => { el.removeAttribute("aria-invalid"); el.removeAttribute("aria-describedby"); }, { once: true });
+    el.focus({ preventScroll: true }); (typed ? el : box).scrollIntoView({ block: "center" });
+  }
   const wireLang = () => on("[data-lang]", el => { box.lang = Number(el.dataset.lang); saveBox(box); render(ui); const b = $(`[data-lang="${box.lang}"]`); if (b) b.focus(); });
 
   function render(u, route = document.body.dataset.route) {
@@ -159,7 +169,8 @@ const GIVE_UI = (function () {
       <h1>${n ? t("Sedap!", "Well cooked.") : t("Kotak kosong.", "The box is empty.")}</h1>
       <p class="lead">${n ? t(`Tinggal ${list(box.box.map(nameOf).map(plain))}. Seterusnya: ${n.d.n[0]}.`, `Still in the box: ${list(box.box.map(nameOf).map(plain))}. Next up: ${n.d.n[1]}.`) : t(`Semua ${total} bahan sudah dimasak.`, total > 1 ? `All ${total} foods got cooked.` : "It all got cooked.")}</p>
       <div class="gv-acts">${n ? `<a class="gv-go" href="${cookHref(n)}">${t("Lihat yang seterusnya", "See the next one")}</a>` : `<button type="button" class="gv-go" id="gv-new">${t("Kotak baharu", "Start a new box")}</button>`}
-      <button type="button" class="gv-quiet" id="gv-left">${t("Masih ada baki", "Some is left over")}</button></div>`, !box.lang);
+      <button type="button" class="gv-quiet" id="gv-left">${t("Masih ada baki", "Some is left over")}</button></div>
+      <p class="gv-links"><a href="#start">${t("Kembali ke permulaan", "Back to the start")}</a></p>`, !box.lang);
     const fresher = $("#gv-new"); if (fresher) fresher.addEventListener("click", () => { box = { ...box, box: [], soft: [], skip: [], total: 0 }; saveBox(box); undo = null; location.hash = "#box"; });
     $("#gv-left").addEventListener("click", once(() => { box.box = undo.box; box.soft = undo.soft; saveBox(box); undo = null; location.hash = "#box?v=dishes"; }));
   }
@@ -246,7 +257,7 @@ const GIVE_UI = (function () {
       $("#jom-rule").textContent = packed ? "Check the expiry date first. A time that has already passed today means tomorrow." : `Cooked food shouldn't stay at room temperature for more than ${JOM_HOURS} hours, so a post can't run longer than that. Keep it covered.`;
     };
     $$("[name=kind]").forEach(r => r.addEventListener("change", rule)); rule();
-    const form = $("#jom-form"), val = id => $(id).value, err = (msg, id) => { ui.showError($("#jom-error"), msg, form); if (id) $(id).focus(); };
+    const form = $("#jom-form"), val = id => $(id).value, err = (msg, id) => wrong($("#jom-error"), msg, form, id);
     form.addEventListener("submit", e => {
       e.preventDefault();
       const food = giveText(val("#jom-food"), 60), where = giveText(val("#jom-where"), 80), n = Number(val("#jom-n")), halal = form.querySelector("[name=halal]:checked"), has = [...form.querySelectorAll("[name=has]:checked")].map(c => c.value), unsure = $("#jom-unsure").checked;
@@ -255,10 +266,10 @@ const GIVE_UI = (function () {
       if (!where) return err("Say where people can collect it.", "#jom-where");
       const time = jomTimes(val("#jom-cooked"), val("#jom-until"), new Date(), kind());
       if (time.error) return err(time.error, /cooked|hours ago/.test(time.error) && !/earlier time/.test(time.error) ? "#jom-cooked" : "#jom-until");
-      if (!halal) return err("Say if it's halal. “Not sure” is fine.");
-      if (!has.length && !unsure) return err("Tick what's in it, or tick “I'm not sure”. Someone's allergy may depend on it.");
+      if (!halal) return err("Say if it's halal. “Not sure” is fine.", "[name=halal]");
+      if (!has.length && !unsure) return err("Tick what's in it, or tick “I'm not sure”. Someone's allergy may depend on it.", "[name=has]");
       const s = packPost({ kind: kind(), food, n, where, ...time, halal: halal.value, has, unsure, by: val("#jom-by") });
-      if (!s) return err("Something in the post isn't right. Check each answer.");
+      if (!s) return err("Something in the post isn't right. Check each answer.", "#jom-food");
       const j = loadJom(); if (old) j.mine = j.mine.filter(x => x !== from); j.mine.unshift(s); j.last = { by: val("#jom-by"), where }; saveJom(j); location.hash = `#jom?mine=${s}${old ? "&fixed=1" : ""}`;
     });
   }
@@ -399,9 +410,10 @@ const GIVE_UI = (function () {
       });
       $$("[data-q]").forEach(el => el.addEventListener("change", () => { const n = Number(el.value), i = c.items[Number(el.dataset.q)]; if (Number.isInteger(n) && n >= 0 && n <= 999) { i.q = n; save(); } items(); }));
     };
+    const err = (msg, id) => wrong($("#dp-error"), msg, $("#dp-form"), id);
     const add = raw => {
-      const n = giveText(raw, 32); if (!n) return $("#dp-new").focus();
-      if (c.items.length >= DAPUR_ITEMS) return ui.showError($("#dp-error"), `A list holds up to ${DAPUR_ITEMS} kinds of food.`, $("#dp-form"));
+      const n = giveText(raw, 32); if (!n) return err("Type the food first.", "#dp-new");
+      if (c.items.length >= DAPUR_ITEMS) return err(`A list holds up to ${DAPUR_ITEMS} kinds of food.`, "#dp-new");
       if (!c.items.some(i => i.n.toLowerCase() === n.toLowerCase())) c.items.push({ n, q: 1 });
       save(); items(); $("#dp-new").value = ""; ui.say(`${n} added`); const last = $(`[data-i="${c.items.findIndex(i => i.n.toLowerCase() === n.toLowerCase())}"][data-by="1"]`); if (last) last.focus();
     };
@@ -411,7 +423,7 @@ const GIVE_UI = (function () {
     ["name", "where", "open", "phone"].forEach(k => $(`#dp-${k}`).addEventListener("change", e => { c[k] = e.target.value; save(); }));
     $("#dp-form").addEventListener("submit", e => {
       e.preventDefault();
-      const val = k => $(`#dp-${k}`).value, err = (m, id) => { ui.showError($("#dp-error"), m, $("#dp-form")); $(id).focus(); };
+      const val = k => $(`#dp-${k}`).value;
       Object.assign(c, { name: giveText(val("name"), 40), where: giveText(val("where"), 80), open: giveText(val("open"), 60).replace(/\.$/, ""), phone: val("phone"), day: toKey(new Date()) });
       if (!c.name) return err("Give the cupboard a name.", "#dp-name");
       if (!c.where) return err("Say where it is.", "#dp-where");
