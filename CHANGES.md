@@ -4,6 +4,9 @@
 - **Masak Apa** (`#box`): tap what came in a donated box, what's soft and what's in the kitchen. 18 foods, 24 dishes, and general instructions for anything else. The dishes use everything in the box, with what spoils first at the top, and say when they bring in egg, fish, wheat or soy. Recipe cards print two to a row in both languages, with a QR code that fills in the same box.
 - **Jom Habis** (`#jom`): a post about leftover food, sent as a link or QR code. It counts down, shows allergens and halal status, warns about your own allergies, and can't run past four hours after cooking. Bread, fruit and packed food can run until tomorrow. A mistake can be put right and sent again.
 - **Dapur** (`#dapur`): a food cupboard's list with a poster for the door. Students pick what they need and ask in a private WhatsApp message. The message carries a link that takes the items off the list once they're collected. A list older than three days says so.
+- "Something else instead" swaps a dish you don't like or can't make, as long as the whole box still gets cooked. A second volunteer can take on a cupboard from its link, an old code never replaces a newer list, and the next leftover post already knows the club and place.
+- An About page says who made it, what it keeps and where the safety advice comes from. Shared links show a picture and title.
+- 50 KB of styles that no screen used are gone.
 - There is still no server. Posts and lists travel inside their own links (`js/give.js`), everything read from a link is checked and shown as text, and the QR codes are made on the device.
 - New drawings (`js/giveart.js`): 18 foods whole and cut, a box and a pan that show exactly what's in them, and a cupboard.
 - The landing page, menu, walkthrough and app shortcuts lead with the three parts. Offline cache bumped to `makan-v19`.

@@ -47,7 +47,7 @@ p, .lead { text-wrap: pretty; }
 .num, .t-value, .pick-price, .pg-price { font-variant-numeric: tabular-nums; }
 
 /* ---------- cards: one surface, a little depth ---------- */
-.card, .pick-card, .meal-tile, .total, .collection-filters, .home-quick-menu, .opt, .alt-card {
+.card, .pick-card, .meal-tile, .total, .collection-filters, .home-quick-menu, .opt {
   border-color: var(--card-edge);
   box-shadow: var(--card-shadow);
 }
@@ -58,7 +58,7 @@ p, .lead { text-wrap: pretty; }
 .pg-cell { box-shadow: 0 1px 0 rgba(36, 61, 48, .04); }
 
 /* ---------- one press language ---------- */
-.btn, .chip span, .slot-pill, .quick-mood, .pg-cell, .tabs a, .tabs-inline a, .tabbar a, .tabbar button, .meal-tile, .learn-tile, .tool {
+.btn, .chip span, .slot-pill, .quick-mood, .pg-cell, .tabs a, .tabs-inline a, .tabbar a, .tabbar button, .meal-tile {
   transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease, color var(--motion-fast) ease,
     box-shadow var(--motion-standard) ease, transform var(--motion-fast) var(--ease-press);
 }
@@ -126,9 +126,6 @@ p, .lead { text-wrap: pretty; }
   /* Collection: the long controls get the full width */
   .app-shell .collection-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .collection-filters label:has(#meal-search), .collection-filters label:has(#meal-sort) { grid-column: 1 / -1; }
-
-  .app-shell .section-masthead { padding-bottom: 18px; margin-bottom: 20px; }
-  .section-masthead h1 { font-size: 2.2rem; }
 }
 
 /* ---------- tablets (761 to 1100 px, portrait and landscape) ---------- */
@@ -150,8 +147,8 @@ p, .lead { text-wrap: pretty; }
    cue); lifted cards and tiles keep a transparent strip under them so the pointer stays inside. */
 @media (hover: hover) and (pointer: fine) {
   .btn:hover { transform: none; }
-  .meal-tile, .tool, .quick-mood { position: relative; }
-  .feature-card:hover::after, .meal-tile:hover::after, .learn-tile:hover::after, .tool:hover::after, .quick-mood:hover::after {
+  .meal-tile, .quick-mood { position: relative; }
+  .meal-tile:hover::after, .quick-mood:hover::after {
     content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 8px;
   }
 }

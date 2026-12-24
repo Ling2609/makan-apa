@@ -237,3 +237,45 @@ test("something that isn't on the list still gets cooked, and the risky ones say
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test("don't like a dish? another one uses the same food, until there isn't one, and they can all come back", async () => {
+  const { page, ctx, errors } = await open("#box?f=bayam,tomato");
+  await page.waitForSelector(".gv-pick"); await page.goto(env.url("app.html#box?v=dishes"));
+  await page.click(".gv-first");
+  const seen = [];
+  for (let i = 0; i < 6; i++) {
+    await page.waitForSelector("#gv-cooked"); await settle(page);
+    seen.push(await page.textContent("h1"));
+    if (!await page.locator("#gv-swap").count()) break;
+    await page.click("#gv-swap"); await page.waitForFunction(old => document.querySelector("h1").textContent !== old, seen[i]);
+  }
+  assert.ok(seen.length > 1 && new Set(seen).size === seen.length, `dishes offered: ${seen}`);
+  await page.click(".decide-back"); await page.waitForSelector("#gv-unskip"); await settle(page); await page.click("#gv-unskip");
+  await page.waitForFunction(() => !document.querySelector("#gv-unskip"));
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("a second volunteer takes on the cupboard from its link, and an old code never replaces a newer list", async () => {
+  const { page, ctx, errors } = await open(`#dapur?c=${cupboard()}`);
+  await page.waitForSelector("#dp-mine"); await page.click("#dp-mine"); await page.click("#dp-yes");
+  await page.waitForSelector("#dp-form");
+  assert.deepEqual([await page.inputValue("#dp-name"), await page.inputValue("[data-q='0']"), await page.inputValue("#dp-phone")], ["Dapur APU", "6", "+60123456789"]);
+  await page.goto(env.url(`app.html#dapur?c=${cupboard({ day: "2026-12-01", items: [{ n: "Oats", q: 1 }] })}`));
+  await page.waitForSelector("text=You have a newer list");
+  await page.click("text=Open it"); await page.waitForSelector("text=Updated today");
+  assert.match(await page.textContent(".gv-stock"), /Rice/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("the next leftover post already knows the club and the place; About says who made it and what it keeps", async () => {
+  const { page, ctx, errors } = await open("#jom", { storage: { "ma-jom": JSON.stringify({ last: { by: "Photo <b>Club</b>", where: "Block B" } }) } });
+  await page.click("a[href='#jom?new=1']"); await page.waitForSelector("#jom-form");
+  assert.deepEqual([await page.inputValue("#jom-by"), await page.inputValue("#jom-where"), await page.inputValue("#jom-food")], ["Photo <b>Club</b>", "Block B", ""]);
+  await page.goto(env.url("app.html#start")); await page.click("a[href='#about']"); await page.waitForSelector(".gv-about");
+  assert.match(await page.textContent(".gv-about"), /isn't an official service.*Everything stays on your phone/s);
+  await checkScreen(page, "about");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

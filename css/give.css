@@ -216,3 +216,6 @@
 .gv-care li { padding: 13px 0; border-top: 1.5px solid rgba(36, 61, 48, .22); line-height: 1.45; }
 .gv-two.one { grid-template-columns: minmax(0, 1fr); }
 .gv .lead + .gv-stock { margin-top: 18px; }
+.gv-cook-how .gv-quiet { width: 100%; margin-top: 10px; }
+.app-shell .page.gv-about { max-width: 720px; justify-content: flex-start; }
+.gv-about .gv-lang { margin-top: 8px; } .gv-about p { margin: 0 0 10px; line-height: 1.55; } .gv-about p a { color: inherit; font-weight: 600; }

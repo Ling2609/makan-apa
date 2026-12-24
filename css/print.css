@@ -2,7 +2,7 @@
 @page { size: A4; margin: 12mm; }
 * { background: transparent !important; color: #000 !important; box-shadow: none !important; text-shadow: none !important; }
 body { font-size: 10pt; line-height: 1.35; padding: 0 !important; }
-.topbar, .tabbar, .skip-link, .btn, .btn-row, .plan-actions, .banner, dialog, .hud, .plan-days, .week-rail, #announcer,
+.topbar, .tabbar, .skip-link, .btn, .btn-row, .plan-actions, .banner, dialog, .plan-days, #announcer,
 .screen-only, .ifthen form, .setup-line .btn, .src, .tick-row input, .have-btn, .lead, .plan-grid-wrap > .small { display: none !important; }
 .page { padding: 0; max-width: none; }
 h1 { font-size: 16pt; margin: 0 0 2pt; }
@@ -23,7 +23,6 @@ h2, .section-title, .card-title { font-size: 12pt; margin: 8pt 0 3pt; }
 .pg-price { font-weight: 400; font-size: 7pt; }
 .pg-day { font-size: 8.5pt; padding: 0; }
 .pg-slot { font-size: 8pt; }
-.plan-cards { display: grid !important; grid-template-columns: 1fr 1fr; gap: 6pt; margin-top: 6pt; }
 .card { border: 1px solid #000; border-radius: 0; padding: 5pt; break-inside: avoid; }
 .prep-list > li { padding: 2pt 0; }
 .steps { font-size: 8pt; }

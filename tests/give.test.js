@@ -46,7 +46,7 @@ test("a dish says when it brings in egg, fish, wheat or soy", () => {
 });
 
 test("a saved box keeps only foods it knows", () => {
-  assert.deepEqual(G.validateBox({ box: ["bayam", "bayam", "constructor", 4, "<b>"], soft: ["bayam", "labu"], home: ["telur", "x"], total: 99, lang: 0 }), { box: ["bayam"], soft: ["bayam"], home: ["telur"], total: 1, lang: 0 });
+  assert.deepEqual(G.validateBox({ box: ["bayam", "bayam", "constructor", 4, "<b>"], soft: ["bayam", "labu"], home: ["telur", "x"], total: 99, lang: 0 }), { box: ["bayam"], soft: ["bayam"], home: ["telur"], skip: [], total: 1, lang: 0 });
   [null, [], "x", { box: "bayam" }].forEach(v => assert.deepEqual(G.validateBox(v).box, []));
 });
 
@@ -92,7 +92,7 @@ test("a post warns about this person's own allergies and food rules", () => {
 
 test("finished posts and damaged ones drop out of the list on their own", () => {
   const live = G.packPost(post()), old = G.packPost(post({ cooked: NOW - 200, until: NOW - 1 }));
-  assert.deepEqual(G.validateJom({ seen: [live, live, old, "x", 5], mine: "x" }, NOW), { seen: [live], mine: [] });
+  assert.deepEqual(G.validateJom({ seen: [live, live, old, "x", 5], mine: "x" }, NOW), { seen: [live], mine: [], last: { by: "", where: "" } });
 });
 
 test("a cupboard's list survives its link, leaves out what's run out, and keeps one line for each food", () => {
@@ -156,4 +156,13 @@ test("a request takes exactly what was collected off the list, and never goes be
 test("anything that isn't on the list has a way to cook it, in both languages", () => {
   G.BOX_OTHER.forEach(o => { assert.equal(o.n.length, 2); assert.equal(o.s.length, 2); assert.match(GiveArt.icon(o.art), /^<svg/); });
   G.BOX_CARE.forEach(c => assert.equal(c.length, 2));
+});
+
+test("a dish that's turned down is never suggested again, and the rest of the plan still works", () => {
+  FOODS.forEach(f => {
+    const first = G.planBox([f], [], KITCHEN).meals[0].d.id, next = G.planBox([f], [], KITCHEN, [first]);
+    assert.ok(next.meals.every(m => m.d.id !== first));
+    assert.equal(next.left.length + next.meals.flatMap(m => m.use).length, 1, "cooked another way, or handed back as left over");
+  });
+  assert.deepEqual(G.validateBox({ box: ["bayam"], skip: ["supbayam", "x", 3] }).skip, ["supbayam"]);
 });

@@ -104,7 +104,7 @@
 
   function setTitle(route) {
     // The browser tab names the screen you are on
-    const TITLES = { setup: "Set up", box: "Masak Apa", jom: "Jom Habis", dapur: "Dapur", campus: "APU cafeteria", tahan: "Tahan", collection: "Meal collection", day: "My day", cook: "Cook", usuals: "My usual places", pick: "Pick with details", friends: "Eating with friends", plan: "Plan", today: "Today" };
+    const TITLES = { setup: "Set up", box: "Masak Apa", jom: "Jom Habis", dapur: "Dapur", about: "About", campus: "APU cafeteria", tahan: "Tahan", collection: "Meal collection", day: "My day", cook: "Cook", usuals: "My usual places", pick: "Pick with details", friends: "Eating with friends", plan: "Plan", today: "Today" };
     document.title = (TITLES[route] ? TITLES[route] + " · " : "") + "Makan Apa?";
   }
 

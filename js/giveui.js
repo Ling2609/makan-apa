@@ -5,7 +5,7 @@
 // =============================================================
 /* global GiveArt, FoodArt, BOX_FOODS, BOX_KITCHEN, BOX_DISHES, planBox, boxSteps, boxContains, BOX_OTHER, BOX_CARE, loadBox, saveBox, allergenName, JOM_HOURS, JOM_ALLERGENS, packPost, readPost, jomTimes, jomWarnings,
    giveNow, loadJom, saveJom, loadDapur, saveDapur, validateCupboard, packCupboard, readCupboard, packGive, readGive, takeOff, givePhone, giveText, giveQr, DAPUR_ITEMS, toKey */
-const GIVE_ROUTES = ["start", "box", "jom", "dapur"];
+const GIVE_ROUTES = ["start", "box", "jom", "dapur", "about"];
 const GIVE_UI = (function () {
   "use strict";
   let ui = null, timer = null, box = null, fresh = false, undo = null;
@@ -28,7 +28,7 @@ const GIVE_UI = (function () {
 
   function render(u, route = document.body.dataset.route) {
     ui = u; clearInterval(timer); box = loadBox();
-    if (route === "box") boxRoute(); else if (route === "jom") jomRoute(); else if (route === "dapur") dapurRoute(); else start();
+    if (route === "box") boxRoute(); else if (route === "jom") jomRoute(); else if (route === "dapur") dapurRoute(); else if (route === "about") about(); else start();
   }
 
   // ---------- the first screen ----------
@@ -42,14 +42,26 @@ const GIVE_UI = (function () {
         ${row("#dapur", "d-dapur", GiveArt.shelf(9), t("Saya perlukan barang makanan", "I need groceries"), t("Almari makanan percuma di kampus", "Free food cupboards on campus"))}
         ${row("#campus", "d-cafe", FoodArt.plate({ id: "chickenrice" }), t("Saya lapar di APU", "I'm hungry at APU"), t("Apa ada di kafeteria untuk duit anda", "What the cafeteria has for your money"))}
         ${row("#tahan", "d-tahan", FoodArt.plate({ id: "ecoriceegg" }), t("Duit saya hampir habis", "My money is running out"), t("Makan setiap hari hingga duit masuk", "Eat every day until more comes in"))}
-      </ul>`, !box.lang);
+      </ul>
+      <p class="gv-links"><a href="#about">${ui.icon("info")} ${t("Tentang aplikasi ini", "About this app")}</a></p>`, !box.lang);
+    wireLang();
+  }
+  function about() {
+    const out = (href, label) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+    show("gv-start gv-about", `${back("#start", t("Mula", "Start"))}${langNav()}<h1>${t("Tentang aplikasi ini", "About this app")}</h1>
+      <h2>${t("Siapa yang buat", "Who made it")}</h2><p>${t("Seorang pelajar, Low Wei Ling. Ia percuma. Ia bukan perkhidmatan rasmi APU atau mana-mana bank makanan.", "A student, Low Wei Ling. It's free. It isn't an official service of APU or any food bank.")}</p>
+      <h2>${t("Apa yang disimpan", "What it keeps")}</h2><p>${t("Semuanya kekal dalam telefon anda. Tiada akaun dan tiada penjejakan. Pautan yang anda kongsi membawa apa yang anda taip, jadi sesiapa yang ada pautan itu boleh membacanya.", "Everything stays on your phone. There's no account and no tracking. A link you share carries what you typed, so anyone who has it can read it.")}</p>
+      <h2>${t("Keselamatan makanan", "Food safety")}</h2><p>${t(`Makanan yang dimasak tidak patut berada pada suhu bilik lebih daripada ${JOM_HOURS} jam. Dua jam lebih selamat. Jika ragu, buang.`, `Cooked food shouldn't be at room temperature for more than ${JOM_HOURS} hours, and two is safer. If you aren't sure about it, throw it away.`)} ${out("https://www.utusan.com.my/gaya/kesihatan/2026/03/keselamatan-makanan-tanggungjawab-bersama-di-aidilfitri/", t("Kementerian Kesihatan Malaysia", "Ministry of Health Malaysia"))}, ${out("https://www.who.int/europe/news-room/fact-sheets/item/public-health-advice-on-food-safety-during-summer", "WHO")}</p>
+      <p>${t("Maklumat halal dan alahan datang daripada orang yang berkongsi makanan. Tanya mereka jika ia penting bagi anda.", "Halal and allergy details come from the person sharing the food. Ask them if it matters to you.")}</p>
+      <h2>${t("Resipi", "Recipes")}</h2><p>${t("Masakan rumah yang ringkas, bukan nasihat perubatan.", "Simple home cooking, not medical advice.")}</p>
+      <h2>${t("Ada yang salah?", "Something wrong?")}</h2><p>${out("https://github.com/Ling2609/makan-apa/issues", t("Beritahu di GitHub", "Report it on GitHub"))}</p>`, !box.lang);
     wireLang();
   }
 
   // =============================================================
   // MASAK APA
   // =============================================================
-  const meals = () => planBox(box.box, box.soft, box.home).meals;
+  const meals = () => planBox(box.box, box.soft, box.home, box.skip).meals;
   const panArt = m => m.d.art || m.use.concat(m.extra.filter(h => ["telur", "bilis", "sardin"].includes(h)));
   const pan = (m, drop) => GiveArt.pan(panArt(m), m.d.base, drop);
   const drops = () => { const f = fresh; fresh = false; return f; };
@@ -58,7 +70,7 @@ const GIVE_UI = (function () {
     // The QR code on a printed card: start with what that box had in it
     if (f !== null) {
       const ids = [...new Set(f.split(","))].filter(id => Object.prototype.hasOwnProperty.call(BOX_FOODS, id));
-      if (ids.length) { box = { ...box, box: ids, soft: [], total: ids.length }; saveBox(box); }
+      if (ids.length) { box = { ...box, box: ids, soft: [], skip: [], total: ids.length }; saveBox(box); }
       try { history.replaceState(null, "", "#box"); } catch (e) { /* the address keeps the list, which does no harm */ }
       return pick();
     }
@@ -83,7 +95,7 @@ const GIVE_UI = (function () {
     label();
     on("[data-food]", el => {
       const id = el.dataset.food, add = !box.box.includes(id);
-      box.box = add ? box.box.concat(id) : box.box.filter(x => x !== id); box.soft = box.soft.filter(x => box.box.includes(x)); box.total = box.box.length; saveBox(box);
+      box.box = add ? box.box.concat(id) : box.box.filter(x => x !== id); box.soft = box.soft.filter(x => box.box.includes(x)); box.skip = []; box.total = box.box.length; saveBox(box);
       el.setAttribute("aria-pressed", add); $("#crate").innerHTML = GiveArt.crate(box.box);
       const put = add && $(`[data-in="${id}"]`); if (put) put.classList.add("new");
       label();
@@ -105,7 +117,7 @@ const GIVE_UI = (function () {
       <h2>${t("Apa ada di dapur?", "What is in your kitchen?")}</h2><p>${t("Jangan pilih apa yang keluarga anda tidak boleh makan. Tiada pun tidak mengapa.", "Leave out anything your family can't eat. None of these is fine too.")}</p>
       <div class="gv-opts">${Object.keys(BOX_KITCHEN).map(id => opt("home", id, box.home.includes(id), "")).join("")}</div>
       <button type="button" class="gv-go" id="gv-next">${t("Apa boleh masak?", "What can I cook?")}</button>`, !box.lang);
-    ["soft", "home"].forEach(k => on(`[data-${k}]`, el => { const id = el.dataset[k]; box[k] = box[k].includes(id) ? box[k].filter(x => x !== id) : box[k].concat(id); saveBox(box); el.setAttribute("aria-pressed", box[k].includes(id)); }));
+    ["soft", "home"].forEach(k => on(`[data-${k}]`, el => { const id = el.dataset[k]; box[k] = box[k].includes(id) ? box[k].filter(x => x !== id) : box[k].concat(id); box.skip = []; saveBox(box); el.setAttribute("aria-pressed", box[k].includes(id)); }));
     $("#gv-next").addEventListener("click", () => { fresh = true; location.hash = "#box?v=dishes"; });
   }
   function why(m) {
@@ -119,17 +131,22 @@ const GIVE_UI = (function () {
       <h1>${n > 1 ? t(`${n} hidangan daripada kotak ini.`, `${n} dishes from this box.`) : t("Satu hidangan daripada kotak ini.", "One dish from this box.")}</h1>
       <div class="gv-meals"><a class="gv-first" href="${cookHref(a)}">${pan(a, drops())}<span><strong>${a.d.n[box.lang]}</strong><small>${why(a)}. ${a.d.min} ${t("minit", "minutes")}.</small></span></a>
       ${rest.length ? `<ul class="gv-rows">${rest.map(m => `<li><a class="gv-row" href="${cookHref(m)}">${pan(m)}<span><em>${why(m)}</em><strong>${m.d.n[box.lang]}</strong><small>${list(m.use.map(nameOf).map(plain))}</small></span></a></li>`).join("")}</ul>` : ""}</div>
-      <p class="gv-small">${t("Susunan ini panduan umum. Periksa sayur anda sebelum memasak.", "The order is a general guide. Check your vegetables before you cook.")}</p>`, !box.lang);
+      <p class="gv-small">${t("Susunan ini panduan umum. Periksa sayur anda sebelum memasak.", "The order is a general guide. Check your vegetables before you cook.")}</p>
+      ${box.skip.length ? `<p class="gv-links"><button type="button" id="gv-unskip">${ui.icon("back")} ${t("Tunjuk semula hidangan yang ditolak", "Bring back the dishes I turned down")}</button></p>` : ""}`, !box.lang);
+    const un = $("#gv-unskip"); if (un) un.addEventListener("click", once(() => { box.skip = []; saveBox(box); render(ui); refocus(); }));
   }
   function cook(m) {
-    const has = boxContains(m);
+    // Offered only while everything in the box can still be cooked without this dish
+    const has = boxContains(m), others = planBox(box.box, box.soft, box.home, box.skip.concat(m.d.id)), swap = others.left.length ? null : others.meals.find(x => x.use.includes(m.use[0]));
     show("gv-gold gv-cook", `${back("#box?v=dishes", t("Semua hidangan", "All the dishes"))}
       <div class="gv-cook-pan">${pan(m, true)}</div>
       <div class="gv-cook-how"><h1>${m.d.n[box.lang]}</h1>
       <ul class="gv-with">${m.use.map(id => `<li>${GiveArt.icon(id)}${nameOf(id)}</li>`).join("")}${m.extra.map(id => `<li class="text">${nameOf(id)}</li>`).join("")}</ul>
       <ol class="cook-steps">${boxSteps(m, box.lang).map(s => `<li>${s}</li>`).join("")}</ol>
       ${has.length ? `<p class="gv-small">${t("Mengandungi", "Contains")}: ${has.map(a => ui.esc(t({ egg: "telur", fish: "ikan", gluten: "gandum", soy: "soya" }[a], allergenName(a).toLowerCase()))).join(", ")}.</p>` : ""}
-      <button type="button" class="gv-go" id="gv-cooked">${t("Sudah masak", "We cooked it")}</button></div>`, !box.lang);
+      <button type="button" class="gv-go" id="gv-cooked">${t("Sudah masak", "We cooked it")}</button>
+      ${swap ? `<button type="button" class="gv-quiet" id="gv-swap">${t("Hidangan lain", "Something else instead")}</button>` : ""}</div>`, !box.lang);
+    if (swap) $("#gv-swap").addEventListener("click", once(() => { box.skip = box.skip.concat(m.d.id); saveBox(box); location.replace(cookHref(swap)); }));
     $("#gv-cooked").addEventListener("click", once(() => {
       undo = { box: box.box.slice(), soft: box.soft.slice() };
       box.box = box.box.filter(v => !m.use.includes(v)); box.soft = box.soft.filter(v => box.box.includes(v)); saveBox(box);
@@ -143,7 +160,7 @@ const GIVE_UI = (function () {
       <p class="lead">${n ? t(`Tinggal ${list(box.box.map(nameOf).map(plain))}. Seterusnya: ${n.d.n[0]}.`, `Still in the box: ${list(box.box.map(nameOf).map(plain))}. Next up: ${n.d.n[1]}.`) : t(`Semua ${total} bahan sudah dimasak.`, total > 1 ? `All ${total} foods got cooked.` : "It all got cooked.")}</p>
       <div class="gv-acts">${n ? `<a class="gv-go" href="${cookHref(n)}">${t("Lihat yang seterusnya", "See the next one")}</a>` : `<button type="button" class="gv-go" id="gv-new">${t("Kotak baharu", "Start a new box")}</button>`}
       <button type="button" class="gv-quiet" id="gv-left">${t("Masih ada baki", "Some is left over")}</button></div>`, !box.lang);
-    const fresher = $("#gv-new"); if (fresher) fresher.addEventListener("click", () => { box = { ...box, box: [], soft: [], total: 0 }; saveBox(box); undo = null; location.hash = "#box"; });
+    const fresher = $("#gv-new"); if (fresher) fresher.addEventListener("click", () => { box = { ...box, box: [], soft: [], skip: [], total: 0 }; saveBox(box); undo = null; location.hash = "#box"; });
     $("#gv-left").addEventListener("click", once(() => { box.box = undo.box; box.soft = undo.soft; saveBox(box); undo = null; location.hash = "#box?v=dishes"; }));
   }
   // One card a dish, in both languages. Recipes here need only what's in the box and oil, onion and salt.
@@ -209,7 +226,7 @@ const GIVE_UI = (function () {
   }
   // from: one of my own posts, opened again to put something right
   function jomForm(from) {
-    const old = loadJom().mine.includes(from) ? readPost(from) : null, now = Math.floor(giveNow()), v = old || { kind: "cooked", food: "", n: 10, where: "", cooked: now - 60, until: now + 60, halal: "", has: [], unsure: false, by: "" }, tick = b => (b ? " checked" : ""), field = (id, label, input, hint) => `<div class="gv-field"><label for="${id}">${label}</label>${hint ? `<small>${hint}</small>` : ""}${input}</div>`;
+    const old = loadJom().mine.includes(from) ? readPost(from) : null, now = Math.floor(giveNow()), last = loadJom().last, v = old || { kind: "cooked", food: "", n: 10, where: last.where, cooked: now - 60, until: now + 60, halal: "", has: [], unsure: false, by: last.by }, tick = b => (b ? " checked" : ""), field = (id, label, input, hint) => `<div class="gv-field"><label for="${id}">${label}</label>${hint ? `<small>${hint}</small>` : ""}${input}</div>`;
     show("gv-clay", `${back("#jom", "Leftovers")}<h1>${old ? "Put it right." : "What's left?"}</h1>
       <form id="jom-form" novalidate>
         <fieldset class="gv-set"><legend>What kind of food?</legend><div class="gv-chips">${[["cooked", "Cooked"], ["packed", "Packed, bread or fruit"]].map(([k, l]) => `<label class="chip"><input type="radio" name="kind" value="${k}"${tick(v.kind === k)}><span>${l}</span></label>`).join("")}</div></fieldset>
@@ -242,7 +259,7 @@ const GIVE_UI = (function () {
       if (!has.length && !unsure) return err("Tick what's in it, or tick “I'm not sure”. Someone's allergy may depend on it.");
       const s = packPost({ kind: kind(), food, n, where, ...time, halal: halal.value, has, unsure, by: val("#jom-by") });
       if (!s) return err("Something in the post isn't right. Check each answer.");
-      const j = loadJom(); if (old) j.mine = j.mine.filter(x => x !== from); j.mine.unshift(s); saveJom(j); location.hash = `#jom?mine=${s}${old ? "&fixed=1" : ""}`;
+      const j = loadJom(); if (old) j.mine = j.mine.filter(x => x !== from); j.mine.unshift(s); j.last = { by: val("#jom-by"), where }; saveJom(j); location.hash = `#jom?mine=${s}${old ? "&fixed=1" : ""}`;
     });
   }
   const postText = (p, s, fixed) => `${fixed ? "Correction. " : ""}Free food: ${p.food}, ${packs(p.n)}\n${p.where}, until ${clock(p.until)}\n${link(`jom?p=${s}`)}`;
@@ -314,14 +331,19 @@ const GIVE_UI = (function () {
   function cupboard(s) {
     const c = readCupboard(s);
     if (!c) { show("gv-leaf gv-end", `<div class="gv-shelf-wrap">${GiveArt.shelf(0)}</div><h1>This link is broken.</h1><p class="lead">Scan the code again, or ask for the whole link.</p><a class="gv-go" href="#dapur">Go to food cupboards</a>`); return; }
-    const d = loadDapur(), key = `${c.name}|${c.where}`.toLowerCase(); d.seen = [s].concat(d.seen.filter(x => { const o = readCupboard(x); return `${o.name}|${o.where}`.toLowerCase() !== key; })); saveDapur(d);
+    const d = loadDapur(), key = x => { const o = readCupboard(x); return `${o.name}|${o.where}`.toLowerCase(); }, have = d.seen.find(x => key(x) === key(s));
+    // An old link or printed code never replaces a newer list
+    const newer = have && readCupboard(have).day > c.day ? have : null;
+    if (!newer) { d.seen = [s].concat(d.seen.filter(x => key(x) !== key(s))); saveDapur(d); }
     const want = new Map(), old = dayGapFrom(c.day) > 3;
     show("gv-leaf", `${back("#dapur", "Food cupboards")}
       <div class="gv-shelf-wrap">${GiveArt.shelf(c.items.length)}</div>
       <h1>${ui.esc(c.name)}</h1><p class="lead">${ui.esc(c.where)}${c.open ? `. Open ${ui.esc(c.open)}` : ""}.</p>
-      <p class="gv-note">${updated(c.day)}.${old ? " Some of it may be gone, so ask first." : ""}</p>
+      <p class="gv-note">${updated(c.day)}.${old ? " Some of it may be gone, so ask first." : ""}${newer ? ` You have a newer list. <a href="#dapur?c=${newer}">Open it</a>.` : ""}</p>
       ${c.items.length ? `<h2>What do you need?</h2><ul class="gv-stock">${c.items.map((i, k) => `<li><span><strong>${ui.esc(i.n)}</strong><small>${i.q} there</small></span><span class="gv-count-by"><button type="button" data-k="${k}" data-by="-1" aria-label="One less ${ui.esc(i.n)}" disabled>−</button><output id="want-${k}" aria-label="${ui.esc(i.n)} wanted">0</output><button type="button" data-k="${k}" data-by="1" aria-label="One more ${ui.esc(i.n)}">+</button></span></li>`).join("")}</ul>
-      <div class="gv-acts" id="ask"></div><p class="gv-small" id="gv-copied" role="status"></p><p class="gv-small">${c.phone ? "Only the person who runs the cupboard sees your message. " : ""}This app keeps no record of what you ask for.</p>` : `<p class="lead">It's empty right now.</p><a class="gv-go" href="#tahan?food=1">See other free food</a>`}`);
+      <div class="gv-acts" id="ask"></div><p class="gv-small" id="gv-copied" role="status"></p><p class="gv-small">${c.phone ? "Only the person who runs the cupboard sees your message. " : ""}This app keeps no record of what you ask for.</p>` : `<p class="lead">It's empty right now.</p><a class="gv-go" href="#tahan?food=1">See other free food</a>`}
+      <p class="gv-links"><button type="button" id="dp-mine">${ui.icon("users")} I look after this cupboard</button></p>`);
+    $("#dp-mine").addEventListener("click", () => ui.openSheet("Look after this cupboard?", `<p>This phone gets its own copy of the list, so you can update it and print the code.</p>${d.mine && d.mine.name && d.mine.name.toLowerCase() !== c.name.toLowerCase() ? `<p>It replaces <strong>${ui.esc(d.mine.name)}</strong>, which is on this phone now.</p>` : ""}<p>If more than one of you does this, send each other the new link after every change.</p><div class="sheet-actions"><button type="button" class="btn" id="dp-yes">Yes, I look after it</button></div>`, root => root.querySelector("#dp-yes").addEventListener("click", () => { d.mine = c; saveDapur(d); ui.closeSheet(); location.hash = "#dapur?run=1"; })));
     if (!c.items.length) return;
     const at = giveNow(), text = () => { const l = [...want].filter(([, n]) => n).map(([k, n]) => ({ n: c.items[k].n, q: n })); return `Hi, may I collect from ${c.name}: ${enList(l.map(i => `${i.q} x ${i.n}`))}? When can I come?\n\nFor whoever runs it: open this after I collect, to take it off your list.\n${link(`dapur?give=${packGive(c.name, l, at)}`)}`; };
     const ask = () => {

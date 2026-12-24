@@ -69,9 +69,9 @@ const BOX_DISHES = [
   { id: "tumis", n: ["Tumis sayur", "Fried vegetables"], must: [], any: ["kacang", "lobak", "tomato", "bendi", "terung", "kubis", "sawi", "bayam", "kangkung", "brokoli", "bungakubis", "jagung"], home: [], nice: ["telur"], base: "dry", min: 15,
     s: [["Potong {v}.", "Cut the {v}."], ["Tumis bawang putih dalam sedikit minyak.", "Fry garlic in a little oil."], ["Masukkan sayur yang keras dahulu, kemudian yang lembut.", "Add the hard vegetables first, then the soft ones."], ["Goreng telur di tepi kuali hingga masak.", "Fry the eggs at the side of the pan until cooked.", "telur"], ["Tambah garam. Angkat apabila lembut.", "Add salt. Take it off when soft."]] }
 ];
-// Which meals, in which order, so that what spoils first is eaten first
-function planBox(box, soft = [], home = []) {
-  let left = box.slice(); const out = [], seen = new Set();
+// Which meals, in which order, so that what spoils first is eaten first. skip: dishes this family said no to
+function planBox(box, soft = [], home = [], skip = []) {
+  let left = box.slice(); const out = [], seen = new Set(skip);
   const w = v => soft.includes(v) ? 6 : [0, .8, 1.7, 3][BOX_FOODS[v][2]];
   while (left.length && out.length < 18) {
     let best = null, top = -1;
@@ -119,7 +119,7 @@ const BOX_KEY = "ma-box";
 function validateBox(raw) {
   const r = giveObj(raw) ? raw : {}, ids = (a, from) => (Array.isArray(a) ? [...new Set(a.filter(x => typeof x === "string" && Object.prototype.hasOwnProperty.call(from, x)))] : []);
   const box = ids(r.box, BOX_FOODS);
-  return { box, soft: ids(r.soft, BOX_FOODS).filter(v => box.includes(v)), home: ids(r.home, BOX_KITCHEN), total: Number.isInteger(r.total) && r.total > 0 && r.total <= Object.keys(BOX_FOODS).length ? Math.max(r.total, box.length) : box.length, lang: r.lang === 0 ? 0 : 1 };
+  return { box, soft: ids(r.soft, BOX_FOODS).filter(v => box.includes(v)), home: ids(r.home, BOX_KITCHEN), skip: Array.isArray(r.skip) ? BOX_DISHES.map(d => d.id).filter(id => r.skip.includes(id)) : [], total: Number.isInteger(r.total) && r.total > 0 && r.total <= Object.keys(BOX_FOODS).length ? Math.max(r.total, box.length) : box.length, lang: r.lang === 0 ? 0 : 1 };
 }
 const loadBox = () => validateBox(storeGet(BOX_KEY, null));
 const saveBox = b => storeSet(BOX_KEY, validateBox(b));
@@ -189,7 +189,8 @@ function jomWarnings(p, diet) {
 }
 function validateJom(raw, now) {
   const r = giveObj(raw) ? raw : {}, live = a => (Array.isArray(a) ? [...new Set(a)].filter(t => { const p = readPost(t); return p && p.until > now; }).slice(0, 20) : []);
-  return { seen: live(r.seen), mine: live(r.mine) };
+  const last = giveObj(r.last) ? r.last : {}; // who shared and where, to fill in the next post
+  return { seen: live(r.seen), mine: live(r.mine), last: { by: giveText(last.by, 40), where: giveText(last.where, 80) } };
 }
 const giveNow = () => Date.now() / 60000;
 const loadJom = () => validateJom(storeGet(JOM_KEY, null), giveNow());
