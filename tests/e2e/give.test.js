@@ -111,12 +111,56 @@ test("a club posts leftovers: every question is asked, then a link, a code and a
   const link = text.match(/http\S+/)[0];
   assert.equal(await page.locator(".gv-poster img").count(), 0, "typed markup stays text");
   await settle(page); await page.click("#jom-gone");
+  await page.fill("#jom-left-n", "13"); await page.click("#jom-left-form button[type=submit]");
+  assert.match(await page.textContent("#jom-left-error"), /0 to 12/);
+  await page.fill("#jom-left-n", "0"); await page.click("#jom-left-form button[type=submit]");
   await page.waitForSelector(".gv-end");
+  assert.match(await page.textContent("h1"), /None of it was binned/);
   assert.match(await wa(page.locator(".gv-acts a.gv-go")), /All gone: Mee goreng/);
   // Someone in the group opens it on their own phone
   const b = await env.newPage({}); await b.page.clock.setFixedTime(NOW); await b.page.goto(link);
   await b.page.waitForSelector(".gv-post");
   assert.match(await b.page.textContent(".gv-post"), /2 h 0 min left.*Mee goreng <img/s);
+  assert.deepEqual(errors.concat(b.errors), []);
+  await b.ctx.close(); await ctx.close();
+});
+
+test("a club asks people to say they're coming, makes a picture, and keeps a record for its report", async () => {
+  const { page, ctx, errors } = await open("#jom?new=1");
+  await page.waitForSelector("#jom-form");
+  await page.fill("#jom-food", "Nasi lemak"); await page.fill("#jom-n", "3"); await page.fill("#jom-where", "Block B"); await page.fill("#jom-by", "Photography Club");
+  await page.locator("[name=halal][value=yes]").check({ force: true }); await page.locator("[name=has][value=egg]").check({ force: true });
+  await page.fill("#jom-phone", "call me"); await page.click("#jom-form button[type=submit]");
+  assert.match(await page.textContent("#jom-error"), /phone number/); assert.deepEqual(await inView(page, "#jom-error"), SEEN);
+  await page.fill("#jom-phone", "012-345 6789"); await page.click("#jom-form button[type=submit]");
+  await page.waitForSelector(".gv-shared");
+  const link = (await wa(page.locator(".gv-acts a.gv-go"))).match(/http\S+/)[0];
+  // The picture is a real 1080 by 1350 PNG with more than one colour, and it can be saved
+  await settle(page); await page.click("#gv-pic"); await page.waitForSelector("img.gv-pic");
+  const pic = await page.evaluate(async () => { const i = document.querySelector("img.gv-pic"); await i.decode(); const c = document.createElement("canvas"); c.width = c.height = 40; const g = c.getContext("2d"); g.drawImage(i, 0, 0, 40, 40); const d = g.getImageData(0, 0, 40, 40).data, s = new Set(); for (let k = 0; k < d.length; k += 4) s.add(`${d[k]},${d[k + 1]},${d[k + 2]}`); return [i.naturalWidth, i.naturalHeight, s.size > 50]; });
+  assert.deepEqual(pic, [1080, 1350, true]);
+  await checkScreen(page, "jom picture");
+  const [file] = await Promise.all([page.waitForEvent("download"), page.click("a[download]")]);
+  assert.equal(file.suggestedFilename(), "free-food.png");
+  // A student asks privately, for no more than there is
+  const b = await env.newPage({}); await b.page.clock.setFixedTime(NOW); await b.page.goto(link);
+  await b.page.waitForSelector("#come");
+  for (let i = 0; i < 2; i++) await b.page.click("[data-come='1']");
+  assert.equal(await b.page.isDisabled("[data-come='1']"), true);
+  const href = await b.page.getAttribute("#come", "href");
+  assert.match(href, /^https:\/\/wa\.me\/60123456789\?/); assert.match(decodeURIComponent(href), /come for 3 portions of Nasi lemak at Block B/);
+  await checkScreen(b.page, "jom coming");
+  // Time runs out without anyone pressing "finished": the club is asked later
+  await page.clock.setFixedTime(new Date(NOW.getTime() + 864e5)); await page.goto(env.url("app.html#jom")); await page.reload();
+  await page.click("[data-ask]"); await page.fill("#jom-left-n", "1"); await page.click("#jom-left-form button[type=submit]");
+  await page.waitForSelector("#jom-clear");
+  assert.match(await page.textContent("h1"), /2 portions eaten/);
+  assert.match(await wa(page.locator(".gv-acts a.gv-go")), /^Photography Club shared leftover food once on .*2 of 3 portions got eaten.*SDG target 12\.3/s);
+  await checkScreen(page, "jom record");
+  await settle(page); await page.click("[data-ask]"); await page.fill("#jom-left-n", "0"); await page.click("#jom-left-form button[type=submit]");
+  await page.waitForFunction(() => /3 portions/.test(document.querySelector("h1").textContent));
+  await settle(page); await page.click("#jom-clear"); await page.click("#jom-yes"); await page.waitForSelector("a[href='#jom?new=1']");
+  assert.equal(await page.locator("a[href='#jom?record=1']").count(), 0);
   assert.deepEqual(errors.concat(b.errors), []);
   await b.ctx.close(); await ctx.close();
 });

@@ -145,21 +145,21 @@ const JOM_HOURS = 4, JOM_KEY = "ma-jom", JOM_HALAL = ["yes", "no", "ask"];
 const JOM_ALLERGENS = ["gluten", "peanut", "treenut", "soy", "fish", "crustacean", "mollusc", "egg", "milk", "sesame"]; // the order is part of the link: only add at the end
 // kind "packed" is bread, fruit or anything sealed: no four-hour limit, but a post still ends within a day.
 const JOM_PACKED_HOURS = 24, jomLimit = kind => (kind === "packed" ? JOM_PACKED_HOURS : JOM_HOURS) * 60;
-// { kind, food, n, where, cooked (when posted, for packed food), until (minutes since 1970), halal, has: allergen ids, unsure, by }
+// { kind, food, n, where, cooked (when posted, for packed food), until (minutes since 1970), halal, has: allergen ids, unsure, by, phone (for "I'm coming", or "") }
 function validatePost(p) {
   if (!giveObj(p)) return null;
   const food = giveText(p.food, 60), where = giveText(p.where, 80), n = giveInt(p.n, 1, 500), cooked = giveInt(p.cooked, 1, 1e8), until = giveInt(p.until, 1, 1e8);
   if (!food || !where || !n || !cooked || !until || until <= cooked || until > cooked + jomLimit(p.kind) || !JOM_HALAL.includes(p.halal)) return null;
-  return { kind: p.kind === "packed" ? "packed" : "cooked", food, n, where, cooked, until, halal: p.halal, has: JOM_ALLERGENS.filter(a => Array.isArray(p.has) && p.has.includes(a)), unsure: p.unsure === true, by: giveText(p.by, 40) };
+  return { kind: p.kind === "packed" ? "packed" : "cooked", food, n, where, cooked, until, halal: p.halal, has: JOM_ALLERGENS.filter(a => Array.isArray(p.has) && p.has.includes(a)), unsure: p.unsure === true, by: giveText(p.by, 40), phone: givePhone(p.phone) };
 }
 function packPost(p) {
   const v = validatePost(p); if (!v) return null;
-  return givePack([1, v.food, v.n, v.where, v.cooked, v.until, JOM_HALAL.indexOf(v.halal), v.has.reduce((s, a) => s | 1 << JOM_ALLERGENS.indexOf(a), 0), v.unsure ? 1 : 0, v.by, v.kind === "packed" ? 1 : 0]);
+  return givePack([1, v.food, v.n, v.where, v.cooked, v.until, JOM_HALAL.indexOf(v.halal), v.has.reduce((s, a) => s | 1 << JOM_ALLERGENS.indexOf(a), 0), v.unsure ? 1 : 0, v.by, v.kind === "packed" ? 1 : 0].concat(v.phone || []));
 }
 function readPost(text) {
   const a = giveUnpack(text);
   if (!Array.isArray(a) || a[0] !== 1) return null;
-  return validatePost({ kind: a[10] === 1 ? "packed" : "cooked", food: a[1], n: a[2], where: a[3], cooked: a[4], until: a[5], halal: JOM_HALAL[a[6]], has: Number.isInteger(a[7]) ? JOM_ALLERGENS.filter((x, i) => a[7] >> i & 1) : [], unsure: a[8] === 1, by: a[9] });
+  return validatePost({ kind: a[10] === 1 ? "packed" : "cooked", food: a[1], n: a[2], where: a[3], cooked: a[4], until: a[5], halal: JOM_HALAL[a[6]], has: Number.isInteger(a[7]) ? JOM_ALLERGENS.filter((x, i) => a[7] >> i & 1) : [], unsure: a[8] === 1, by: a[9], phone: a[11] });
 }
 // What the person posting typed, as times of day, into minutes. now is a Date.
 function jomTimes(cookedAt, untilAt, now, kind = "cooked") {
@@ -189,8 +189,15 @@ function jomWarnings(p, diet) {
 }
 function validateJom(raw, now) {
   const r = giveObj(raw) ? raw : {}, live = a => (Array.isArray(a) ? [...new Set(a)].filter(t => { const p = readPost(t); return p && p.until > now; }).slice(0, 20) : []);
-  const last = giveObj(r.last) ? r.last : {}; // who shared and where, to fill in the next post
-  return { seen: live(r.seen), mine: live(r.mine), last: { by: giveText(last.by, 40), where: giveText(last.where, 80) } };
+  const last = giveObj(r.last) ? r.last : {}, had = new Set(); // who shared and where, to fill in the next post
+  // Every post made here, for the club's own record. left: portions nobody took, or null until they say
+  const log = (Array.isArray(r.log) ? r.log : []).map(e => { const p = giveObj(e) && !had.has(e.s) && readPost(e.s); if (!p) return null; had.add(e.s); return { s: e.s, left: giveInt(e.left, 0, p.n) }; }).filter(Boolean).slice(0, 200);
+  return { seen: live(r.seen), mine: live(r.mine), last: { by: giveText(last.by, 40), where: giveText(last.where, 80), phone: givePhone(last.phone) }, log };
+}
+// What the record adds up to, from the posts someone has counted
+function jomTotals(log) {
+  const done = log.filter(e => e.left !== null).map(e => ({ ...readPost(e.s), left: e.left })), sum = f => done.reduce((s, p) => s + f(p), 0);
+  return { posts: done.length, made: sum(p => p.n), eaten: sum(p => p.n - p.left), from: done.length ? Math.min(...done.map(p => p.cooked)) : 0, to: done.length ? Math.max(...done.map(p => p.cooked)) : 0 };
 }
 const giveNow = () => Date.now() / 60000;
 const loadJom = () => validateJom(storeGet(JOM_KEY, null), giveNow());
@@ -307,4 +314,4 @@ function giveQr(text) {
   return m;
 }
 
-if (typeof module !== "undefined") module.exports = { BOX_FOODS, BOX_KITCHEN, BOX_DISHES, planBox, boxSteps, boxContains, BOX_OTHER, BOX_CARE, validateBox, givePack, giveUnpack, giveText, JOM_HOURS, JOM_ALLERGENS, validatePost, packPost, readPost, jomTimes, jomWarnings, validateJom, givePhone, validateCupboard, packCupboard, readCupboard, validateDapur, packGive, readGive, takeOff, giveQr };
+if (typeof module !== "undefined") module.exports = { BOX_FOODS, BOX_KITCHEN, BOX_DISHES, planBox, boxSteps, boxContains, BOX_OTHER, BOX_CARE, validateBox, givePack, giveUnpack, giveText, JOM_HOURS, JOM_ALLERGENS, validatePost, packPost, readPost, jomTimes, jomWarnings, jomTotals, validateJom, givePhone, validateCupboard, packCupboard, readCupboard, validateDapur, packGive, readGive, takeOff, giveQr };

@@ -167,6 +167,12 @@
 .gv-stock li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 68px; padding: 6px 0; border-top: 1.5px solid rgba(36, 61, 48, .22); }
 .gv-stock li:last-child { border-bottom: 1.5px solid rgba(36, 61, 48, .22); }
 .gv-stock strong { font-size: 1.1rem; overflow-wrap: anywhere; } .gv-stock small { display: block; font-size: .95rem; }
+.gv-come { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; }
+.gv-come p { margin: 0; font-weight: 650; font-size: 1.1rem; }
+.gv-red .gv-count-by button { background: #fffbf2; color: #243d30; }
+.gv-red .gv-count-by button[disabled] { background: rgba(255, 251, 242, .25); color: #fffbf2; }
+.gv-pic { display: block; width: min(100%, 300px); height: auto; margin: 0 auto 12px; border-radius: 10px; }
+button.gv-row { width: 100%; border: 0; font: inherit; text-align: left; cursor: pointer; }
 .gv-count-by { flex: none; display: flex; align-items: center; gap: 6px; }
 .gv-count-by button { display: grid; place-items: center; width: 46px; height: 46px; border: 0; border-radius: 50%; background: #243d30; color: #fffbf2; font: 600 1.5rem/1 var(--font-text); cursor: pointer; }
 .gv-count-by button[disabled] { background: rgba(36, 61, 48, .16); color: #243d30; cursor: default; }

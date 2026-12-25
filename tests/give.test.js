@@ -7,7 +7,7 @@ const { GiveArt } = require("../js/giveart.js");
 
 const FOODS = Object.keys(G.BOX_FOODS), KITCHEN = Object.keys(G.BOX_KITCHEN);
 const NOW = Math.floor(new Date("2026-12-23T14:00:00").getTime() / 60000);
-const post = over => ({ kind: "cooked", food: "Nasi lemak ayam", n: 30, where: "Block B lobby", cooked: NOW - 60, until: NOW + 90, halal: "yes", has: ["peanut", "egg"], unsure: false, by: "Photography Club", ...over });
+const post = over => ({ kind: "cooked", food: "Nasi lemak ayam", n: 30, where: "Block B lobby", cooked: NOW - 60, until: NOW + 90, halal: "yes", has: ["peanut", "egg"], unsure: false, phone: "", by: "Photography Club", ...over });
 const cupboard = over => ({ name: "Dapur APU", where: "Level 3", open: "weekdays", phone: "012-345 6789", day: "2026-12-23", items: [{ n: "Rice", q: 6 }, { n: "Eggs", q: 30 }], ...over });
 
 test("every box can be cooked with nothing left over, whatever is in the kitchen, and each food is used once", () => {
@@ -92,7 +92,7 @@ test("a post warns about this person's own allergies and food rules", () => {
 
 test("finished posts and damaged ones drop out of the list on their own", () => {
   const live = G.packPost(post()), old = G.packPost(post({ cooked: NOW - 200, until: NOW - 1 }));
-  assert.deepEqual(G.validateJom({ seen: [live, live, old, "x", 5], mine: "x" }, NOW), { seen: [live], mine: [], last: { by: "", where: "" } });
+  assert.deepEqual(G.validateJom({ seen: [live, live, old, "x", 5], mine: "x" }, NOW), { seen: [live], mine: [], last: { by: "", where: "", phone: "" }, log: [] });
 });
 
 test("a cupboard's list survives its link, leaves out what's run out, and keeps one line for each food", () => {
@@ -132,6 +132,20 @@ test("there is a drawing for every food, dish and cupboard", () => {
   G.planBox(FOODS, [], KITCHEN).meals.forEach(m => assert.doesNotMatch(GiveArt.pan(m.d.art || m.use, m.d.base), /undefined|NaN/));
   [0, 5, 40].forEach(n => assert.doesNotMatch(GiveArt.shelf(n), /undefined|NaN/));
   assert.doesNotMatch(GiveArt.crate(FOODS), /undefined|NaN/);
+});
+
+test("a post can carry a number to say you're coming, and posts made before that still open", () => {
+  assert.equal(G.readPost(G.packPost(post({ phone: "012-345 6789" }))).phone, "60123456789");
+  ["call me", 5, null, "1"].forEach(phone => assert.equal(G.readPost(G.packPost(post({ phone }))).phone, "", String(phone)));
+  assert.equal(G.giveUnpack(G.packPost(post())).length, 11, "without a number the link is the same as before");
+});
+
+test("a club's record adds up the posts it counted, and drops anything that isn't one", () => {
+  const a = G.packPost(post({ n: 30 })), b = G.packPost(post({ n: 12, cooked: NOW - 3000, until: NOW - 2900 })), c = G.packPost(post({ n: 5 }));
+  const log = G.validateJom({ log: [{ s: a, left: 4 }, { s: a, left: 0 }, { s: b, left: 0 }, { s: c, left: 9 }, { s: "x", left: 1 }, null] }, NOW).log;
+  assert.deepEqual(log, [{ s: a, left: 4 }, { s: b, left: 0 }, { s: c, left: null }], "more left than there were isn't a count");
+  assert.deepEqual(G.jomTotals(log), { posts: 2, made: 42, eaten: 38, from: NOW - 3000, to: NOW - 60 });
+  assert.equal(G.jomTotals([]).eaten, 0);
 });
 
 test("packed food isn't held to four hours, but its post still ends within a day", () => {

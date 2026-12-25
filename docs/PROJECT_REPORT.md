@@ -4,7 +4,7 @@
 
 > v3.0 update: the app now opens on **Decide for me**. It asks what sounds good (two taps) and names one meal; the detailed pick, the day log and the weekly plan described below are behind the Menu button. First-run setup is one question, "what can't you eat?", and the budget is optional until you set it. The reason: on the default setup, the money-and-vegetables ranking picked economy rice for 30 of 30 weekday lunches, and nothing in the first visit asked what the person felt like eating. It also handles the two situations people are really in: **out**, with their own usual meals, a price limit and a map search, and **at home with some ingredients**, with one dish and its steps built from exactly those ingredients (`js/cook.js`).
 
-> v2.0 update: the app now focuses on Pick, Log and Plan. Learn's sub-pages, receipt scanning, My real week, stall notes, class mode and the practice-week game were removed, and the walkthrough is optional. The project contains 147 unit tests and 91 end-to-end tests, plus main-page and tour audits. Sections below that describe the removed features refer to the v1.x releases; their notes are in docs/history/.
+> v2.0 update: the app now focuses on Pick, Log and Plan. Learn's sub-pages, receipt scanning, My real week, stall notes, class mode and the practice-week game were removed, and the walkthrough is optional. The project contains 149 unit tests and 92 end-to-end tests, plus main-page and tour audits. Sections below that describe the removed features refer to the v1.x releases; their notes are in docs/history/.
 
 # Makan Apa? — Project Report
 
@@ -110,23 +110,23 @@ An independent fact-check spot-checked about 30 claims and 10 foods against thei
 | Requirements | Owner interviews over several sessions (the "messy, no tour guide, no real target" feedback; the 选择困难 target; evidence-only rule; fit one screen); research on choice overload, food insecurity, gamification and allergen law |
 | Design | One-pick card, evidence labels, one card per screen, the original Eat For Tomorrow gradient kept as the wordmark; two rounds of independent UI critique |
 | Implementation | Plain HTML/CSS/JS, no build step; pure logic modules (`makan.js`, `foods.js`, `planner.js`, `checkin.js`) separate from screens |
-| Testing | 147 unit tests and 91 end-to-end tests (below); two rounds of independent code review and one fact-check; every critical and high finding fixed |
+| Testing | 149 unit tests and 92 end-to-end tests (below); two rounds of independent code review and one fact-check; every critical and high finding fixed |
 | Deployment | Not in scope. It's a static site: any static host works, with HTTPS needed for install and offline mode |
 
 ## 8. Testing
 
 ```bash
-npm run test:unit    # 147 unit tests
-npm run test:e2e     # 91 end-to-end tests (set CHROMIUM_PATH or run `npx playwright install chromium` first)
+npm run test:unit    # 149 unit tests
+npm run test:e2e     # 92 end-to-end tests (set CHROMIUM_PATH or run `npx playwright install chromium` first)
 ```
 
-- **147 unit tests**, including:
+- **149 unit tests**, including:
   - thousands of the 262,143 boxes that can be made from 18 foods, each cooked with nothing left over (all of them were checked once); links that are cut, damaged or made by hand; the four-hour limit; QR codes;
   - an allergen sweep: every pick and backup for 14 allergy sets × 2 kitchens × 4 diets × 4 meals × 3 modes × 2 seeds, never breaking an allergy, halal, vegetarian or no-beef rule;
   - money never over what's left, variety, time and mood filters, the meal budget, the eaten log and Monday weeks, group picks, quiz answers checked against the data, the Plate check;
   - the knowledge data: built from its sources, every item has an evidence level and an https link, no mirror links, myths labelled myths, the kale and watercress fact kept honest;
   - the planner, check-in and spend-log tests carried over from Eat For Tomorrow.
-- **91 end-to-end tests** in Chromium:
+- **92 end-to-end tests** in Chromium:
   - a donated box cooked to the last carrot, leftovers posted by a club and opened by a student, a food cupboard set up and asked;
   - first run, pick → eat → Home → remove;
   - allergies in the browser (no pick, backup or log option ever shows an allergen);
