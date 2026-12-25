@@ -23,7 +23,7 @@ const BOX_DISHES = [
   { id: "telurtomato", n: ["Telur tomato", "Tomato and egg"], must: ["tomato"], any: [], home: ["telur"], base: "red", min: 15,
     s: [["Potong tomato. Pukul telur dengan sedikit garam.", "Cut the tomatoes. Beat the eggs with a little salt."], ["Goreng telur hingga separuh masak, kemudian ketepikan.", "Fry the eggs until half set, then put them aside."], ["Tumis bawang putih, masukkan tomato dan masak hingga lembut.", "Fry garlic, add the tomatoes and cook until soft."], ["Masukkan semula telur dan masak hingga telur tidak cair lagi.", "Put the eggs back and cook until no runny egg is left."]] },
   { id: "sardin", n: ["Sardin tomato", "Sardines with tomato"], must: ["tomato"], any: ["kentang"], home: ["sardin"], base: "red", min: 20,
-    s: [["Tumis bawang dan cili.", "Fry onion and chilli."], ["Masukkan {v} dan sedikit air. Masak hingga lembut.", "Add the {v} and a little water. Cook until soft."], ["Masukkan sardin bersama kuahnya. Masak hingga mendidih.", "Add the sardines and their sauce. Bring to the boil."]] },
+    s: [["Tumis bawang dan cili.", "Fry onion and chilli."], ["Masukkan {v} bersama sedikit air. Masak hingga lembut.", "Add the {v} with a little water. Cook until soft."], ["Masukkan sardin bersama kuahnya. Masak hingga mendidih.", "Add the sardines and their sauce. Bring to the boil."]] },
   { id: "supbayam", n: ["Sup bayam", "Spinach soup"], must: ["bayam"], any: ["lobak", "tomato"], home: [], nice: ["telur", "bilis"], base: "soup", min: 15,
     s: [["Rebus air dengan bawang putih{b}.", "Boil water with garlic{b}."], ["Masukkan {hard} dahulu dan masak hingga lembut.", "Put in the {hard} first and cook until soft.", "hard"], ["Masukkan bayam. Masak dua minit.", "Add the spinach. Cook for two minutes."], ["Pecahkan telur ke dalam sup dan masak hingga pejal.", "Crack in the eggs and cook until firm.", "telur"], ["Tambah garam secukupnya.", "Add salt to taste."]] },
   { id: "sawibilis", n: ["Sawi goreng", "Fried mustard greens"], must: ["sawi"], any: ["lobak"], home: [], nice: ["bilis"], base: "dry", min: 10,
@@ -31,7 +31,7 @@ const BOX_DISHES = [
   { id: "nasigoreng", n: ["Nasi goreng sayur", "Vegetable fried rice"], must: [], any: ["kacang", "lobak", "kubis", "sawi", "bendi"], home: ["beras"], nice: ["telur", "bilis"], base: "rice", min: 20,
     s: [["Masak nasi. Nasi semalam yang disimpan dalam peti sejuk pun boleh.", "Cook the rice. Last night's rice is fine if it was kept in the fridge."], ["Tumis bawang dan cili{b}.", "Fry onion and chilli{b}."], ["Potong kecil {v}. Masukkan dan goreng hingga lembut.", "Cut the {v} small. Add and fry until soft."], ["Goreng telur di tepi kuali hingga masak.", "Fry the eggs at the side of the pan until cooked.", "telur"], ["Masukkan nasi, garam atau kicap. Gaul hingga panas berwap.", "Add the rice and salt or soy sauce. Stir until steaming hot."]] },
   { id: "meegoreng", n: ["Mee goreng sayur", "Vegetable fried noodles"], must: [], any: ["sawi", "kubis", "lobak", "tomato"], home: ["mee"], nice: ["telur"], base: "noodle", min: 20,
-    s: [["Lembutkan mee dalam air panas, kemudian toskan.", "Soften the noodles in hot water, then drain."], ["Tumis bawang dan cili.", "Fry onion and chilli."], ["Masukkan {v} dan goreng hingga lembut.", "Add the {v} and fry until soft."], ["Goreng telur di tepi kuali hingga masak.", "Fry the eggs at the side of the pan until cooked.", "telur"], ["Masukkan mee dan kicap. Gaul rata.", "Add the noodles and soy sauce. Mix well."]] },
+    s: [["Lembutkan mee dalam air panas, kemudian toskan.", "Soften the noodles in hot water, then drain."], ["Tumis bawang dan cili.", "Fry onion and chilli."], ["Masukkan {v}. Goreng hingga lembut.", "Add the {v} and fry until soft."], ["Goreng telur di tepi kuali hingga masak.", "Fry the eggs at the side of the pan until cooked.", "telur"], ["Masukkan mee dan kicap. Gaul rata.", "Add the noodles and soy sauce. Mix well."]] },
   { id: "kacangtelur", n: ["Kacang panjang telur", "Long beans with egg"], must: ["kacang"], any: ["lobak"], home: ["telur"], base: "gold", min: 15,
     s: [["Potong halus {v}.", "Cut the {v} small."], ["Tumis bawang, masukkan sayur dan goreng hingga lembut.", "Fry onion, add the vegetables and fry until soft."], ["Tuang telur yang dipukul. Kacau hingga telur masak.", "Pour in beaten eggs. Stir until the eggs are cooked."]] },
   { id: "sambal", n: ["Sambal terung dan bendi", "Brinjal and okra sambal"], must: [], any: ["terung", "bendi"], home: [], nice: ["bilis"], base: "red", min: 25,
@@ -51,12 +51,12 @@ const BOX_DISHES = [
   { id: "brokoli", n: ["Brokoli bawang putih", "Garlic broccoli"], must: ["brokoli"], any: ["bungakubis", "lobak"], home: [], nice: ["telur"], base: "dry", min: 15,
     s: [["Potong {v}. Batang brokoli yang dikupas pun boleh dimakan.", "Cut up the {v}. The broccoli stem is good to eat too, once peeled."], ["Tumis bawang putih.", "Fry garlic."], ["Masukkan sayur dan sedikit air. Tutup lima minit.", "Add the vegetables and a little water. Cover for five minutes."], ["Goreng telur di tepi kuali hingga masak.", "Fry the eggs at the side of the pan until cooked.", "telur"], ["Tambah garam dan gaul.", "Add salt and mix."]] },
   { id: "bungakubis", n: ["Bunga kubis kunyit", "Turmeric cauliflower"], must: ["bungakubis"], any: ["kentang", "kacang", "tomato"], home: [], base: "gold", min: 25,
-    s: [["Potong {v}.", "Cut up the {v}."], ["Tumis bawang dan secubit kunyit.", "Fry onion and a pinch of turmeric."], ["Masukkan sayur yang keras dahulu, kemudian yang lembut.", "Add the hard vegetables first, then the soft ones."], ["Tambah sedikit air dan garam. Tutup hingga lembut.", "Add a little water and salt. Cover until soft."]] },
-  { id: "dal", n: ["Dhal sayur", "Dhal with vegetables"], must: [], any: ["terung", "tomato", "lobak", "kentang", "labu"], home: ["dal"], base: "gold", min: 45,
-    s: [["Basuh dhal. Rebus hingga lembut dan pecah.", "Rinse the dhal. Boil until soft and falling apart."], ["Potong {v}. Masukkan dan masak hingga lembut.", "Cut the {v}. Add and cook until soft."], ["Tumis bawang, cili dan secubit kunyit. Tuang ke dalam dhal.", "Fry onion, chilli and a pinch of turmeric. Pour it into the dhal."], ["Tambah garam secukupnya.", "Add salt to taste."]] },
+    s: [["Potong {v}.", "Cut up the {v}."], ["Tumis bawang dan secubit kunyit.", "Fry onion and a pinch of turmeric."], ["Masukkan sayur yang keras dahulu, kemudian yang lembut.", "Add the hard vegetables first, then the soft ones.", "many"], ["Masukkan {v}.", "Add the {v}.", "one"], ["Tambah sedikit air dan garam. Tutup hingga lembut.", "Add a little water and salt. Cover until soft."]] },
+  { id: "dal", n: ["Dal sayur", "Dhal with vegetables"], must: [], any: ["terung", "tomato", "lobak", "kentang", "labu"], home: ["dal"], base: "gold", min: 45,
+    s: [["Basuh dal. Rebus hingga lembut dan pecah.", "Rinse the dhal. Boil until soft and falling apart."], ["Potong {v}. Masukkan dan masak hingga lembut.", "Cut the {v}. Add and cook until soft."], ["Tumis bawang, cili dan secubit kunyit. Tuang ke dalam dal.", "Fry onion, chilli and a pinch of turmeric. Pour it into the dhal."], ["Tambah garam secukupnya.", "Add salt to taste."]] },
   { id: "supjagung", n: ["Sup jagung", "Sweetcorn soup"], must: ["jagung"], any: ["lobak", "kentang"], home: [], nice: ["telur"], base: "soup", min: 30,
     s: [["Potong {v}.", "Cut up the {v}."], ["Rebus dalam air dengan bawang hingga semuanya lembut.", "Boil in water with onion until everything is soft."], ["Tuang telur yang dipukul perlahan-lahan. Masak hingga pejal.", "Slowly pour in beaten eggs. Cook until firm.", "telur"], ["Tambah garam dan lada.", "Add salt and pepper."]] },
-  { id: "rotitelur", n: ["Roti telur", "Eggy bread"], must: ["roti"], any: [], home: ["telur"], base: "gold", min: 10, snack: 1,
+  { id: "rotitelur", n: ["Roti celup telur", "Eggy bread"], must: ["roti"], any: [], home: ["telur"], base: "gold", min: 10, snack: 1,
     s: [["Pukul telur dengan secubit garam atau gula.", "Beat the eggs with a pinch of salt or sugar."], ["Celup roti dalam telur. Roti yang sudah keras pun sesuai.", "Dip the bread in the egg. Stale bread works well."], ["Goreng setiap sisi hingga perang dan telur masak.", "Fry each side until brown and the egg is cooked."]] },
   { id: "rotibakar", n: ["Roti bakar kuali", "Pan-toasted bread"], must: ["roti"], any: ["pisang"], home: [], base: "dry", min: 5, snack: 1,
     s: [["Bakar roti dalam kuali kering atau dengan sedikit marjerin.", "Toast the bread in a dry pan, or with a little margarine."], ["Hiris {hard} dan letak di atas.", "Slice the {hard} and put them on top.", "hard"], ["Makan semasa panas.", "Eat it hot."]] },
@@ -67,7 +67,7 @@ const BOX_DISHES = [
   { id: "acar", n: ["Acar timun", "Quick cucumber pickle"], must: ["timun"], any: ["lobak"], home: [], base: "acar", min: 10,
     s: [["Hiris {v}. Gaul dengan garam dan biar sepuluh minit.", "Slice the {v}. Mix with salt and leave for ten minutes."], ["Perah airnya.", "Squeeze out the water."], ["Gaul dengan cuka dan gula. Makan dengan nasi hari ini.", "Mix with vinegar and sugar. Eat it with rice today."]] },
   { id: "tumis", n: ["Tumis sayur", "Fried vegetables"], must: [], any: ["kacang", "lobak", "tomato", "bendi", "terung", "kubis", "sawi", "bayam", "kangkung", "brokoli", "bungakubis", "jagung"], home: [], nice: ["telur"], base: "dry", min: 15,
-    s: [["Potong {v}.", "Cut the {v}."], ["Tumis bawang putih dalam sedikit minyak.", "Fry garlic in a little oil."], ["Masukkan sayur yang keras dahulu, kemudian yang lembut.", "Add the hard vegetables first, then the soft ones."], ["Goreng telur di tepi kuali hingga masak.", "Fry the eggs at the side of the pan until cooked.", "telur"], ["Tambah garam. Angkat apabila lembut.", "Add salt. Take it off when soft."]] }
+    s: [["Potong {v}.", "Cut the {v}."], ["Tumis bawang putih dalam sedikit minyak.", "Fry garlic in a little oil."], ["Masukkan sayur yang keras dahulu, kemudian yang lembut.", "Add the hard vegetables first, then the soft ones.", "many"], ["Masukkan {v}.", "Add the {v}.", "one"], ["Goreng telur di tepi kuali hingga masak.", "Fry the eggs at the side of the pan until cooked.", "telur"], ["Tambah garam. Angkat apabila lembut.", "Add salt. Take it off when soft."]] }
 ];
 // Which meals, in which order, so that what spoils first is eaten first. skip: dishes this family said no to
 function planBox(box, soft = [], home = [], skip = []) {
@@ -94,8 +94,11 @@ function boxSteps(m, l) {
   const others = m.use.filter(v => !m.d.must.includes(v)), has = x => m.extra.includes(x);
   const low = v => BOX_FOODS[v][l].replace(/^./, c => c.toLowerCase());
   const list = a => a.map(low).join(", ").replace(/, ([^,]*)$/, (l ? " and " : " dan ") + "$1");
-  const when = { hard: others.length, nohard: !others.length, more: others.length, nomore: !others.length, telur: has("telur"), bilis: has("bilis") };
-  return m.d.s.filter(s => !s[2] || when[s[2]]).map(s => s[l].replace("{v}", list(m.use)).replace("{hard}", list(others)).replace("{b}", has("bilis") ? (l ? " and the anchovies" : " dan ikan bilis") : ""));
+  const when = { hard: others.length, nohard: !others.length, more: others.length, nomore: !others.length, many: m.use.length > 1, one: m.use.length === 1, telur: has("telur"), bilis: has("bilis") };
+  // "onion, chilli and the anchovies": the anchovies join a list that may already have an "and" in it
+  const and = l ? "and" : "dan", fish = l ? "the anchovies" : "ikan bilis";
+  const bilis = s => (has("bilis") ? s.replace(/ (?:and|dan) (\S+)\{b\}/, `, $1 ${and} ${fish}`).replace(/\{b\} (?:and|dan) /, `, ${fish} ${and} `).replace("{b}", ` ${and} ${fish}`) : s.replace("{b}", ""));
+  return m.d.s.filter(s => !s[2] || when[s[2]]).map(s => bilis(s[l]).replace("{v}", list(m.use)).replace("{hard}", list(others)));
 }
 // For anything in the box that isn't on the list: how to cook it by what kind of thing it is, [Malay, English]
 const BOX_OTHER = [
@@ -119,7 +122,7 @@ const BOX_KEY = "ma-box";
 function validateBox(raw) {
   const r = giveObj(raw) ? raw : {}, ids = (a, from) => (Array.isArray(a) ? [...new Set(a.filter(x => typeof x === "string" && Object.prototype.hasOwnProperty.call(from, x)))] : []);
   const box = ids(r.box, BOX_FOODS);
-  return { box, soft: ids(r.soft, BOX_FOODS).filter(v => box.includes(v)), home: ids(r.home, BOX_KITCHEN), skip: Array.isArray(r.skip) ? BOX_DISHES.map(d => d.id).filter(id => r.skip.includes(id)) : [], total: Number.isInteger(r.total) && r.total > 0 && r.total <= Object.keys(BOX_FOODS).length ? Math.max(r.total, box.length) : box.length, lang: r.lang === 0 ? 0 : 1 };
+  return { box, soft: ids(r.soft, BOX_FOODS).filter(v => box.includes(v)), home: ids(r.home, BOX_KITCHEN), skip: Array.isArray(r.skip) ? BOX_DISHES.map(d => d.id).filter(id => r.skip.includes(id)) : [], total: Number.isInteger(r.total) && r.total > 0 && r.total <= Object.keys(BOX_FOODS).length ? Math.max(r.total, box.length) : box.length, lang: r.lang === 0 ? 0 : 1, card: ids(typeof r.card === "string" ? r.card.split(",") : [], BOX_FOODS).join(",") }; // card: the printed code last opened, so scanning it again carries on
 }
 const loadBox = () => validateBox(storeGet(BOX_KEY, null));
 const saveBox = b => storeSet(BOX_KEY, validateBox(b));
@@ -136,14 +139,16 @@ function giveUnpack(text) {
   try { return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)))); } catch (e) { return null; }
 }
 // One line of plain text: no line breaks, control characters or marks that reverse the reading direction
-const giveText = (v, max) => (typeof v === "string" ? [...v.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g, " ").replace(/\s+/g, " ").trim()].slice(0, max).join("").trim() : "");
+// Letters that look like nothing count as spaces. The joiner inside an emoji like a family stays.
+const giveText = (v, max) => (typeof v === "string" ? [...v.replace(/[\ue000\p{Cs}]/gu, "").replace(/([\p{Extended_Pictographic}\u{1f3fb}-\u{1f3ff}]\ufe0f?)\u200d(?=\p{Extended_Pictographic})/gu, "$1\ue000")
+  .replace(/[\u0000-\u001f\u007f-\u009f\u115f\u1160\u200b-\u200f\u2028-\u202e\u2060-\u2069\u2800\u3164\ufeff\uffa0]/g, " ").replace(/\s+/g, " ").trim()].slice(0, max).join("").replace(/\ue000$/, "").replace(/\ue000/g, "\u200d").trim() : "");
 const giveInt = (v, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : null);
 
 // ---------- Jom Habis ----------
 // Cooked food shouldn't stay at room temperature for more than four hours (Ministry of Health Malaysia, food safety)
 const JOM_HOURS = 4, JOM_KEY = "ma-jom", JOM_HALAL = ["yes", "no", "ask"];
 const JOM_ALLERGENS = ["gluten", "peanut", "treenut", "soy", "fish", "crustacean", "mollusc", "egg", "milk", "sesame"]; // the order is part of the link: only add at the end
-// kind "packed" is bread, fruit or anything sealed: no four-hour limit, but a post still ends within a day.
+// kind "packed" is bread, fruit or anything the maker sealed: no four-hour limit, but a post still ends within a day.
 const JOM_PACKED_HOURS = 24, jomLimit = kind => (kind === "packed" ? JOM_PACKED_HOURS : JOM_HOURS) * 60;
 // { kind, food, n, where, cooked (when posted, for packed food), until (minutes since 1970), halal, has: allergen ids, unsure, by, phone (for "I'm coming", or "") }
 function validatePost(p) {
@@ -162,33 +167,40 @@ function readPost(text) {
   return validatePost({ kind: a[10] === 1 ? "packed" : "cooked", food: a[1], n: a[2], where: a[3], cooked: a[4], until: a[5], halal: JOM_HALAL[a[6]], has: Number.isInteger(a[7]) ? JOM_ALLERGENS.filter((x, i) => a[7] >> i & 1) : [], unsure: a[8] === 1, by: a[9], phone: a[11] });
 }
 // What the person posting typed, as times of day, into minutes. now is a Date.
-function jomTimes(cookedAt, untilAt, now, kind = "cooked") {
+// first: when a post being put right first went out, so fixing it never gives packed food another day.
+// An error says which answer it's about, in `at`.
+function jomTimes(cookedAt, untilAt, now, kind = "cooked", first = null) {
   const at = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(t || ""); if (!m || +m[1] > 23 || +m[2] > 59) return null; const d = new Date(now); d.setHours(+m[1], +m[2], 0, 0); return d.getTime() / 60000; };
   let c = at(cookedAt), u = at(untilAt); const n = now.getTime() / 60000;
   if (kind === "packed") {
-    if (u === null) return { error: "Say until when people can collect it." };
-    return { cooked: Math.floor(n), until: Math.floor(u <= n ? u + 1440 : u) }; // a time that has passed means tomorrow
+    if (u === null) return { at: "until", error: "Say until when people can collect it." };
+    if (u <= n) u += 1440; // a time that has passed means tomorrow
+    const from = first && first < n ? first : Math.floor(n);
+    if (u > from + JOM_PACKED_HOURS * 60) return { at: "until", error: "A post can run for one day from when you first made it. Choose an earlier time." };
+    return { cooked: from, until: Math.floor(u) };
   }
-  if (c === null) return { error: "Say when it was cooked." };
-  if (u === null) return { error: "Say until when people can collect it." };
-  if (c > n + 5) c -= 1440; // 11:40 pm, posted after midnight
-  if (u < c) u += 1440;
-  if (c + JOM_HOURS * 60 <= n) return { error: `That's over ${JOM_HOURS} hours ago. If it has been at room temperature, it isn't safe to give away.` };
-  if (u <= n) return { error: "The collection time has already passed." };
-  if (u > c + JOM_HOURS * 60) return { error: `Cooked food shouldn't be out for more than ${JOM_HOURS} hours. Choose an earlier time.` };
+  if (c === null) return { at: "cooked", error: "Say when it came off the heat." };
+  if (c > n + 5) { c -= 1440; if (c + JOM_HOURS * 60 <= n) return { at: "cooked", error: "That time hasn't come yet. Say when it came off the heat." }; } // or 11:40 pm, posted after midnight
+  if (c + JOM_HOURS * 60 <= n) return { at: "cooked", error: `That's over ${JOM_HOURS} hours ago. If it has been at room temperature, it isn't safe to give away.` };
+  if (u === null) return { at: "until", error: "Say until when people can collect it." };
+  if (u <= c) { u += 1440; if (u > c + 720) return { at: "until", error: "That's before the food came off the heat. Choose a later time." }; }
+  if (u <= n) return { at: "until", error: "The collection time has already passed." };
+  if (u > c + JOM_HOURS * 60) return { at: "until", error: `Cooked food shouldn't be out for more than ${JOM_HOURS} hours. Choose an earlier time.` };
   return { cooked: Math.floor(c), until: Math.floor(u) };
 }
+// "Packed" is for food its maker sealed. A box of nasi lemak is cooked food, and has four hours
+const jomCooked = food => /\b(nasi|mee|mi|bihun|kuey ?teow|laksa|goreng|rendang|kari|curry|lauk|satay|sate|sup|soup|bri?yani|biryani|pasta|spaghetti|fried|cooked)\b/i.test(food) && !/\b(sealed|instant|segera|frozen|beku|kerepek|chips|crisps|crackers|paste|pes|tin|tinned|canned|uncooked)\b/i.test(food);
 // Reasons this person may not be able to eat it, from the food rules they saved. No rules saved: nothing to say.
 function jomWarnings(p, diet) {
   if (!diet) return [];
   const out = p.has.filter(a => diet.allergies.includes(a)).map(a => ({ kind: "allergy", id: a }));
   if (p.unsure && diet.allergies.length) out.push({ kind: "unsure" });
   if (diet.halal && p.halal !== "yes") out.push({ kind: p.halal === "no" ? "nothalal" : "askhalal" });
-  if (diet.vegetarian) out.push({ kind: "veg" });
+  if (diet.vegetarian) out.push({ kind: "veg" }); else if (diet.noBeef) out.push({ kind: "beef" });
   return out;
 }
 function validateJom(raw, now) {
-  const r = giveObj(raw) ? raw : {}, live = a => (Array.isArray(a) ? [...new Set(a)].filter(t => { const p = readPost(t); return p && p.until > now; }).slice(0, 20) : []);
+  const r = giveObj(raw) ? raw : {}, live = a => (Array.isArray(a) ? [...new Set(a)].filter(t => { const p = readPost(t); return p && p.until > now && p.cooked < now + 1440; }).slice(0, 20) : []);
   const last = giveObj(r.last) ? r.last : {}, had = new Set(); // who shared and where, to fill in the next post
   // Every post made here, for the club's own record. left: portions nobody took, or null until they say
   const log = (Array.isArray(r.log) ? r.log : []).map(e => { const p = giveObj(e) && !had.has(e.s) && readPost(e.s); if (!p) return null; had.add(e.s); return { s: e.s, left: giveInt(e.left, 0, p.n) }; }).filter(Boolean).slice(0, 200);
@@ -207,40 +219,46 @@ const saveJom = j => storeSet(JOM_KEY, validateJom(j, giveNow()));
 const DAPUR_KEY = "ma-dapur", DAPUR_ITEMS = 24;
 // 012-345 6789 or +60 12... as WhatsApp wants it. "" when it isn't a phone number.
 function givePhone(v) {
-  const s = String(v == null ? "" : v).trim(); if (!s || /[^\d+()\s-]/.test(s)) return "";
-  let d = s.replace(/\D/g, ""); if (d[0] === "0") d = `6${d}`;
-  return d.length >= 9 && d.length <= 15 ? d : "";
+  const s = String(v == null ? "" : v).trim(); if (!s || /[^\d+()\s.-]/.test(s)) return "";
+  let d = s.replace(/\D/g, "").replace(/^00/, "").replace(/^600/, "60"); if (d[0] === "0") d = `6${d}`;
+  // A Malaysian number has a fixed length. Ten digits starting with 1 is one that lost its 0
+  if (d.startsWith("60")) return /^60(1\d{8,9}|[3-9]\d{7,8})$/.test(d) ? d : "";
+  return d.length >= 10 && d.length <= 15 && !/^1\d{9}$/.test(d) ? d : "";
 }
-// { name, where, open, phone, day (last updated), items: [{ n, q }] }
+const giveTel = d => (/^60\d+$/.test(d) ? `0${d.slice(2, d[2] === "1" ? 4 : 3)}-${d.slice(d[2] === "1" ? 4 : 3)}` : d && `+${d}`); // how people write it
+// { name, where, open, phone, day (last updated), at (the minute it was, 0 in older links), items: [{ n, q }] }
 function validateCupboard(c) {
   if (!giveObj(c)) return null;
   const name = giveText(c.name, 40), where = giveText(c.where, 80), day = typeof c.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(c.day) && !Number.isNaN(Date.parse(c.day)) ? c.day : null, seen = new Set();
   if (!name || !where || !day) return null;
   const items = (Array.isArray(c.items) ? c.items : []).map(i => (giveObj(i) ? { n: giveText(i.n, 32), q: giveInt(i.q, 0, 999) } : {})).filter(i => i.n && i.q !== null && !seen.has(i.n.toLowerCase()) && seen.add(i.n.toLowerCase())).slice(0, DAPUR_ITEMS);
-  return { name, where, open: giveText(c.open, 60), phone: givePhone(c.phone), day, items };
+  return { name, where: where.replace(/\.$/, "") || where, open: giveText(c.open, 60).replace(/^open(?:s|ed)?:?\s+(?=\S)/i, "").replace(/\.$/, ""), phone: givePhone(c.phone), day, at: giveInt(c.at, 1, 1e8) || 0, items };
 }
 function packCupboard(c) {
   const v = validateCupboard(c); if (!v) return null;
-  return givePack([1, v.name, v.where, v.open, v.phone, v.day, v.items.filter(i => i.q).map(i => [i.n, i.q])]);
+  const s = givePack([1, v.name, v.where, v.open, v.phone, v.day, v.items.filter(i => i.q).map(i => [i.n, i.q]), v.at]);
+  return s.length > GIVE_MAX ? null : s; // longer than a code can hold
 }
+// Is list a newer than list b? One dated in the future comes from a phone with a wrong clock, so it doesn't count
+const giveNewer = (a, b, today) => (a.day <= today || b.day > today) && (a.day > b.day || (a.day === b.day && a.at > b.at) || (b.day > today && a.day <= today));
 function readCupboard(text) {
   const a = giveUnpack(text);
   if (!Array.isArray(a) || a[0] !== 1) return null;
-  return validateCupboard({ name: a[1], where: a[2], open: a[3], phone: a[4], day: a[5], items: Array.isArray(a[6]) ? a[6].map(i => (Array.isArray(i) ? { n: i[0], q: i[1] } : null)) : [] });
+  return validateCupboard({ name: a[1], where: a[2], open: a[3], phone: a[4], day: a[5], at: a[7], items: Array.isArray(a[6]) ? a[6].map(i => (Array.isArray(i) ? { n: i[0], q: i[1] } : null)) : [] });
 }
 // What a student asked for, in a link inside their message, so whoever runs the cupboard can take it off the list in one tap.
-// The time makes each request its own, so the same one isn't taken off twice.
-const packGive = (name, items, now) => givePack([1, giveText(name, 40), Math.floor(now), items.map(i => [i.n, i.q])]);
+// The id makes each request its own, so the same one isn't taken off twice and two students asking alike both count.
+const packGive = (name, items, id) => givePack([1, giveText(name, 40), Math.floor(id), items.map(i => [i.n, i.q])]);
 function readGive(text) {
   const a = giveUnpack(text); if (!Array.isArray(a) || a[0] !== 1 || !Array.isArray(a[3])) return null;
   const name = giveText(a[1], 40), items = a[3].map(i => (Array.isArray(i) ? { n: giveText(i[0], 32), q: giveInt(i[1], 1, 999) } : {})).filter(i => i.n && i.q).slice(0, DAPUR_ITEMS);
   return name && Number.isInteger(a[2]) && items.length ? { name, items } : null;
 }
 // A cupboard's own word for a food, in the money plan's words, or "" when the plan has no use for it
-const GIVE_STOCK = [[/bihun|rice noodle|kuey ?teow/, "ricenoodle"], [/noodle|\bmee\b|\bmi\b|maggi/, "noodles"], [/\brice\b|\bberas\b/, "rice"], [/\beggs?\b|\btelur\b/, "eggs"], [/sardin/, "sardines"], [/\btuna\b/, "tuna"], [/\bbread\b|\broti\b/, "bread"], [/\boats?\b|\boatmeal\b/, "oats"], [/\bmilk\b|\bsusu\b/, "milk"], [/potato|kentang/, "potato"]];
+const GIVE_STOCK = [[/bihun|rice noodle|kuey ?teow/, "ricenoodle"], [/noodle|\bmee\b|\bmi\b|maggi/, "noodles"], [/\brice\b|\bberas\b/, "rice"], [/\beggs?\b|\btelur\b/, "eggs"], [/sardin/, "sardines"], [/\btuna\b/, "tuna"], [/\bbread\b|\broti\b/, "bread"], [/\boats?\b|\boatmeal\b/, "oats"], [/\bmilk\b|\bsusu\b/, "milk"], [/sweet ?potato|keledek/, "sweetpotato"], [/potato|kentang/, "potato"], [/\bchicken\b|\bayam\b/, "chicken"], [/tofu|tauhu|taufu/, "tofu"], [/\bfish\b|\bikan\b/, "fish"], [/lentil|\bdh?all?\b|chickpea|baked beans|kacang (dal|kuda)/, "beans"], [/peanut|kacang tanah/, "peanuts"], [/spinach|bayam|sawi|kangkung|kailan|pak ?choy/, "greens"], [/cabbage|kubis|long beans|kacang panjang|broccoli|vegetable|sayur/, "veg"], [/carrot|lobak|pumpkin|labu/, "rootveg"], [/tomato/, "tomato"], [/banana|pisang/, "banana"], [/\bapples?\b|\bepal\b/, "apple"], [/\boranges?\b|\boren\b|limau/, "citrus"]];
 function giveStock(name) {
   const n = String(name).toLowerCase();
-  if (/biscuit|cracker|cake|flour|tepung|coconut|soy|condensed|pekat|chips|sweet|kerepek/.test(n)) return "";
+  if (/biscuit|cracker|cake|flour|tepung|coconut|soy|condensed|pekat|chips|kerepek|sauce|\bsos\b|ketchup|paste|seasoning|powder|serbuk|stock|\bkiub\b|bilis|butter|\boil\b|minyak|juice|\bjus\b|drink|sweets|canned fruit/.test(n)) return "";
   return (GIVE_STOCK.find(([re]) => re.test(n)) || [])[1] || "";
 }
 // The list after a request is handed over. missing: asked for, but there isn't enough on the list
@@ -321,4 +339,4 @@ function giveQr(text) {
   return m;
 }
 
-if (typeof module !== "undefined") module.exports = { BOX_FOODS, BOX_KITCHEN, BOX_DISHES, planBox, boxSteps, boxContains, BOX_OTHER, BOX_CARE, validateBox, givePack, giveUnpack, giveText, JOM_HOURS, JOM_ALLERGENS, validatePost, packPost, readPost, jomTimes, jomWarnings, jomTotals, giveStock, validateJom, givePhone, validateCupboard, packCupboard, readCupboard, validateDapur, packGive, readGive, takeOff, giveQr };
+if (typeof module !== "undefined") module.exports = { BOX_FOODS, BOX_KITCHEN, BOX_DISHES, planBox, boxSteps, boxContains, BOX_OTHER, BOX_CARE, validateBox, jomCooked, giveTel, giveNewer, givePack, giveUnpack, giveText, JOM_HOURS, JOM_ALLERGENS, validatePost, packPost, readPost, jomTimes, jomWarnings, jomTotals, giveStock, validateJom, givePhone, validateCupboard, packCupboard, readCupboard, validateDapur, packGive, readGive, takeOff, giveQr };

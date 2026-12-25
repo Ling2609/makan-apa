@@ -1145,7 +1145,7 @@ const MA_UI = (function () {
   const campusApi = {
     ...tahanApi,
     day: () => {
-      const st = dayState(), t = tahanOn(), prefs = loadPrefs(), out = { slot: nextSlot(st.entries.map(e => e.slot)), ate: st.entries.map(e => e.mealId || e.label) };
+      const st = dayState(), t = tahanOn(), prefs = loadPrefs(), out = { slot: currentSlot(), ate: st.entries.map(e => e.mealId || e.label) };
       return t ? { ...out, left: Math.max(0, t.left), until: "until your money comes in" } : prefs.budgetSet ? { ...out, left: Math.max(0, st.weekLeft), until: "this week" } : out;
     },
     logged: slot => { const st = dayState(); return { prev: loggedBefore(st, slot), mode: st.mode }; },

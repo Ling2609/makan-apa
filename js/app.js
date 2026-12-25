@@ -51,7 +51,7 @@
     if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
     view.scrollTo(0, 0);
   }
-  let sheetOpener = null;
+  let sheetOpener = null, opening = false;
   function openSheet(title, html, onMount) {
     const origin = document.activeElement;
     const originMenu = origin && origin.closest && origin.closest("details.more");
@@ -60,7 +60,7 @@
     view.querySelectorAll("details.more[open]").forEach(menu => { menu.open = false; });
     sheetTitle.textContent = title;
     sheetBody.innerHTML = html;
-    if (!sheet.open) sheet.showModal();
+    if (!sheet.open) { sheet.showModal(); opening = true; setTimeout(() => { opening = false; }, 350); } // the second half of a double tap doesn't close it
     document.body.classList.add("sheet-open"); // the page behind doesn't scroll
     if (onMount) onMount(sheetBody);
     const first = sheetBody.querySelector("button, input, a, select");
@@ -74,7 +74,7 @@
     if (sheetOpener && document.contains(sheetOpener)) sheetOpener.focus();
   });
   document.getElementById("sheet-close").addEventListener("click", closeSheet);
-  sheet.addEventListener("click", e => { if (e.target === sheet) closeSheet(); }); // click on the backdrop
+  sheet.addEventListener("click", e => { if (e.target === sheet && !opening) closeSheet(); }); // click on the backdrop
 
   // Briefly ignore input after a screen change, so a double tap can't hit the next screen
   function guard(ms = 350) {
@@ -102,6 +102,26 @@
   }
   window.addEventListener("hashchange", render);
 
+  // ---------- the same phone, another tab or another day ----------
+  // Another tab saved something: start again from what's saved, or this one would put its old copy back.
+  // A form being filled in is left alone. It reads what's saved when it's sent.
+  const typing = () => /^#(setup|jom\?new|tahan\?(new|food))/.test(location.hash) || sheet.open;
+  let stale = false, shownDay = toKey(new Date());
+  function catchUp() {
+    if (document.visibilityState === "hidden" || typing()) return;
+    if (stale) location.reload(); else if (shownDay !== toKey(new Date())) render(); // yesterday's meals aren't today's
+  }
+  window.addEventListener("storage", e => { if (!e.key || /^(ma|eft2)-/.test(e.key)) { stale = true; catchUp(); } });
+  window.addEventListener("pageshow", e => { if (e.persisted) { stale = true; catchUp(); } });
+  document.addEventListener("visibilitychange", catchUp);
+  setInterval(catchUp, 60000);
+  document.addEventListener("store-failed", () => {
+    if (document.getElementById("store-note")) return;
+    const p = document.createElement("p"); p.id = "store-note"; p.setAttribute("role", "status");
+    p.textContent = "This browser won't let me save. Everything here is lost when you close this page, so send or copy what you need first.";
+    view.before(p);
+  });
+
   function setTitle(route) {
     // The browser tab names the screen you are on
     const TITLES = { setup: "Set up", box: "Masak Apa", jom: "Jom Habis", dapur: "Dapur", about: "About", campus: "APU cafeteria", tahan: "Tahan", collection: "Meal collection", day: "My day", cook: "Cook", usuals: "My usual places", pick: "Pick with details", friends: "Eating with friends", plan: "Plan", today: "Today" };
@@ -112,6 +132,7 @@
   let todayDayOverride = null; // a day dot tapped on the Today screen; cleared on any route change
   function render() {
     const route = currentRoute();
+    shownDay = toKey(new Date());
     if (route !== lastRoute) { todayDayOverride = null; lastRoute = route; }
     setTitle(route);
     closeSheet();

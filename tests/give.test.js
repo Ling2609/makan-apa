@@ -46,7 +46,7 @@ test("a dish says when it brings in egg, fish, wheat or soy", () => {
 });
 
 test("a saved box keeps only foods it knows", () => {
-  assert.deepEqual(G.validateBox({ box: ["bayam", "bayam", "constructor", 4, "<b>"], soft: ["bayam", "labu"], home: ["telur", "x"], total: 99, lang: 0 }), { box: ["bayam"], soft: ["bayam"], home: ["telur"], skip: [], total: 1, lang: 0 });
+  assert.deepEqual(G.validateBox({ box: ["bayam", "bayam", "constructor", 4, "<b>"], soft: ["bayam", "labu"], home: ["telur", "x"], total: 99, lang: 0 }), { box: ["bayam"], soft: ["bayam"], home: ["telur"], skip: [], total: 1, lang: 0, card: "" });
   [null, [], "x", { box: "bayam" }].forEach(v => assert.deepEqual(G.validateBox(v).box, []));
 });
 
@@ -62,6 +62,8 @@ test("broken, cut and hostile links open nothing", () => {
   assert.equal(G.readPost(G.packCupboard(cupboard())), null, "and a cupboard isn't a post");
   assert.equal(G.giveText("Nasi\u202EkameL\n\n  now\u0000", 60), "Nasi kameL now", "no reversed text, line breaks or control characters");
   assert.equal([...G.giveText("🍗".repeat(90), 60)].length, 60);
+  assert.equal(G.giveText("👩‍🍳 Kak Ani", 60), "👩‍🍳 Kak Ani", "an emoji made of two stays whole");
+  ["\u3164", "\u2800 \uffa0", "\ud83c"].forEach(v => assert.equal(G.giveText(v, 60), "", "a name that looks empty is empty"));
 });
 
 test("a post can't run past four hours after cooking, however it's made", () => {
@@ -73,7 +75,10 @@ test("a post can't run past four hours after cooking, however it's made", () => 
   assert.match(at("13:00", "17:30").error, /earlier time/);
   assert.match(at("09:30", "15:00").error, /over 4 hours ago/);
   assert.match(at("12:00", "13:30").error, /already passed|earlier/);
-  assert.match(at("", "15:00").error, /cooked/);
+  assert.deepEqual([at("16:30", "18:00").at, at("13:00", "12:00").at, at("13:00", "13:00").at], ["cooked", "until", "until"], "the answer that's wrong is the one it points at");
+  assert.match(at("16:30", "18:00").error, /hasn't come yet/);
+  assert.match(at("13:00", "12:00").error, /before the food came off/);
+  assert.match(at("", "15:00").error, /off the heat/);
   assert.match(at("13:00", "").error, /until when/);
   const late = at("23:40", "01:30", "2026-12-24T00:20:00");
   assert.equal(late.until - late.cooked, 110, "cooked before midnight, collected after");
@@ -88,6 +93,7 @@ test("a post warns about this person's own allergies and food rules", () => {
   assert.deepEqual(kinds({ has: [], unsure: true }, { allergies: ["milk"] }), ["unsure"]);
   assert.deepEqual(kinds({ halal: "no" }, { halal: true }), ["nothalal"]);
   assert.deepEqual(kinds({ halal: "ask" }, { halal: true }), ["askhalal"]);
+  assert.deepEqual(kinds({}, { noBeef: true }), ["beef"]);
 });
 
 test("finished posts and damaged ones drop out of the list on their own", () => {
@@ -107,7 +113,10 @@ test("a cupboard's list survives its link, leaves out what's run out, and keeps 
 test("only a phone number becomes a WhatsApp link", () => {
   assert.equal(G.givePhone("012-345 6789"), "60123456789");
   assert.equal(G.givePhone("+60 12 345 6789"), "60123456789");
-  ["", "abc", "12", "012345678901234567", "0123456789?text=x", "javascript:1", null].forEach(v => assert.equal(G.givePhone(v), "", String(v)));
+  assert.equal(G.givePhone("+60 012-345 6789"), "60123456789"); assert.equal(G.givePhone("0060 11-1234 5678"), "601112345678");
+  assert.equal(G.givePhone("03-8996 1000"), "60389961000"); assert.equal(G.givePhone("+65 9123 4567"), "6591234567");
+  ["012-345 6789", "03-8996 1000", "+65 9123 4567"].forEach(v => { const d = G.givePhone(v); assert.equal(G.givePhone(d), d, "reading it back changes nothing"); assert.equal(G.givePhone(G.giveTel(d)), d); });
+  ["12-345 6789", "11-2345 6789", "012-345 678", "012-345 678901", "", "abc", "12", "012345678901234567", "0123456789?text=x", "javascript:1", null].forEach(v => assert.equal(G.givePhone(v), "", String(v)));
 });
 
 test("a half-filled cupboard is kept, and each cupboard is listed once with the newest first", () => {
@@ -115,6 +124,26 @@ test("a half-filled cupboard is kept, and each cupboard is listed once with the 
   const d = G.validateDapur({ mine: { items: [{ n: "Rice", q: 1 }] }, seen: [b, a, "x"] });
   assert.deepEqual([d.mine.name, d.mine.items.length, d.seen.length, d.seen[0]], ["", 1, 1, b]);
   assert.deepEqual(G.validateDapur(null), { mine: null, seen: [], done: [] });
+});
+
+test("the newer of two lists wins, even on the same day, and a date in the future doesn't count", () => {
+  const c = (day, at) => ({ day, at }), now = "2026-12-23", newer = (a, b) => G.giveNewer(a, b, now);
+  assert.ok(newer(c("2026-12-23", 0), c("2026-12-22", 9))); assert.ok(!newer(c("2026-12-22", 9), c("2026-12-23", 0)));
+  assert.ok(newer(c(now, 20), c(now, 10))); assert.ok(!newer(c(now, 10), c(now, 20))); assert.ok(!newer(c(now, 10), c(now, 10)));
+  assert.ok(!newer(c("2027-06-01", 0), c(now, 10))); assert.ok(newer(c(now, 10), c("2027-06-01", 0)));
+  assert.equal(G.readCupboard(G.packCupboard(cupboard({ at: 29700000 }))).at, 29700000);
+  assert.equal(G.readCupboard(G.givePack([1, "A", "B", "", "", now, []])).at, 0, "a link from before lists had a time");
+});
+
+test("a list too long for a code is refused, not cut, and “Open” isn't said twice", () => {
+  assert.equal(G.packCupboard(cupboard({ items: Array.from({ length: 24 }, (_, i) => ({ n: `${i}`.padEnd(32, "米"), q: 9 })) })), null);
+  assert.deepEqual([G.validateCupboard(cupboard({ open: "Open: 9 to 5." })).open, G.validateCupboard(cupboard({ where: "Level 3." })).where], ["9 to 5", "Level 3"]);
+});
+
+test("a step never says “and” twice when the anchovies go in", () => {
+  FOODS.forEach(f => G.planBox([f], [], KITCHEN).meals.concat(G.planBox([f], [], ["bilis"]).meals).forEach(m => {
+    G.boxSteps(m, 0).filter(s => /ikan bilis/.test(s)).forEach(s => assert.doesNotMatch(s.split(".")[0], / dan .* dan .* dan |bawang dan ikan bilis dan/, s)); G.boxSteps(m, 1).filter(s => /anchovies/.test(s)).forEach(s => assert.doesNotMatch(s.split(".")[0], /and \S+ and the anchovies/, s));
+  }));
 });
 
 test("QR codes: the right size, with the three corner squares, for short and long links", () => {
@@ -141,7 +170,7 @@ test("a post can carry a number to say you're coming, and posts made before that
 });
 
 test("a cupboard's own words become foods the money plan knows, and lookalikes don't", () => {
-  const all = { "Rice": "rice", "Beras 5 kg": "rice", "Eggs": "eggs", "Telur": "eggs", "Instant noodles": "noodles", "Rice noodles": "ricenoodle", "Tinned sardines": "sardines", "Bread": "bread", "Milk": "milk", "Oats": "oats", "Rice crackers": "", "Santan (coconut milk)": "", "Cooking oil": "", "Sanitary pads": "", "Price list": "" };
+  const all = { "Rice": "rice", "Beras 5 kg": "rice", "Eggs": "eggs", "Telur": "eggs", "Instant noodles": "noodles", "Rice noodles": "ricenoodle", "Tinned sardines": "sardines", "Bread": "bread", "Milk": "milk", "Oats": "oats", "Rice crackers": "", "Santan (coconut milk)": "", "Cooking oil": "", "Sanitary pads": "", "Price list": "", "Dhal": "beans", "Sweet potatoes": "sweetpotato", "Long beans": "veg", "Dried anchovies": "", "Chicken stock": "", "Tomato ketchup": "" };
   Object.entries(all).forEach(([n, id]) => assert.equal(G.giveStock(n), id, n));
 });
 
@@ -162,6 +191,15 @@ test("packed food isn't held to four hours, but its post still ends within a day
   assert.deepEqual(at("18:00"), { cooked: NOW, until: NOW + 240 });
   assert.deepEqual(at("09:00"), { cooked: NOW, until: NOW + 19 * 60 }, "a time that has passed means tomorrow");
   assert.match(at("").error, /until when/);
+  // Putting a post right the next morning doesn't give the food another day
+  const again = u => G.jomTimes("", u, new Date("2026-12-24T09:00:00"), "packed", NOW);
+  assert.deepEqual(again("12:00"), { cooked: NOW, until: NOW + 22 * 60 });
+  assert.match(again("18:00").error, /one day from when you first made it/);
+});
+
+test("cooked food in packs isn't “shop-sealed”, and what its maker sealed is", () => {
+  ["Nasi lemak, 20 packs", "Mee goreng", "Chicken curry", "Pisang goreng", "Rendang"].forEach(f => assert.equal(G.jomCooked(f), true, f));
+  ["Gardenia bread", "Bananas", "Instant mee", "Frozen satay", "Kerepek pisang goreng", "Curry paste", "Sealed briyani"].forEach(f => assert.equal(G.jomCooked(f), false, f));
 });
 
 test("a request takes exactly what was collected off the list, and never goes below nothing", () => {

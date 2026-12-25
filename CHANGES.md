@@ -13,6 +13,13 @@
 - The receipt reader, unused since v2.0, is no longer downloaded (`js/spend.js` keeps what the app needs).
 - From a self-test of every step on a phone: a missing answer now shows its reason right under that question instead of below the screen, a meal logged before the money plan starts isn't planned or charged again, and the shopping list says why it has something you already have.
 - 50 KB of styles that no screen used are gone.
+- From five independent test rounds (a student, a club, a cupboard owner, a Malay-speaking family, and someone trying to break it):
+  - Leftover posts: portions and times start empty, "Off the heat since" replaces "Cooked or served at", cooked food in packs keeps its four-hour limit, and putting a post right never gives packed food an extra day. WhatsApp messages carry the date, halal status and allergens. Someone who doesn't eat beef is told to ask. Phone numbers are checked against real Malaysian lengths.
+  - Cupboards: two students asking for the same thing count as two requests, the newer of two lists from the same day wins, a second tab can't put an old list back, and a list too long for a code says so.
+  - Money plan: drinks and kuih from an added stall aren't planned as meals, a small amount still plans the next meals it reaches, correcting the money no longer lets Undo add to it, a second purchase counts as extra, and cooking oil and salt are counted if you have none.
+  - Donated boxes: scanning a printed card again carries on with what's left, and a phone new to the app starts in Malay from a card.
+  - Clearer Malay, English-only pages marked as such, layouts that hold at double text size, and two recipe cards side by side on paper.
+  - When the browser can't save, the app still works for that visit and says so.
 - There is still no server. Posts and lists travel inside their own links (`js/give.js`), everything read from a link is checked and shown as text, and the QR codes are made on the device.
 - New drawings (`js/giveart.js`): 18 foods whole and cut, a box and a pan that show exactly what's in them, and a cupboard.
 - The landing page, menu, walkthrough and app shortcuts lead with the three parts. Offline cache bumped to `makan-v19`.

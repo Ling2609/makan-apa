@@ -2,7 +2,7 @@
 // campusui.js: the first screen. What's sold at the cafeteria for the money you have, one dish, then what you really paid.
 // The dish is in the address (#campus?d=id), so Back returns to the list. makanui.js passes `api`, as it does for Tahan.
 // =============================================================
-/* global FoodArt, CAMPUS_NAME, loadCampus, saveCampus, campusList, parseMenu, craveOrder, dietRules, allergenName, validateUsuals, USUAL_MAX, addDays */
+/* global FoodArt, CAMPUS_NAME, loadCampus, saveCampus, campusList, parseMenu, menuSlots, craveOrder, dietRules, allergenName, validateUsuals, USUAL_MAX, addDays */
 const CAMPUS_UI = (function () {
   "use strict";
   let ui = null, api = null, reveal = false, justPaid = null, done = null, shown = [];
@@ -54,7 +54,7 @@ const CAMPUS_UI = (function () {
       ${n > 1 ? `<div class="cp-choose"><button type="button" class="btn decide-go" id="cp-pick">Can't decide. Choose for me</button></div>` : ""}
       ${rest.length || l.gone.length ? `<ul class="cp-rows">${rest.concat(l.gone).map(row).join("")}</ul>` : ""}
       ${l.over.length ? `<p class="cp-note">${l.over.length} more ${l.over.length === 1 ? "costs" : "cost"} over ${ui.rm(Math.min(p.cap || Infinity, day.left === undefined ? Infinity : day.left))}.</p>` : ""}
-      ${n ? "" : `<div class="decide-actions">${p.cap ? `<button type="button" class="btn decide-go" id="cp-any">Show any price</button>` : ""}<a class="btn btn-quiet" href="#cook">Cook instead</a></div>`}
+      ${n ? "" : `<div class="decide-actions">${p.cap ? `<button type="button" class="btn decide-go" id="cp-any">Show any price</button>` : ""}<a class="btn btn-quiet" href="#cook">Cook instead</a><a class="btn btn-quiet" href="#dapur">Find free food</a></div>`}
       <div class="cp-foot"><p>The stalls and prices marked “Sample” are made up for now. Type what you paid and yours replace them. This app is made by a student, not by APU.</p>
         <button type="button" class="btn btn-quiet" id="cp-add">${ui.icon("plus")} Add a stall's menu</button><a class="btn btn-quiet" href="#home?s=${day.slot}">${ui.icon("store")} Not on campus</a></div>`);
     justPaid = null;
@@ -68,7 +68,7 @@ const CAMPUS_UI = (function () {
   }
   // A different dish each time, until they've all had a turn
   function choose() {
-    const all = lists().can; let left = all.filter(x => !shown.includes(x.id));
+    const can = lists().can, main = can.filter(x => !x.snack), all = main.length ? main : can; let left = all.filter(x => !shown.includes(x.id));
     if (!left.length) { const last = shown[shown.length - 1]; shown = []; left = all.filter(x => x.id !== last); }
     if (!left.length) return;
     const x = left[Math.floor(Math.random() * left.length)];
@@ -99,9 +99,13 @@ const CAMPUS_UI = (function () {
 
   // ---------- 3. what it really cost ----------
   function paid(x) {
+    // The meal it was. Lunch already logged? Then this is something extra, unless they say it replaces it
+    const now = api.day().slot, had = s => { const l = api.logged(s).prev; return l && (l.label || "what you logged"); }, guess = x.snack || had(now) ? "S" : now;
+    const options = ["B", "L", "D", "S"].map(s => `<option value="${s}"${s === guess ? " selected" : ""}>${s === "S" ? "A drink, snack or extra" : ui.esc(`${{ B: "Breakfast", L: "Lunch", D: "Dinner" }[s]}${had(s) ? `, instead of ${had(s)}` : ""}`)}</option>`).join("");
     ui.openSheet("What did you pay?", `<form id="cp-paid" novalidate>
         <p>${x.sample ? `RM ${x.rm.toFixed(2)} is only a sample. The price you type replaces it.` : `It was ${ui.rm(x.rm)} last time.`}</p>
         <div class="cp-step"><button type="button" data-by="-0.5" aria-label="50 sen less">−</button><label><span class="sr-only">Price in RM</span><span aria-hidden="true">RM</span><input id="cp-rm" type="number" inputmode="decimal" min="0" max="200" step="0.1" value="${x.rm.toFixed(2)}"></label><button type="button" data-by="0.5" aria-label="50 sen more">+</button></div>
+        <label class="field-label" for="cp-slot">It was</label><select id="cp-slot" class="text-input">${options}</select>
         <div id="cp-error" role="alert"></div>
         <div class="sheet-actions"><button class="btn" type="submit">${ui.icon("check")} That's what I paid</button></div></form>`, root => {
       const form = root.querySelector("#cp-paid"), input = root.querySelector("#cp-rm");
@@ -110,9 +114,11 @@ const CAMPUS_UI = (function () {
         e.preventDefault();
         const v = Math.round(Number(input.value) * 100) / 100;
         if (input.value === "" || !Number.isFinite(v) || v < 0 || v > 200) return ui.showError(root.querySelector("#cp-error"), "Type a price from RM 0 to RM 200.", form);
-        const slot = api.day().slot, p = api.prefs(), before = { paid: p.paid[x.id], rm: x.rm, checked: loadCampus().paid[x.id] };
+        const slot = root.querySelector("#cp-slot").value, p = api.prefs(), before = { paid: p.paid[x.id], rm: x.rm, checked: loadCampus().paid[x.id] };
         const log = api.logged(slot);
-        api.ate(slot, api.buyMeal(x.id), v); api.setPaid(x.id, v);
+        const more = slot === "S" && log.prev && log.prev.label; // a second snack is added to the first
+        if (more) api.ate(slot, null, Math.round(((log.prev.rm || 0) + v) * 100) / 100, `${more}, ${x.n}`.slice(0, 80)); else api.ate(slot, api.buyMeal(x.id), v);
+        api.setPaid(x.id, v);
         const c = loadCampus(); c.paid[x.id] = api.today(); delete c.gone[x.id]; saveCampus(c);
         done = { id: x.id, x, v, slot, log, before }; justPaid = x.id; shown = [];
         ui.closeSheet(); again(`${x.n} added to your day`);
@@ -158,7 +164,7 @@ const CAMPUS_UI = (function () {
         const keep = p.own.filter(u => !(u.place.toLowerCase() === place.toLowerCase() && dishes.some(d => d.n.toLowerCase() === u.n.toLowerCase())));
         if (keep.length + dishes.length > USUAL_MAX) return fail(`I can keep ${USUAL_MAX} of your meals. Remove some under Menu, My usual places.`);
         const stamp = Date.now().toString(36);
-        p.own = validateUsuals(keep.concat(dishes.map((d, i) => ({ id: `u${stamp}${i.toString(36)}`, n: d.n, place, rm: d.rm, base: d.base, slots: ["B", "L", "D"], ok: rules }))));
+        p.own = validateUsuals(keep.concat(dishes.map((d, i) => ({ id: `u${stamp}${i.toString(36)}`, n: d.n, place, rm: d.rm, base: d.base, slots: menuSlots(d.n), ok: rules }))));
         api.savePrefs(p); ui.closeSheet(); again(`${dishes.length} ${dishes.length === 1 ? "dish" : "dishes"} added from ${place}`);
       });
     });

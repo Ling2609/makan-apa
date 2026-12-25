@@ -29,9 +29,10 @@ const roundHalf = n => Math.ceil(n * 2 - 1e-9) / 2;
 
 // ---------- saved state ----------
 // { start, until: day the money comes in, first: RM at the start, left: RM now, stock: { id: { n: meals, d: day added } },
-//   meals: 2 or 3 a day, rahmah: can buy Menu Rahmah sets, noShop: a day without shopping, was: the last entry replaced,
+//   meals: 2 or 3 a day, basics: has cooking oil and salt (missing: not asked), rahmah: can buy Menu Rahmah sets, noShop: a day without shopping, was: the last entry replaced,
 //   menu: { shop, q, m: { "date|slot": key } }, the meals already shown,
-//   log: [{ date, slot: B|L|D|S|X, rm: cash spent, n: name, use: [ids], pre: eaten before the money was counted, so it costs nothing here }], nah: { date, L: [keys], … }, swaps }
+//   log: [{ date, slot: B|L|D|S|X, rm: cash spent, n: name, use: [ids], pre: eaten before the money was counted, so it costs nothing here,
+//   set: the money was corrected after this, so taking it back changes the food but not the money }], nah: { date, L: [keys], … }, swaps }
 function validateTahan(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw) || !isDay(raw.start) || !isDay(raw.until)) return null;
   const gap = dayGap(raw.start, raw.until);
@@ -44,12 +45,12 @@ function validateTahan(raw) {
     if (TH_F.HOME_ITEMS.includes(id) && v && Number.isInteger(v.n) && v.n > 0 && v.n <= 99 && isDay(v.d)) stock[id] = { n: v.n, d: v.d };
   });
   const entry = e => (e && typeof e === "object" && isDay(e.date) && ["B", "L", "D", "S", "X"].includes(e.slot) && typeof e.n === "string" && Number.isFinite(e.rm) && e.rm >= 0 && e.rm <= TAHAN_RM
-    ? { date: e.date, slot: e.slot, rm: TH_F.round2(e.rm), n: e.n.slice(0, 80), use: known(e.use), ...(e.pre === true && e.slot !== "X" ? { pre: true } : {}) } : null);
+    ? { date: e.date, slot: e.slot, rm: TH_F.round2(e.rm), n: e.n.slice(0, 80), use: known(e.use), ...(e.pre === true && e.slot !== "X" ? { pre: true } : {}), ...(e.set === true ? { set: true } : {}) } : null);
   const nah = { date: raw.nah && isDay(raw.nah.date) ? raw.nah.date : raw.start };
   ["B", "L", "D"].forEach(s => { nah[s] = raw.nah && Array.isArray(raw.nah[s]) ? raw.nah[s].filter(k => typeof k === "string" && k.length < 60).slice(0, 60) : []; });
   return { start: raw.start, until: raw.until, first: money(raw.first) === null ? money(raw.left) : money(raw.first), left: money(raw.left), stock,
     log: (Array.isArray(raw.log) ? raw.log : []).map(entry).filter(Boolean).slice(-TAHAN_LOG), nah, swaps: Number.isInteger(raw.swaps) && raw.swaps >= 0 ? raw.swaps : 0,
-    meals: raw.meals === 2 ? 2 : 3, rahmah: raw.rahmah === true, noShop: isDay(raw.noShop) ? raw.noShop : null, menu: validMenu(raw.menu), was: entry(raw.was) };
+    meals: raw.meals === 2 ? 2 : 3, ...(typeof raw.basics === "boolean" ? { basics: raw.basics } : {}), rahmah: raw.rahmah === true, noShop: isDay(raw.noShop) ? raw.noShop : null, menu: validMenu(raw.menu), was: entry(raw.was) };
 }
 function validMenu(raw) {
   if (!raw || typeof raw !== "object" || !raw.m || typeof raw.m !== "object" || !Array.isArray(raw.shop) || !Array.isArray(raw.q)) return null;
@@ -70,21 +71,23 @@ function tahanLog(t, e) {
   const old = e.slot === "X" ? null : t.log.find(x => x.date === e.date && x.slot === e.slot);
   const base = { ...(old ? tahanUnlog(t, e.date, e.slot) : t), was: old && old.n !== e.n ? old : t.was };
   // Correcting a meal from before the plan: the money and food typed in already left it out
-  const pre = !!(e.pre || (old && old.pre)), rm = pre ? 0 : TH_F.round2(e.rm);
+  const pre = !!(e.pre || (old && old.pre)), set = !!(e.set || (old && old.set)), rm = pre ? 0 : TH_F.round2(e.rm);
   const use = pre ? [] : (e.use || []).filter(id => base.stock[id]);
-  return { ...base, left: TH_F.round2(base.left - rm), stock: useStock(base.stock, use, -1, e.date), log: base.log.concat({ date: e.date, slot: e.slot, rm, n: e.n, use, ...(pre ? { pre } : {}) }) };
+  return { ...base, left: TH_F.round2(base.left - (set ? 0 : rm)), stock: useStock(base.stock, use, -1, e.date), log: base.log.concat({ date: e.date, slot: e.slot, rm, n: e.n, use, ...(pre ? { pre } : {}), ...(set ? { set } : {}) }) };
 }
 // Meals already logged today, for a plan that starts now. They're eaten, so the plan mustn't offer them again
 function tahanBefore(log, eaten, today) {
   const mine = log.filter(e => e.date === today && e.slot !== "X");
   return mine.concat(eaten.filter(e => !mine.some(x => x.slot === e.slot))).map(e => ({ date: today, slot: e.slot, rm: 0, n: e.n, use: [], pre: true }));
 }
+// What they typed is what they have now, so nothing logged before it can move the money any more
+const tahanSettle = (t, rm) => ({ ...t, left: rm, menu: null, log: t.log.map(e => ({ ...e, set: true })) });
 // Take one entry off (the latest that matches) and give its money and food back
 function tahanUnlog(t, date, slot) {
   const i = t.log.map(e => e.date === date && e.slot === slot).lastIndexOf(true);
   if (i < 0) return t;
   const e = t.log[i];
-  return { ...t, left: TH_F.round2(t.left + e.rm), stock: useStock(t.stock, e.use, 1, date), log: t.log.filter((_, j) => j !== i) };
+  return { ...t, left: TH_F.round2(t.left + (e.set ? 0 : e.rm)), stock: useStock(t.stock, e.use, 1, date), log: t.log.filter((_, j) => j !== i) };
 }
 // The shopping is home: money out, food in
 function tahanBought(t, ids, rm, today, packs = ids.map(() => 1)) {
@@ -104,6 +107,9 @@ function buyRange(m, paid) {
 }
 const shopCost = ids => TH_F.round2(ids.reduce((s, id) => s + roundHalf(TH_F.packPrice(id) * 1.1), 0));
 
+// Cooking oil and salt, for someone who has neither and can use a stove. Too little money for them: eat first
+const tahanBasics = (t, stove) => (t.basics === false && stove && t.left >= 12 ? roundHalf(TH_F.packPrice("oil") * 1.1) + 1 : 0);
+
 // ---------- the plan ----------
 // Meals still to come, from now until the day before the money comes in. nowHour decides which of today's are over.
 function tahanSlots(t, today, nowHour, breakfast) {
@@ -121,7 +127,7 @@ function tahanSlots(t, today, nowHour, breakfast) {
 // ctx: { today, hour, profile, stove, shop: false if they can't get groceries until tomorrow, own, paid, never, far }
 function tahanPlan(t, ctx) {
   const all = tahanSlots(t, ctx.today, ctx.hour, ctx.profile.breakfast !== false);
-  const days = dayGap(ctx.today, t.until), money = Math.max(0, t.left);
+  const days = dayGap(ctx.today, t.until), basics = tahanBasics(t, ctx.stove), money = Math.max(0, t.left - basics);
   const kit = tahanKit(t, ctx);
   const upTo = d => all.filter(s => s.day < d);
   // The least that feeds n whole days starting with an empty kitchen, shopping once a week
@@ -140,7 +146,9 @@ function tahanPlan(t, ctx) {
   if (covers < days && !upTo(covers).length) covers = 0;
   const need = covers < days ? TH_F.round2(Math.min(...splits(days).map(w => costOf(w, days)))) : null;
   if (!kept) planned = covers ? split(covers) : 0;
-  const window = upTo(planned);
+  // Not even one day: still the next few meals, as many as the money and the food at home reach
+  let window = upTo(planned), few = 0;
+  if (!kept && !window.length) for (few = Math.min(all.length, 6); few > 0; few--) { const c = cheapest(kit, all.slice(0, few), t.stock); if (c && c.cost <= money + 0.001) { window = all.slice(0, few); break; } }
   // Money for this stretch: its share, but never what the days after it need as a minimum
   const back = later(covers - planned);
   const least = !kept && window.length ? cheapest(kit, window, t.stock).cost : 0;
@@ -148,7 +156,7 @@ function tahanPlan(t, ctx) {
   const best = kept || (window.length ? richest(kit, window, t.stock, allot) : null);
   const meals = best ? best.meals : [];
   const cost = best ? best.cost : 0;
-  return { days, covers, over: !upTo(1).length, enough: covers >= days, need, short: covers >= days ? 0 : (Number.isFinite(need) ? roundHalf(need - money) : null), perDay: days ? TH_F.round2(money / days) : 0,
+  return { days, covers, few, basics, over: !upTo(1).length, enough: covers >= days, need, short: covers >= days ? 0 : (Number.isFinite(need) ? roundHalf(need - money) : null), perDay: days ? TH_F.round2((money + basics) / days) : 0,
     menu: best ? { shop: best.shop, q: best.packs, m: Object.fromEntries(meals.map(m => [`${m.date}|${m.slot}`, m.key])) } : null,
     meals, shop: best ? best.shop : [], packs: best ? best.packs : [], shopRm: best ? TH_F.round2(best.shopRm) : 0, cost, spare: TH_F.round2(Math.max(0, money - cost - back)), planned,
     soon: Object.keys(t.stock).filter(id => fresh(t.stock, id, ctx.today) && goodFor(id) - dayGap(t.stock[id].d, ctx.today) <= 2), old: Object.keys(t.stock).filter(id => !fresh(t.stock, id, ctx.today)) };
@@ -238,7 +246,10 @@ function fill(kit, slots, stock, basket, limit, how = {}) {
       if (s.slot !== "B" && !pick.hearty) plain[s.day] = true;
       m = { ...s, kind: "home", key: `h:${pick.id}`, fam: `h:${pick.id}`, id: pick.id, n: pick.name, use: pick.use, light: pick.light, hi: 0, lo: 0, dish: pick, needs: pick.use.filter(id => basket.ids.includes(id)) };
     } else {
-      const b = want || kit.buys[s.slot].find(x => !no.includes(x.key) && (used[x.key] || 0) < x.max);
+      const can = x => !no.includes(x.key) && (used[x.key] || 0) < x.max;
+      // Not the same thing twice in a day, if the money allows another
+      const other = want || how.thrifty ? null : kit.buys[s.slot].find(x => can(x) && !meals.some(y => y.day === s.day && y.key === x.key) && cost + x.hi <= limit + 0.001);
+      const b = want || other || kit.buys[s.slot].find(can);
       if (!b) return null;
       m = { ...s, ...b }; cost += b.hi;
       if (cost > limit + 0.001) return null;
@@ -341,4 +352,4 @@ function tahanSummary(t, today) {
   return { days, of: dayGap(t.start, t.until), used, meals: t.log.filter(e => !e.pre && e.slot !== "X").length, swaps: t.swaps, held: t.left >= 0, done: today >= t.until };
 }
 
-if (typeof module !== "undefined") module.exports = { TAHAN_KEY, TAHAN_DAYS, SHOP_IDS, KEEP_DAYS, validateTahan, tahanLog, tahanUnlog, tahanBefore, tahanBought, tahanSlots, tahanPlan, tahanNah, tahanSummary, packMeals, buyRange, shopCost, dayGap };
+if (typeof module !== "undefined") module.exports = { TAHAN_KEY, TAHAN_DAYS, SHOP_IDS, KEEP_DAYS, validateTahan, tahanLog, tahanUnlog, tahanSettle, tahanBefore, tahanBought, tahanSlots, tahanPlan, tahanNah, tahanSummary, packMeals, buyRange, shopCost, dayGap };

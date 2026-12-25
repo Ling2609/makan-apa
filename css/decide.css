@@ -357,3 +357,10 @@
 }
 .cp-done .dish-stage { width: min(80%, 38vh, 340px); }
 .cp-done .decide-actions { margin-top: auto; }
+#store-note { max-width: 44rem; margin: 0 auto; padding: 12px 20px; background: #f4d878; color: #243d30; font-weight: 600; }
+/* On a very narrow screen or with very large text the name wraps out of sight, and the picture and the buttons stay */
+.app-shell .topbar .brand { flex: 0 1 auto; flex-wrap: wrap; align-content: flex-start; align-self: center; row-gap: 20px; min-width: 44px; height: 44px; padding-block: 4px; overflow: clip; }
+.app-shell .topbar .brand-name { line-height: 36px; }
+.app-shell .topbar .topbar-actions { flex: none; }
+.gv .gv-lang { display: inline-flex; flex-wrap: wrap; max-width: 100%; box-sizing: border-box; }
+@media (max-width: 15em) { .decide-mode .icon { display: none; } .decide-mode a { min-width: 0; } }

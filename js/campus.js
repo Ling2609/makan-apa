@@ -45,14 +45,16 @@ const saveCampus = c => storeSet(CAMPUS_KEY, validateCampus(c));
 //   ctx: { diet, slot, today, state, own, paid: { id: RM }, never: [ids], ate: [ids or names eaten today], cap: most to spend (0: any), left?: RM left }
 // Returns { can, over, gone }: affordable now, too dear, and sold out today
 function campusList(ctx) {
-  const rows = (ctx.own || []).filter(u => u.slots.includes(ctx.slot) && CP_F.usualSafe(u, ctx.diet)).map(u => ({ id: u.id, own: true, n: u.n, at: u.place, rm: u.rm }))
+  // A drink or a kuih is sold all day, but it isn't lunch
+  const snack = u => u.slots.join("") === "S";
+  const rows = (ctx.own || []).filter(u => (u.slots.includes(ctx.slot) || snack(u)) && CP_F.usualSafe(u, ctx.diet)).map(u => ({ id: u.id, own: true, n: u.n, at: u.place, rm: u.rm, ...(snack(u) ? { snack: true } : {}) }))
     .concat(CAMPUS_MENU.filter(x => {
       const m = CP_F.mealById(x.id);
       return m.slots.includes(ctx.slot) && CP_F.fitsDiet(m, ctx.diet) && !(ctx.never || []).includes(x.id);
     }).map(x => ({ ...x, own: false, sample: ctx.paid[x.id] === undefined, rm: ctx.paid[x.id] !== undefined ? ctx.paid[x.id] : x.rm })))
     .map(x => ({ ...x, checked: ctx.state.paid[x.id] || null, sold: ctx.state.gone[x.id] === ctx.today }));
   // Real prices first, today's meals last, and the rest in an order that changes each day
-  const score = x => (x.own || !x.sample ? 2 : 0) - ((ctx.ate || []).some(e => e === x.id || e === x.n) ? 5 : 0) + CP_F.mkRandom(`${ctx.today}-${ctx.slot}-${x.id}`)();
+  const score = x => (x.snack && ctx.slot !== "S" ? -9 : 0) + (x.own || !x.sample ? 2 : 0) - ((ctx.ate || []).some(e => e === x.id || e === x.n) ? 5 : 0) + CP_F.mkRandom(`${ctx.today}-${ctx.slot}-${x.id}`)();
   rows.sort((a, b) => score(b) - score(a));
   const most = Math.min(ctx.cap || Infinity, ctx.left === undefined ? Infinity : ctx.left), ok = x => x.rm <= most + 0.001;
   return { can: rows.filter(x => !x.sold && ok(x)), over: rows.filter(x => !x.sold && !ok(x)), gone: rows.filter(x => x.sold) };
@@ -71,4 +73,6 @@ function menuBase(n) {
   const s = n.toLowerCase();
   return /mee\b|mi\b|noodle|bihun|kuey|kway|koay|laksa|maggi|pasta|spaghetti/.test(s) ? "noodle" : /roti|thosai|tosai|chapati|capati|naan|toast|bread|sandwich|burger/.test(s) ? "roti" : /nasi|rice|bubur|porridge/.test(s) ? "rice" : "other";
 }
-if (typeof module !== "undefined") module.exports = { CAMPUS_KEY, CAMPUS_NAME, CAMPUS_MENU, validateCampus, campusList, parseMenu, menuBase };
+// Which meals a dish typed from a menu board can be. Drinks, kuih and sweet things are never planned as a meal
+const menuSlots = n => (menuBase(n) === "other" && /\b(teh|tea|kopi|coffee|latte|cappuccino|milo|horlicks|nescafe|cham|sirap|bandung|jus|juice|air|ais|ice|iced|water|soya|soda|cola|coke|100 ?plus|smoothie|milkshake|kuih|karipap|curry ?puffs?|pisang|cekodok|cucur|donuts?|doughnuts?|cookies?|biskut|biscuits?|kek|cakes?|muffins?|aiskrim|cendol|keropok|buah|fruit)\b/i.test(n) ? ["S"] : ["B", "L", "D"]);
+if (typeof module !== "undefined") module.exports = { CAMPUS_KEY, CAMPUS_NAME, CAMPUS_MENU, validateCampus, campusList, parseMenu, menuBase, menuSlots };

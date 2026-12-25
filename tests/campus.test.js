@@ -1,7 +1,7 @@
 // The cafeteria list and the food drawings: right food for the rules and the money, menus read correctly, a picture for every dish.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { CAMPUS_MENU, validateCampus, campusList, parseMenu } = require("../js/campus.js");
+const { CAMPUS_MENU, validateCampus, campusList, parseMenu, menuSlots } = require("../js/campus.js");
 const { MEALS, mealById, fitsDiet, ALLERGEN_IDS } = require("../js/foods.js");
 const { CRAVE } = require("../js/decide.js");
 const { FoodArt } = require("../js/foodart.js");
@@ -47,6 +47,11 @@ test("a pasted menu is read line by line, and a line without a price is reported
   assert.deepEqual(r.dishes.map(d => [d.n, d.rm, d.base]), [["Nasi ayam", 6.5, "rice"], ["Mee goreng", 7, "noodle"], ["Roti canai", 1.5, "roti"], ["烧肉饭", 8, "other"], ["<b>x</b>", 3, "other"]]);
   assert.deepEqual(r.bad, ["Teh ais", "12"]);
   assert.deepEqual(parseMenu(null), { dishes: [], bad: [] });
+});
+
+test("drinks and kuih from a stall are listed, but never as a meal", () => {
+  ["Teh ais", "Milo", "Kuih lapis", "Karipap", "Pisang goreng", "Iced lemon tea"].forEach(n => assert.deepEqual(menuSlots(n), ["S"], n));
+  ["Nasi ayam + teh ais", "Mee goreng", "Sup ayam", "Roti canai", "Satay"].forEach(n => assert.deepEqual(menuSlots(n), ["B", "L", "D"], n));
 });
 
 test("saved state that was damaged falls back to empty", () => {
