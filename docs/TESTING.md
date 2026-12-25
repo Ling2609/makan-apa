@@ -17,7 +17,7 @@ CI (`.github/workflows/verify.yml`) runs `npm test` and the design audit on ever
 
 | Kind | Where | What it checks |
 | --- | --- | --- |
-| Unit | `tests/*.test.js` (149) | Donated boxes of up to 18 foods, leftover posts and cupboard lists carried in links (cut, damaged and hand-made ones too), the four-hour limit, QR codes, the cafeteria list (every allergy, food rule and meal time), pasted menus, a drawing for every dish, Tahan plans (made-up students followed to payday without running out or skipping), craving picks (every allergy set and food rule, 30 days of variety), usual meals and price limits, cooking from any mix of ingredients under every allergy, pick engine, allergen sweep over every allergy set × kitchen × diet × meal × mode, money and variety rules, group picks, knowledge data and its sources, planner, check-in, collection filters |
+| Unit | `tests/*.test.js` (150) | Donated boxes of up to 18 foods, leftover posts and cupboard lists carried in links (cut, damaged and hand-made ones too), the four-hour limit, QR codes, the cafeteria list (every allergy, food rule and meal time), pasted menus, a drawing for every dish, Tahan plans (made-up students followed to payday without running out or skipping), craving picks (every allergy set and food rule, 30 days of variety), usual meals and price limits, cooking from any mix of ingredients under every allergy, pick engine, allergen sweep over every allergy set × kitchen × diet × meal × mode, money and variety rules, group picks, knowledge data and its sources, planner, check-in, collection filters |
 | Integration | `tests/v7`–`v10`, `collection.test.js` | Planner + prices + check-in together, a week that has to fit the budget, saved data read back by each screen |
 | System / end-to-end | `tests/e2e/give`, `campus`, `tahan`, `decide`, `cook`, `flow`, `makan`, `features`, `v7`–`v10` | A real student's day in Chromium: setup, pick, log, plan, check in, friends, print, offline updates |
 | Regression | `tests/e2e/regression.test.js` plus the `v7`–`v10` files | Each bug found in a review gets a test so it can't return |
@@ -33,8 +33,8 @@ Load testing in the server sense doesn't apply: there is no backend, and the sta
 
 | Suite | Result |
 | --- | --- |
-| Unit | 149 of 149 passed |
-| End-to-end (system, regression, security, performance, responsive, accessibility) | 92 of 92 passed |
+| Unit | 150 of 150 passed |
+| End-to-end (system, regression, security, performance, responsive, accessibility) | 94 of 94 passed |
 | Design audit | 310 of 310 screen × theme × width combinations passed |
 | Walkthrough audit | 40 of 40 passed |
 | Organization audit | passed |

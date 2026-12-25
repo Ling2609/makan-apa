@@ -209,10 +209,50 @@ test("a cupboard: list what's inside, print the door code, and ask for things pr
   await page.click("[data-k='0'][data-by='1']"); await page.click("[data-k='0'][data-by='1']");
   assert.ok(await page.isDisabled("[data-k='0'][data-by='1']"), "no more than there is");
   await page.click("[data-k='1'][data-by='1']");
-  const ask = page.locator("#ask a");
+  const ask = page.locator("#ask a.gv-go");
   assert.match(await ask.getAttribute("href"), /^https:\/\/wa\.me\/60123456789\?/);
   assert.match(await wa(ask), /Dapur APU: 2 x Rice and 1 x Kurma\?/);
   await checkScreen(page, "dapur asking");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("whoever needs the food can read the post and the cupboard in Malay, and the message is in Malay too", async () => {
+  const { page, ctx, errors } = await open(`#jom?p=${G.packPost({ kind: "cooked", food: "Nasi lemak", n: 9, where: "Block B", cooked: MIN - 60, until: MIN + 90, halal: "yes", has: ["peanut"], unsure: false, by: "", phone: "60123456789" })}`);
+  await page.waitForSelector(".gv-post"); await page.click("[data-lang='0']");
+  await page.waitForSelector(".gv-post[lang=ms]");
+  assert.match(await page.textContent(".gv-post"), /Tinggal 1 jam 30 minit.*Pada mulanya9 bahagian.*Adakacang tanah/s);
+  assert.match(decodeURIComponent(await page.getAttribute("#come", "href")), /boleh saya datang ambil 1 bahagian Nasi lemak di Block B/);
+  await checkScreen(page, "jom post malay");
+  await page.goto(env.url(`app.html#dapur?c=${cupboard()}`)); await page.waitForSelector("[data-k]");
+  await page.click("[data-k='0'][data-by='1']");
+  assert.match(await wa(page.locator("#ask a.gv-go")), /boleh saya ambil daripada/);
+  await checkScreen(page, "dapur malay");
+  await page.goto(env.url("app.html#dapur?run=1")); await page.waitForSelector("#dp-form");
+  assert.equal(await page.locator(".gv[lang=ms]").count(), 0, "the form for whoever runs it is in English, and says so to a screen reader");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("food from a cupboard goes into the money plan once, and the plan shows free food this phone knows about", async () => {
+  const p = over => G.packPost({ kind: "cooked", food: "Nasi lemak", n: 9, where: "Block B", cooked: MIN - 60, until: MIN + 90, halal: "yes", has: ["egg"], unsure: false, by: "", phone: "", ...over });
+  const profile = JSON.stringify({ budget: 120, kitchen: "shared", goal: "money", diet: { halal: true, vegetarian: false, noBeef: false, allergies: ["peanut"] }, campusLunch: false, breakfast: true, cooks: 6, rahmah: false, preset: "normal" });
+  const { page, ctx, errors } = await env.newPage({ storage: { "eft2-profile": profile, "ma-jom": JSON.stringify({ seen: [p(), p({ food: "Kuih kacang", has: ["peanut"] })] }) } });
+  await page.clock.setFixedTime(NOW); await page.goto(env.url(`app.html#dapur?c=${cupboard()}`));
+  await page.waitForSelector("[data-k]"); await page.click("[data-k='0'][data-by='1']");
+  await settle(page); await page.click("#ask a[href*='got=']");
+  await page.fill("#th-rm", "40"); await page.selectOption("#th-days", "5"); await page.click("#th-form button[type=submit]");
+  await page.waitForSelector("#th-food");
+  assert.match(await page.textContent(".th-food > .th-note"), /I added your rice/);
+  await checkScreen(page, "tahan collected food");
+  await page.click("#th-food button[type=submit]"); await page.waitForSelector(".th-free");
+  const free = await page.textContent(".th-free");
+  assert.match(free, /Nasi lemak.*Food cupboard/s); assert.doesNotMatch(free, /Kuih kacang/, "not the one with peanuts");
+  await checkScreen(page, "tahan free food");
+  const rice = () => page.evaluate(() => JSON.parse(localStorage.getItem("ma-tahan")).stock.rice.n);
+  assert.equal(await rice(), 3);
+  await page.goBack(); await page.waitForTimeout(300);
+  assert.doesNotMatch(page.url(), /got=/, "going back doesn't count it again"); assert.equal(await rice(), 3);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -262,7 +302,7 @@ test("a student's request comes off the cupboard's list once, only on the phone 
   const student = await open(`#dapur?c=${cupboard()}`);
   await student.page.waitForSelector("[data-k]");
   for (const k of [0, 0, 1]) await student.page.click(`[data-k='${k}'][data-by='1']`);
-  const link = (await wa(student.page.locator("#ask a"))).match(/http\S+/)[0];
+  const link = (await wa(student.page.locator("#ask a.gv-go"))).match(/http\S+/)[0];
   await student.page.goto(link); await student.page.waitForSelector(".gv-end");
   assert.match(await student.page.textContent("h1"), /for whoever runs it/);
   const { page, ctx, errors } = await env.newPage({ storage: { "ma-dapur": JSON.stringify({ mine }) } });

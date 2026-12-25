@@ -3,7 +3,7 @@
 // after every meal. The maths is in tahan.js; makanui.js passes `api` (the day's log and saved choices).
 // =============================================================
 /* global HOME_ITEMS, PACKS, KEYS, mealById, addDays, allergenName, ingShort, cookItemSafe, craveOf, craveOrder, buyRange, TAHAN_DAYS, KEEP_DAYS,
-   loadTahan, saveTahan, tahanLog, tahanUnlog, tahanBefore, tahanBought, tahanPlan, tahanNah, tahanSummary, packMeals, dayGap */
+   loadTahan, saveTahan, tahanLog, loadJom, readPost, jomWarnings, loadDapur, readCupboard, tahanUnlog, tahanBefore, tahanBought, tahanPlan, tahanNah, tahanSummary, packMeals, dayGap */
 const TAHAN_UI = (function () {
   "use strict";
   let ui = null, api = null, memo = null, open = {}, shownPlates = "", fresh = null; // fresh: the meal that just changed, so only that one moves
@@ -24,6 +24,15 @@ const TAHAN_UI = (function () {
     ["Menu Rahmah, RM 5 or less", "Over 3,200 places sell a set of rice, chicken or fish, and vegetables. The official site lists them.", "https://menurahmah.kpdn.gov.my", "Find one near you"],
     ["A gurdwara (Sikh temple)", "Many serve free vegetarian meals to anyone, of any religion. Times differ, so call first.", "https://www.google.com/maps/search/?api=1&query=gurdwara", "Find one in Google Maps"]
   ];
+  // Free food this phone already knows about: leftover posts still open, and cupboards with something in them
+  function freeNow() {
+    const prof = ui.profile(), row = (href, em, name, where) => `<li><a class="gv-row text" href="${href}"><span><em>${em}</em><strong>${ui.esc(name)}</strong><small>${ui.esc(where)}</small></span></a></li>`;
+    const time = min => new Date(min * 60000).toLocaleString("en-MY", { weekday: "short", hour: "numeric", minute: "2-digit" }), jom = loadJom();
+    const posts = jom.seen.filter(s => !jom.mine.includes(s)).map(s => ({ s, p: readPost(s) })).filter(x => !jomWarnings(x.p, prof.diet).some(w => ["allergy", "unsure", "nothalal"].includes(w.kind)));
+    const cups = loadDapur().seen.map(s => ({ s, c: readCupboard(s) })).filter(x => x.c.items.length);
+    const rows = posts.map(({ s, p }) => row(`#jom?p=${s}`, `Until ${time(p.until)}`, p.food, p.where)).concat(cups.map(({ s, c }) => row(`#dapur?c=${s}`, "Food cupboard", c.name, c.items.slice(0, 4).map(i => i.n).join(", "))));
+    return rows.length ? `<section class="th-free" aria-labelledby="th-free"><h2 id="th-free">Free food you can get</h2><ul class="gv-rows">${rows.slice(0, 4).join("")}</ul></section>` : "";
+  }
   const helpList = rahmah => `<ul class="th-help">${HELP.map(([n, d, href, label]) => `<li><strong>${n}</strong><p>${d}</p><a href="${href}" target="_blank" rel="noopener noreferrer">${label}<span class="sr-only"> (opens another site)</span></a></li>`).join("")}</ul>
       <label class="th-check"><input type="checkbox" id="th-rahmah" ${rahmah ? "checked" : ""}><span>I can get a Menu Rahmah set near me. Use it in my plan</span></label>`;
 
@@ -49,14 +58,16 @@ const TAHAN_UI = (function () {
   function render(u, a) {
     ui = u; api = a;
     const t = loadTahan(), q = new URLSearchParams(location.hash.split("?")[1] || "");
-    if (!t || q.get("new") === "1") return start(t);
-    if (q.get("food") === "1") return food(t);
+    // Food just collected from a cupboard (#tahan?food=1&got=rice.eggs)
+    const got = (q.get("got") || "").split(".").filter(id => HOME_ITEMS.includes(id));
+    if (!t || q.get("new") === "1" || (got.length && api.today() >= t.until)) return start(t, got);
+    if (q.get("food") === "1") return food(t, got);
     if (api.today() >= t.until) return finished(t);
     plan(t);
   }
 
   // ---------- 1. how much, how long ----------
-  function start(t) {
+  function start(t, got) {
     const today = api.today(), old = t && today < t.until ? t : null;
     frame("decide-cook th-start", `
       ${api.modeNav("tahan")}
@@ -77,19 +88,24 @@ const TAHAN_UI = (function () {
       if (raw === "" || !Number.isFinite(rm) || rm < 0 || rm > 3000) { ui.showError($("#th-error"), "Type how much is left, from RM 0 to RM 3000.", form); $("#th-rm").focus(); return; }
       if (!n) { ui.showError($("#th-error"), "Choose the day more money comes in. A guess is fine.", form); $("#th-days").focus(); return; }
       saveTahan({ start: today, until: addDays(today, n), first: rm, left: rm, stock: t ? t.stock : {}, meals: Number($("#th-meals").value), rahmah: !!(t && t.rahmah), log: tahanBefore(t ? t.log : [], api.eaten(), today), nah: { date: today }, swaps: 0 });
-      location.hash = "#tahan?food=1";
+      // Opened from "see other free food", the address is this already, and setting it again would do nothing
+      const next = `#tahan?food=1${got.length ? `&got=${got.join(".")}` : ""}`;
+      if (location.hash === next) again(); else location.hash = next;
     });
   }
 
   // ---------- 2. what's at home ----------
-  function food(t) {
+  function food(t, got) {
     const today = api.today(), prefs = api.prefs(), items = HOME_ITEMS.filter(id => cookItemSafe(id, ui.profile().diet));
     const n = {};
     items.forEach(id => { if (t.stock[id] && dayGap(t.stock[id].d, today) < (KEEP_DAYS[id] || 60)) n[id] = t.stock[id].n; });
+    const added = got.filter(id => items.includes(id));
+    added.forEach(id => { n[id] = Math.min(30, (n[id] || 0) + 3); });
     const stale = Object.keys(t.stock).filter(id => !n[id] && items.includes(id));
     frame("decide-cook th-food", `
       <a class="decide-back" href="#tahan">${ui.icon("back")} My plan</a>
       <h1>What food do you have?</h1>
+      ${added.length ? `<p class="th-note">I added your ${ui.esc(words(added.map(ingShort)))}, as about 3 meals each. Change the numbers below if that's wrong.</p>` : ""}
       <form id="th-food">
         <label class="cook-heat">I can use a <select id="th-stove"><option value="1" ${api.stove(prefs) ? "selected" : ""}>stove</option><option value="0" ${api.stove(prefs) ? "" : "selected"}>kettle only</option></select></label>
         ${stale.length ? `<p class="th-note">Your ${ui.esc(words(stale.map(ingShort)))} may be too old now, so I unticked ${stale.length === 1 ? "it" : "them"}. Check before you eat ${stale.length === 1 ? "it" : "them"}.</p>` : ""}
@@ -117,7 +133,8 @@ const TAHAN_UI = (function () {
       Object.keys(n).forEach(id => { stock[id] = { n: n[id], d: t.stock[id] && !stale.includes(id) && t.stock[id].n === n[id] ? t.stock[id].d : today }; });
       saveTahan({ ...loadTahan(), stock, menu: null });
       const p = api.prefs(); p.stove = $("#th-stove").value === "1"; p.have = Object.fromEntries(Object.keys(stock).map(id => [id, true])); api.savePrefs(p);
-      location.hash = "#tahan";
+      // Going back mustn't count the same food twice
+      if (got.length) location.replace("#tahan"); else location.hash = "#tahan";
     });
   }
 
@@ -158,6 +175,7 @@ const TAHAN_UI = (function () {
       <section class="th-head"><h1>${head}</h1>${noFood ? "" : plates(p)}<p class="lead">${say}</p>
         ${p.enough ? "" : noFood ? `<p><a class="btn" href="#usuals">Add my usual meals</a></p>` : helpList(t.rahmah)}
         ${t.left < 0 ? `<p class="th-note">You're ${ui.rm(-t.left)} past what you started with. If you have more than RM 0, correct it below.</p>` : ""}</section>
+      ${freeNow()}
       ${p.shop.length ? `<section class="th-card th-shop"><h2>Buy this ${t.noShop === today ? "tomorrow" : "today"}</h2><ul>${p.shop.map((id, i) => `<li>${FoodArt.item(id)}<span>${ui.esc(PACKS[id].name)}${p.packs[i] > 1 ? `, ${p.packs[i]} packs` : ""}</span></li>`).join("")}</ul>
         <p>Up to <strong>${ui.rm(p.shopRm)}</strong>. It goes into ${plural(p.meals.filter(m => m.needs && m.needs.length).length, "meal")} below.${api.stove(api.prefs()) ? " You'll need cooking oil and salt too." : ""}${more ? ` ${more}` : ""}</p>
         <div class="th-do"><button type="button" class="btn" id="th-bought">Bought it</button>${t.noShop === today ? `<button type="button" class="btn btn-quiet" id="th-shop">I can shop today</button>` : `<button type="button" class="btn btn-quiet" id="th-noshop">Can't shop today</button>`}</div></section>` : ""}

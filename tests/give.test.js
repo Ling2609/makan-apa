@@ -140,6 +140,11 @@ test("a post can carry a number to say you're coming, and posts made before that
   assert.equal(G.giveUnpack(G.packPost(post())).length, 11, "without a number the link is the same as before");
 });
 
+test("a cupboard's own words become foods the money plan knows, and lookalikes don't", () => {
+  const all = { "Rice": "rice", "Beras 5 kg": "rice", "Eggs": "eggs", "Telur": "eggs", "Instant noodles": "noodles", "Rice noodles": "ricenoodle", "Tinned sardines": "sardines", "Bread": "bread", "Milk": "milk", "Oats": "oats", "Rice crackers": "", "Santan (coconut milk)": "", "Cooking oil": "", "Sanitary pads": "", "Price list": "" };
+  Object.entries(all).forEach(([n, id]) => assert.equal(G.giveStock(n), id, n));
+});
+
 test("a club's record adds up the posts it counted, and drops anything that isn't one", () => {
   const a = G.packPost(post({ n: 30 })), b = G.packPost(post({ n: 12, cooked: NOW - 3000, until: NOW - 2900 })), c = G.packPost(post({ n: 5 }));
   const log = G.validateJom({ log: [{ s: a, left: 4 }, { s: a, left: 0 }, { s: b, left: 0 }, { s: c, left: 9 }, { s: "x", left: 1 }, null] }, NOW).log;

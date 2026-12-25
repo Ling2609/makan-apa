@@ -7,6 +7,10 @@
 - "Something else instead" swaps a dish you don't like or can't make, as long as the whole box still gets cooked. A second volunteer can take on a cupboard from its link, an old code never replaces a newer list, and the next leftover post already knows the club and place.
 - An About page says who made it, what it keeps and where the safety advice comes from. Shared links show a picture and title.
 - For a club that shares leftovers: people can send the club a private "I'm coming" message with how many portions they want (if the club adds a number), a post or a cupboard can be saved as a picture for a story or status, and a record counts portions eaten for the club's report. The picture is drawn on the phone and the record stays there.
+- The screens for people who need the food (a leftover post, a cupboard's list, and the pages that lead to them) are in Malay as well as English, and so are the messages they send. The forms for whoever gives the food stay in English.
+- What you collect from a cupboard can go straight into the money plan, and the plan shows leftovers and cupboards this phone knows about, without the ones that clash with your food rules.
+- Fixed: starting a money plan from "See other free food" did nothing.
+- The receipt reader, unused since v2.0, is no longer downloaded (`js/spend.js` keeps what the app needs).
 - From a self-test of every step on a phone: a missing answer now shows its reason right under that question instead of below the screen, a meal logged before the money plan starts isn't planned or charged again, and the shopping list says why it has something you already have.
 - 50 KB of styles that no screen used are gone.
 - There is still no server. Posts and lists travel inside their own links (`js/give.js`), everything read from a link is checked and shown as text, and the QR codes are made on the device.

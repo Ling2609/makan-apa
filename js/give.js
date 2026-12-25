@@ -236,6 +236,13 @@ function readGive(text) {
   const name = giveText(a[1], 40), items = a[3].map(i => (Array.isArray(i) ? { n: giveText(i[0], 32), q: giveInt(i[1], 1, 999) } : {})).filter(i => i.n && i.q).slice(0, DAPUR_ITEMS);
   return name && Number.isInteger(a[2]) && items.length ? { name, items } : null;
 }
+// A cupboard's own word for a food, in the money plan's words, or "" when the plan has no use for it
+const GIVE_STOCK = [[/bihun|rice noodle|kuey ?teow/, "ricenoodle"], [/noodle|\bmee\b|\bmi\b|maggi/, "noodles"], [/\brice\b|\bberas\b/, "rice"], [/\beggs?\b|\btelur\b/, "eggs"], [/sardin/, "sardines"], [/\btuna\b/, "tuna"], [/\bbread\b|\broti\b/, "bread"], [/\boats?\b|\boatmeal\b/, "oats"], [/\bmilk\b|\bsusu\b/, "milk"], [/potato|kentang/, "potato"]];
+function giveStock(name) {
+  const n = String(name).toLowerCase();
+  if (/biscuit|cracker|cake|flour|tepung|coconut|soy|condensed|pekat|chips|sweet|kerepek/.test(n)) return "";
+  return (GIVE_STOCK.find(([re]) => re.test(n)) || [])[1] || "";
+}
 // The list after a request is handed over. missing: asked for, but there isn't enough on the list
 function takeOff(items, give) {
   const missing = [], left = items.map(i => ({ ...i }));
@@ -314,4 +321,4 @@ function giveQr(text) {
   return m;
 }
 
-if (typeof module !== "undefined") module.exports = { BOX_FOODS, BOX_KITCHEN, BOX_DISHES, planBox, boxSteps, boxContains, BOX_OTHER, BOX_CARE, validateBox, givePack, giveUnpack, giveText, JOM_HOURS, JOM_ALLERGENS, validatePost, packPost, readPost, jomTimes, jomWarnings, jomTotals, validateJom, givePhone, validateCupboard, packCupboard, readCupboard, validateDapur, packGive, readGive, takeOff, giveQr };
+if (typeof module !== "undefined") module.exports = { BOX_FOODS, BOX_KITCHEN, BOX_DISHES, planBox, boxSteps, boxContains, BOX_OTHER, BOX_CARE, validateBox, givePack, giveUnpack, giveText, JOM_HOURS, JOM_ALLERGENS, validatePost, packPost, readPost, jomTimes, jomWarnings, jomTotals, giveStock, validateJom, givePhone, validateCupboard, packCupboard, readCupboard, validateDapur, packGive, readGive, takeOff, giveQr };

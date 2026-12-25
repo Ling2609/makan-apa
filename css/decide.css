@@ -213,6 +213,9 @@
 .th-money:focus-within, .th-field select:focus-visible { outline: 3px solid #f4d878; outline-offset: 3px; }
 .tahan .decide-go { box-shadow: none; }
 .th-start .decide-go { position: static; margin-top: 6px; }
+.th-free { margin: 0 0 26px; }
+.th-free ul { display: grid; gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
+.th-food > .th-note { margin: 0 0 16px; }
 .th-note { margin: 12px 0 0; font-size: .95rem; line-height: 1.5; }
 
 .th-food h2 { margin: 6px 0 0; font-size: 1.35rem; color: inherit; }
