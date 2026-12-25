@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const {setup}=require('./helpers');
 const env=setup(test);
 const profile=JSON.stringify({budget:120,kitchen:'shared',goal:'money',diet:{halal:true,allergies:[]}});
-const selectors=['.decide-mode','.decide-tile','.decide-verdict','.today-card','#open-menu'];
+const selectors=['.gv-door','.cp-cash','.decide-verdict','.today-card','#open-menu'];
 async function aligned(page,index){
   await page.waitForTimeout(280);
   const result=await page.evaluate(selector=>{

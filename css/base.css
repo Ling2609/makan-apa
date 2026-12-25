@@ -111,7 +111,6 @@ a { color: var(--tile); text-underline-offset: 2px; }
 .btn-quiet:hover { background: var(--surface-2); filter: none; }
 .btn-ghost { background: transparent; color: var(--tile); border-color: transparent; padding-inline: 10px; }
 .btn-ghost:hover { background: var(--tile-soft); filter: none; }
-.btn-danger { background: var(--chili); color: #fff; }
 .btn svg { width: 18px; height: 18px; flex: none; }
 .btn-row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
 

@@ -12,7 +12,8 @@ const press = async (page, sel) => { await settle(page); await page.click(sel); 
 
 test("RM 23 for 6 days: money, food at home, a plan; eating, spending more and undoing all change it", async () => {
   const { page, ctx, errors } = await open({ storage: { "eft2-profile": profile() } });
-  await page.goto(env.url("app.html"));
+  await page.goto(env.url("app.html#campus"));
+  await page.click(".decide-mode a[href='#tahan']");
   await page.waitForSelector("#th-form");
   await page.click("#th-form button[type=submit]");
   assert.match(await page.textContent("#th-error"), /Type how much is left/);
@@ -103,6 +104,30 @@ test("a bought meal asks the real price and uses it next time; meals from Eat ou
   await page.waitForSelector("#cook-undo");
   const cooked = await saved(page);
   assert.deepEqual([cooked.left, cooked.stock.rice.n], [87.5, 1], "cooking costs no cash and uses the food");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("a dinner logged before the plan starts isn't planned again, and rice at home explains the rice to buy", async () => {
+  const { page, ctx, errors } = await open({ now: new Date("2026-12-22T16:19:00"), storage: { "eft2-profile": profile() } });
+  await page.goto(env.url("app.html#campus"));
+  await page.waitForSelector(".cp-first"); await press(page, ".cp-first");
+  await page.waitForSelector("#cp-eat"); await press(page, "#cp-eat");
+  await page.fill("#cp-rm", "7.50"); await page.click("#cp-paid button[type=submit]");
+  await page.waitForSelector(".cp-done");
+  await page.goto(env.url("app.html#tahan"));
+  await page.fill("#th-rm", "23"); await page.selectOption("#th-days", "6"); await page.click("#th-form button[type=submit]");
+  await page.waitForSelector("#th-food");
+  await page.locator("#th-food input[value=rice]").check({ force: true }); await page.click("#th-food button[type=submit]");
+  await page.waitForSelector(".th-plan");
+  assert.equal(await page.locator(".th-meal").count(), 0, "tonight is already eaten");
+  assert.match(await page.textContent(".th-eaten"), /Dinner, before this plan/);
+  assert.equal((await saved(page)).left, 23, "the RM 23 was counted after dinner");
+  assert.match(await page.textContent(".th-shop"), /uses rice in \d+ meals, and yours is enough for 3/i);
+  await checkScreen(page, "tahan after dinner");
+  // Taking the dinner off puts it back in the plan, without inventing money
+  await press(page, "[data-undo]"); await page.waitForSelector(".th-meal[data-slot=D]");
+  assert.equal((await saved(page)).left, 23);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

@@ -5,7 +5,16 @@ const { setup, settle, checkScreen } = require("./helpers");
 const env = setup(test);
 const profile = over => JSON.stringify({ budget: 120, kitchen: "shared", goal: "money", diet: { halal: true, vegetarian: false, noBeef: false, allergies: [] }, campusLunch: false, breakfast: true, cooks: 6, rahmah: false, preset: "normal", ...over });
 const ate = page => page.evaluate(() => JSON.parse(localStorage.getItem("ma-ate") || "[]"));
-const tick = async (page, ...ids) => { for (const id of ids) await page.locator(`#cook-form input[value=${id}]`).check({ force: true }); };
+// The button floats over the end of the list, so bring each chip to the middle of the screen first, as a person would
+const tick = async (page, ...ids) => {
+  await settle(page);
+  for (const id of ids) {
+    const chip = page.locator(`#cook-form input[value=${id}]`);
+    await chip.evaluate(e => e.scrollIntoView({ block: "center", behavior: "instant" }));
+    assert.ok(await chip.evaluate(e => { const r = e.getBoundingClientRect(); return e.closest("label").contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }), `${id} can be tapped`);
+    await chip.check({ force: true });
+  }
+};
 
 test("ticking what you have gives a dish and its steps; cooking it adds it to the day; Undo takes it off", async () => {
   const { page, ctx, errors } = await env.newPage({ storage: { "eft2-profile": profile() } });

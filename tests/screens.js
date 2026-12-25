@@ -25,15 +25,15 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
     const p = await browser.newPage({ viewport: { width: w, height: h } });
     await p.goto(BASE + "app.html");
     await p.evaluate(pr => { localStorage.setItem("eft2-profile", pr); const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-      localStorage.setItem("ma-tahan", JSON.stringify({ start: day(0), until: day(6), first: 23, left: 23, stock: { rice: { n: 5, d: day(0) }, eggs: { n: 3, d: day(0) } }, log: [] })); localStorage.setItem("ma-picks", JSON.stringify({ guideDone: true, have: { rice: true, eggs: true, chicken: true, veg: true, tomato: true }, own: [{ id: "u1", n: "Nasi ayam penyet", place: "Block B cafe", rm: 7.5, base: "rice", slots: ["L", "D"], ok: ["halal", "peanut"] }] })); }, prof);
-    for (const [r, n] of [["tahan", "tahan"], ["home?s=D", "home"], ["home?s=D&b=rice&k=b", "decided"], ["cook", "cook"], ["cook?go=1", "dish"], ["usuals", "usuals"], ["day", "day"], ["pick?slot=D", "pick"], ["collection", "collection"], ["plan", "plan"]]) {
-      await p.goto(BASE + "app.html#" + r); await p.reload(); await p.waitForTimeout(400);
+      localStorage.setItem("ma-box", JSON.stringify({ box: ["bayam", "tomato", "kacang", "labu"], soft: ["tomato"], home: ["telur", "beras"] })); localStorage.setItem("ma-dapur", JSON.stringify({ mine: { name: "Dapur APU", where: "Student services, Level 3", open: "weekdays, 9 am to 5 pm", phone: "", day: day(0), items: [{ n: "Rice", q: 6 }, { n: "Eggs", q: 30 }] } })); localStorage.setItem("ma-tahan", JSON.stringify({ start: day(0), until: day(6), first: 23, left: 23, stock: { rice: { n: 5, d: day(0) }, eggs: { n: 3, d: day(0) } }, log: [] })); localStorage.setItem("ma-picks", JSON.stringify({ guideDone: true, have: { rice: true, eggs: true, chicken: true, veg: true, tomato: true }, own: [{ id: "u1", n: "Nasi ayam penyet", place: "Block B cafe", rm: 7.5, base: "rice", slots: ["L", "D"], ok: ["halal", "peanut"] }] })); }, prof);
+    for (const [r, n] of [["start", "start"], ["box", "box"], ["box?v=dishes", "dishes"], ["jom?new=1", "jom"], ["dapur?run=1", "dapur"], ["campus", "campus"], ["tahan", "tahan"], ["home?s=D", "home"], ["home?s=D&b=rice&k=b", "decided"], ["cook", "cook"], ["cook?go=1", "dish"], ["usuals", "usuals"], ["day", "day"], ["pick?slot=D", "pick"], ["collection", "collection"], ["plan", "plan"]]) {
+      await p.goto(BASE + "app.html#" + r); await p.reload(); await p.waitForTimeout(1500);
       await p.screenshot({ path: path.join(OUT, `${tag}_${n}.png`) });
     }
     await p.goto(BASE + "app.html#friends?slot=D"); await p.reload(); await p.waitForSelector("#fr-form");
-    await p.click("#fr-form button[type=submit]"); await p.waitForTimeout(400);
+    await p.click("#fr-form button[type=submit]"); await p.waitForTimeout(1500);
     await p.screenshot({ path: path.join(OUT, `${tag}_friends.png`) });
-    await p.goto(BASE + "index.html"); await p.waitForTimeout(300);
+    await p.goto(BASE + "index.html"); await p.waitForTimeout(1500);
     await p.screenshot({ path: path.join(OUT, `${tag}_landing.png`) });
     await p.close();
   }

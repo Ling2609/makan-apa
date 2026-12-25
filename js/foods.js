@@ -284,7 +284,7 @@ const MEAL_META = {
   ecorice: ["🍱", 10, 3, ["gluten"], BUFFET],
   ecoricetofu: ["🍱", 10, 2, [], BUFFET],
   ecoriceegg: ["🍱", 10, 2, [], BUFFET],
-  meegoreng: ["🍝", 10, 2, ["soy"], [BELACAN, OYSTER, "fish"]],
+  meegoreng: ["🍝", 10, 2, ["soy"], [BELACAN, OYSTER, "fish", "peanut"]],
   maggigoreng: ["🍜", 15, 2, ["soy"], [BELACAN]],
   chapati: ["🫓", 10, 2, [], ["milk"]],
   yongtaufoo: ["🥣", 10, 2, [], [BELACAN, OYSTER, "egg", "sesame"]],

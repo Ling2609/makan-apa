@@ -1,3 +1,38 @@
+# v4.0 — Food that's already here
+
+- The app opens on "What food do you have, or need?", in Malay or English, with no setup. Food rules are asked only where a meal gets picked.
+- **Masak Apa** (`#box`): tap what came in a donated box, what's soft and what's in the kitchen. 18 foods, 24 dishes, and general instructions for anything else. The dishes use everything in the box, with what spoils first at the top, and say when they bring in egg, fish, wheat or soy. Recipe cards print two to a row in both languages, with a QR code that fills in the same box.
+- **Jom Habis** (`#jom`): a post about leftover food, sent as a link or QR code. It counts down, shows allergens and halal status, warns about your own allergies, and can't run past four hours after cooking. Bread, fruit and packed food can run until tomorrow. A mistake can be put right and sent again.
+- **Dapur** (`#dapur`): a food cupboard's list with a poster for the door. Students pick what they need and ask in a private WhatsApp message. The message carries a link that takes the items off the list once they're collected. A list older than three days says so.
+- "Something else instead" swaps a dish you don't like or can't make, as long as the whole box still gets cooked. A second volunteer can take on a cupboard from its link, an old code never replaces a newer list, and the next leftover post already knows the club and place.
+- An About page says who made it, what it keeps and where the safety advice comes from. Shared links show a picture and title.
+- For a club that shares leftovers: people can send the club a private "I'm coming" message with how many portions they want (if the club adds a number), a post or a cupboard can be saved as a picture for a story or status, and a record counts portions eaten for the club's report. The picture is drawn on the phone and the record stays there.
+- The screens for people who need the food (a leftover post, a cupboard's list, and the pages that lead to them) are in Malay as well as English, and so are the messages they send. The forms for whoever gives the food stay in English.
+- What you collect from a cupboard can go straight into the money plan, and the plan shows leftovers and cupboards this phone knows about, without the ones that clash with your food rules.
+- Fixed: starting a money plan from "See other free food" did nothing.
+- The receipt reader, unused since v2.0, is no longer downloaded (`js/spend.js` keeps what the app needs).
+- From a self-test of every step on a phone: a missing answer now shows its reason right under that question instead of below the screen, a meal logged before the money plan starts isn't planned or charged again, and the shopping list says why it has something you already have.
+- 50 KB of styles that no screen used are gone.
+- From five independent test rounds (a student, a club, a cupboard owner, a Malay-speaking family, and someone trying to break it):
+  - Leftover posts: portions and times start empty, "Off the heat since" replaces "Cooked or served at", cooked food in packs keeps its four-hour limit, and putting a post right never gives packed food an extra day. WhatsApp messages carry the date, halal status and allergens. Someone who doesn't eat beef is told to ask. Phone numbers are checked against real Malaysian lengths.
+  - Cupboards: two students asking for the same thing count as two requests, the newer of two lists from the same day wins, a second tab can't put an old list back, and a list too long for a code says so.
+  - Money plan: drinks and kuih from an added stall aren't planned as meals, a small amount still plans the next meals it reaches, correcting the money no longer lets Undo add to it, a second purchase counts as extra, and cooking oil and salt are counted if you have none.
+  - Donated boxes: scanning a printed card again carries on with what's left, and a phone new to the app starts in Malay from a card.
+  - Clearer Malay, English-only pages marked as such, layouts that hold at double text size, and two recipe cards side by side on paper.
+  - When the browser can't save, the app still works for that visit and says so.
+- There is still no server. Posts and lists travel inside their own links (`js/give.js`), everything read from a link is checked and shown as text, and the QR codes are made on the device.
+- New drawings (`js/giveart.js`): 18 foods whole and cut, a box and a pan that show exactly what's in them, and a cupboard.
+- The landing page, menu, walkthrough and app shortcuts lead with the three parts. Offline cache bumped to `makan-v19`.
+- Fewer files to load: the Tahan and cafeteria styles moved into `css/decide.css`.
+
+# v3.2 — The APU cafeteria, and food you can see
+
+- The app opens on what the APU cafeteria has for the money you tap (`js/campus.js`, `js/campusui.js`). The stalls and prices are samples and say so. Typing what you paid replaces one; pasting a stall's menu adds a whole stall; "Sold out" lasts for the day.
+- The list follows your allergies and food rules, your price limit, and the money left in Tahan or your weekly budget.
+- Every dish now has a drawing (`js/foodart.js`), put together from a plate, bowl, tray or leaf and what's on it, so meals you type in get one too. They're on the answer, the tiles, Cook, Tahan, the shopping list and the landing page.
+- When the app chooses, a woven food cover (tudung saji) lifts off the plate. Tabs slide, plates are dealt out for each day your money covers, and a new price stamps in. All of it is off when the device asks for less motion.
+- Fixed: some yellow and dark buttons lost their words under a mouse pointer. Offline cache bumped to `makan-v18`.
+
 # v3.1 — Tahan: make it last
 
 - The app opens on "Make your food money last". Type the money left and the day more comes in, tick the food at home, and get a meal for every slot until then (`js/tahan.js`, `js/tahanui.js`).

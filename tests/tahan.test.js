@@ -109,6 +109,47 @@ test("logging, changing and undoing a meal always gives the money and food back"
   assert.deepEqual([drinks.left, drinks.log.length], [15, 2], "a second drink doesn't replace the first");
 });
 
+test("a meal eaten before the plan started isn't planned, costs nothing, and stays free when it's corrected", () => {
+  const log = T.tahanBefore([{ date: DAY, slot: "X", rm: 2, n: "Teh", use: [] }, { date: "2020-01-01", slot: "L", rm: 5, n: "Old", use: [] }], [{ slot: "D", n: "Pan mee" }], DAY);
+  assert.deepEqual(log, [{ date: DAY, slot: "D", rm: 0, n: "Pan mee", use: [], pre: true }]);
+  const t = T.validateTahan({ ...state(23, 6, { rice: 3 }), log });
+  const p = T.tahanPlan(t, ctx({ hour: 16 }));
+  assert.ok(p.over); assert.ok(p.meals.length && p.meals.every(m => m.day > 0));
+  const fixed = T.tahanLog(t, { date: DAY, slot: "D", rm: 9, n: "Nasi campur", use: ["rice"] });
+  assert.deepEqual([fixed.left, fixed.stock.rice.n, fixed.log.length], [23, 3, 1]);
+  const off = T.tahanUnlog(fixed, DAY, "D");
+  assert.equal(off.left, 23);
+  assert.equal(T.tahanLog(off, { date: DAY, slot: "D", rm: 9, n: "Nasi campur" }).left, 14, "a meal logged from now on does cost money");
+});
+
+test("after “Correct my money”, undoing or changing an earlier meal moves the food but not the money", () => {
+  let t = T.tahanLog(state(20, 5, { eggs: 3 }), { date: DAY, slot: "B", rm: 0, n: "Eggs", use: ["eggs"] });
+  t = T.validateTahan(T.tahanSettle(T.tahanLog(t, { date: DAY, slot: "L", rm: 6, n: "Nasi ayam" }), 9));
+  assert.equal(T.tahanUnlog(t, DAY, "L").left, 9, "RM 9 was typed after that lunch was paid for");
+  assert.equal(T.tahanLog(t, { date: DAY, slot: "L", rm: 8, n: "Laksa" }).left, 9);
+  assert.equal(T.tahanUnlog(t, DAY, "B").stock.eggs.n, 3);
+  assert.equal(T.tahanLog(t, { date: DAY, slot: "D", rm: 5, n: "Mee" }).left, 4, "and what comes after counts as usual");
+});
+
+test("too little for a whole day still plans the next meals it reaches", () => {
+  const p = T.tahanPlan(state(5, 5), ctx({ hour: 12 }));
+  assert.ok(!p.enough && p.few >= 1 && p.few === p.meals.length && p.short > 0, JSON.stringify([p.few, p.covers]));
+  assert.ok(p.cost <= 5);
+  assert.equal(T.tahanPlan(state(0, 5), ctx()).meals.length, 0);
+});
+
+test("without cooking oil and salt, their cost is kept back", () => {
+  const with1 = b => T.tahanPlan(state(40, 6, { rice: 6 }, { basics: b }), ctx());
+  assert.equal(with1(true).basics, 0); assert.equal(with1(undefined).basics, 0);
+  const p = with1(false);
+  assert.ok(p.basics >= 3 && p.basics <= 6 && p.cost + p.basics <= 40);
+  assert.equal(T.tahanPlan(state(40, 6, {}, { basics: false }), ctx({ stove: false })).basics, 0, "a kettle needs neither");
+});
+
+test("the same bought meal isn't planned twice in a day when the money allows another", () => {
+  [30, 60, 120].forEach(rm => { const p = T.tahanPlan(state(rm, 4), ctx({ stove: false })), seen = new Set(); p.meals.filter(m => m.kind === "buy").forEach(m => { const k = `${m.day}${m.key}`; assert.ok(!seen.has(k) || rm < 60, `RM ${rm}: ${m.n} twice`); seen.add(k); }); });
+});
+
 test("food goes off: greens bought five days ago aren't planned", () => {
   const t = T.validateTahan({ start: DAY, until: addDays(DAY, 8), left: 40, stock: { rice: { n: 6, d: DAY }, greens: { n: 3, d: DAY } }, log: [] });
   const p = T.tahanPlan(t, ctx({ today: addDays(DAY, 5), shop: false }));

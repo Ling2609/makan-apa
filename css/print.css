@@ -2,7 +2,7 @@
 @page { size: A4; margin: 12mm; }
 * { background: transparent !important; color: #000 !important; box-shadow: none !important; text-shadow: none !important; }
 body { font-size: 10pt; line-height: 1.35; padding: 0 !important; }
-.topbar, .tabbar, .skip-link, .btn, .btn-row, .plan-actions, .banner, dialog, .hud, .plan-days, .week-rail, #announcer,
+.topbar, .tabbar, .skip-link, .btn, .btn-row, .plan-actions, .banner, dialog, .plan-days, #announcer,
 .screen-only, .ifthen form, .setup-line .btn, .src, .tick-row input, .have-btn, .lead, .plan-grid-wrap > .small { display: none !important; }
 .page { padding: 0; max-width: none; }
 h1 { font-size: 16pt; margin: 0 0 2pt; }
@@ -23,7 +23,6 @@ h2, .section-title, .card-title { font-size: 12pt; margin: 8pt 0 3pt; }
 .pg-price { font-weight: 400; font-size: 7pt; }
 .pg-day { font-size: 8.5pt; padding: 0; }
 .pg-slot { font-size: 8pt; }
-.plan-cards { display: grid !important; grid-template-columns: 1fr 1fr; gap: 6pt; margin-top: 6pt; }
 .card { border: 1px solid #000; border-radius: 0; padding: 5pt; break-inside: avoid; }
 .prep-list > li { padding: 2pt 0; }
 .steps { font-size: 8pt; }
@@ -45,3 +44,15 @@ a { text-decoration: none; }
 .plan-views, .day-chips { display: none !important; }
 .part { display: block !important; }
 .part-chips { display: none !important; }
+
+/* Recipe cards for donated boxes, and posters with a code */
+.no-print { display: none !important; }
+.gv-sheet { display: block !important; columns: 2; column-gap: 8mm; } .gv-card { margin-bottom: 8mm; } .gv-card li { font-size: 10.5pt; padding-top: 3pt; padding-bottom: 3pt; } .gv-card li b { font-size: 12pt; }
+.gv-card { break-inside: avoid; padding: 5mm; border: 1px solid #000; }
+.gv-card, .gv-poster { transform: none !important; border-radius: 0 !important; }
+.gv-card svg, .gv-poster svg { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.gv-card-head { display: flex; justify-content: space-between; gap: 4mm; }
+/* The club's record, one line each time */
+.gv-rows { margin: 0; padding: 0; } .gv-row { display: block !important; padding: 5pt 0 !important; border: 0 !important; border-bottom: 1px solid #000 !important; break-inside: avoid; text-align: left; } .gv-row .food-art, .gv-links, .gv-lang { display: none !important; }
+.gv-poster { margin: 20mm auto 0 !important; width: 150mm !important; font-size: 16pt; }
+.gv-poster h2 { font-size: 34pt !important; } .gv-poster .gv-qr { width: 110mm !important; }

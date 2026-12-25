@@ -31,7 +31,10 @@ const BUDGET_MIN = 40;
 const BUDGET_MAX = 400;
 const GOALS = ["money", "health", "planet"];
 
+// When the phone is full or the browser blocks saving, this visit still works from here, and the page says it won't last
+const storeHeld = {};
 function storeGet(key, fallback) {
+  if (key in storeHeld) return JSON.parse(storeHeld[key]);
   try {
     const raw = localStorage.getItem(key);
     if (raw === null) return fallback;
@@ -41,9 +44,15 @@ function storeGet(key, fallback) {
   }
 }
 function storeSet(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; }
+  const raw = JSON.stringify(value);
+  try { localStorage.setItem(key, raw); delete storeHeld[key]; return true; } catch (e) {
+    storeHeld[key] = raw;
+    if (typeof document !== "undefined") document.dispatchEvent(new Event("store-failed"));
+    return false;
+  }
 }
 function storeRemove(key) {
+  delete storeHeld[key];
   try { localStorage.removeItem(key); } catch (e) { /* storage blocked */ }
 }
 

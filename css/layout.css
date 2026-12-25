@@ -7,7 +7,7 @@ body.app-shell { height: 100dvh; overflow: hidden; margin: 0; padding: 0; }
 .app-shell .page { width: 100%; min-width: 0; }
 .app-shell .page:not(.narrow) { max-width: 1280px; margin-inline: auto; }
 .app-shell .page.narrow { margin-inline: auto; }
-.app-shell .pager-page,.app-shell .quiz-page,.app-shell .friends-page { min-height: calc(100dvh - var(--shell-header) - var(--shell-bottom) - 48px); }
+.app-shell .friends-page { min-height: calc(100dvh - var(--shell-header) - var(--shell-bottom) - 48px); }
 .app-shell.tour-open #view > .page { animation: none !important; transform: none !important; }
 .app-shell .page > * { min-width: 0; }
 .app-shell .home { align-items: stretch; }
@@ -77,15 +77,7 @@ dialog.app-tour .tour-card:not(.tour-welcome) { max-height: calc(100dvh - var(--
   .app-shell .plan .total .t-value { font-size: 11pt; }
 }
 /* Sticky elements are relative to #view now, so header/navigation offsets are already reserved. */
-.app-shell .hud { top: 6px; }
-.app-shell .week-rail { top: 20px; }
-.app-shell .setup-aside,.app-shell .today-side { top: 24px; }
-.app-shell .pager-nav { bottom: 0; }
+.app-shell .today-side { top: 24px; }
 .app-shell .weekdots { grid-template-columns: repeat(7,minmax(0,1fr)); gap: 4px; }
 .app-shell .wd { min-width: 0; }
 @media(max-width:380px) { .app-shell .weekdots { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; } }
-@media(max-width:400px) { .app-shell .quick-row { grid-template-columns: minmax(0,1fr); } .app-shell .quick-row > div:last-child { grid-column: auto; } }
-@media(max-width:380px) {
-  .app-shell .hud { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 4px 10px; padding: 8px 10px; }
-  .app-shell .hud .hud-btn { grid-column: 2; grid-row: 1 / span 2; margin-left: 0; }
-}

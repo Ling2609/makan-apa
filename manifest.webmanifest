@@ -1,8 +1,8 @@
 {
   "name": "Makan Apa?",
   "short_name": "Makan Apa",
-  "description": "Make your food money last until more comes in. Every meal planned, starting with the food you already have.",
-  "start_url": "app.html#tahan",
+  "description": "Cook a donated box before it spoils, share leftover food, find a free food cupboard, or see what your money buys at APU.",
+  "start_url": "app.html#start",
   "scope": "./",
   "display": "standalone",
   "background_color": "#fffbf2",
@@ -23,16 +23,16 @@
   ],
   "shortcuts": [
     {
-      "name": "Anything lah, decide",
-      "url": "app.html#home?b=any"
+      "name": "Cook a donated box",
+      "url": "app.html#box"
+    },
+    {
+      "name": "Share leftover food",
+      "url": "app.html#jom?new=1"
     },
     {
       "name": "My day",
       "url": "app.html#day"
-    },
-    {
-      "name": "My plan",
-      "url": "app.html#plan"
     },
     {
       "name": "Saved meals",

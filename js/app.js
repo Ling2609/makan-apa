@@ -51,7 +51,7 @@
     if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
     view.scrollTo(0, 0);
   }
-  let sheetOpener = null;
+  let sheetOpener = null, opening = false;
   function openSheet(title, html, onMount) {
     const origin = document.activeElement;
     const originMenu = origin && origin.closest && origin.closest("details.more");
@@ -60,7 +60,7 @@
     view.querySelectorAll("details.more[open]").forEach(menu => { menu.open = false; });
     sheetTitle.textContent = title;
     sheetBody.innerHTML = html;
-    if (!sheet.open) sheet.showModal();
+    if (!sheet.open) { sheet.showModal(); opening = true; setTimeout(() => { opening = false; }, 350); } // the second half of a double tap doesn't close it
     document.body.classList.add("sheet-open"); // the page behind doesn't scroll
     if (onMount) onMount(sheetBody);
     const first = sheetBody.querySelector("button, input, a, select");
@@ -74,7 +74,7 @@
     if (sheetOpener && document.contains(sheetOpener)) sheetOpener.focus();
   });
   document.getElementById("sheet-close").addEventListener("click", closeSheet);
-  sheet.addEventListener("click", e => { if (e.target === sheet) closeSheet(); }); // click on the backdrop
+  sheet.addEventListener("click", e => { if (e.target === sheet && !opening) closeSheet(); }); // click on the backdrop
 
   // Briefly ignore input after a screen change, so a double tap can't hit the next screen
   function guard(ms = 350) {
@@ -88,10 +88,10 @@
   }
 
   // ---------- router ----------
-  const ROUTES = ["setup", "plan", "today"].concat(typeof MA_ROUTES !== "undefined" ? MA_ROUTES : []);
+  const ROUTES = ["setup", "plan", "today"].concat(typeof MA_ROUTES !== "undefined" ? MA_ROUTES : [], typeof GIVE_ROUTES !== "undefined" ? GIVE_ROUTES : []);
   function currentRoute() {
     const h = location.hash.replace(/^#/, "").split("?")[0];
-    return ROUTES.includes(h) ? h : "tahan";
+    return ROUTES.includes(h) ? h : "start";
   }
   function go(route) {
     if (location.hash === "#" + route) render(); else location.hash = route;
@@ -102,9 +102,29 @@
   }
   window.addEventListener("hashchange", render);
 
+  // ---------- the same phone, another tab or another day ----------
+  // Another tab saved something: start again from what's saved, or this one would put its old copy back.
+  // A form being filled in is left alone. It reads what's saved when it's sent.
+  const typing = () => /^#(setup|jom\?new|tahan\?(new|food))/.test(location.hash) || sheet.open;
+  let stale = false, shownDay = toKey(new Date());
+  function catchUp() {
+    if (document.visibilityState === "hidden" || typing()) return;
+    if (stale) location.reload(); else if (shownDay !== toKey(new Date())) render(); // yesterday's meals aren't today's
+  }
+  window.addEventListener("storage", e => { if (!e.key || /^(ma|eft2)-/.test(e.key)) { stale = true; catchUp(); } });
+  window.addEventListener("pageshow", e => { if (e.persisted) { stale = true; catchUp(); } });
+  document.addEventListener("visibilitychange", catchUp);
+  setInterval(catchUp, 60000);
+  document.addEventListener("store-failed", () => {
+    if (document.getElementById("store-note")) return;
+    const p = document.createElement("p"); p.id = "store-note"; p.setAttribute("role", "status");
+    p.textContent = "This browser won't let me save. Everything here is lost when you close this page, so send or copy what you need first.";
+    view.before(p);
+  });
+
   function setTitle(route) {
     // The browser tab names the screen you are on
-    const TITLES = { setup: "Set up", tahan: "Tahan", collection: "Meal collection", day: "My day", cook: "Cook", usuals: "My usual places", pick: "Pick with details", friends: "Eating with friends", plan: "Plan", today: "Today" };
+    const TITLES = { setup: "Set up", box: "Masak Apa", jom: "Jom Habis", dapur: "Dapur", about: "About", campus: "APU cafeteria", tahan: "Tahan", collection: "Meal collection", day: "My day", cook: "Cook", usuals: "My usual places", pick: "Pick with details", friends: "Eating with friends", plan: "Plan", today: "Today" };
     document.title = (TITLES[route] ? TITLES[route] + " · " : "") + "Makan Apa?";
   }
 
@@ -112,14 +132,18 @@
   let todayDayOverride = null; // a day dot tapped on the Today screen; cleared on any route change
   function render() {
     const route = currentRoute();
+    shownDay = toKey(new Date());
     if (route !== lastRoute) { todayDayOverride = null; lastRoute = route; }
     setTitle(route);
     closeSheet();
-    document.body.classList.toggle("onboarding", !profile || route === "setup");
+    // The first screen and the parts anyone can use without setting anything up
+    const open = typeof GIVE_UI !== "undefined" && GIVE_UI.routes.includes(route);
+    document.body.classList.toggle("onboarding", (!profile && !open) || route === "setup");
     document.body.dataset.route = route;
-    // Every screen asks once what you can't eat, then carries on to the link that was opened
-    if (!profile && route !== "setup") { renderSetup(location.hash.replace(/^#/, "") || "tahan"); focusHeading(); guard(); if (typeof MakanTour !== "undefined") MakanTour.onRender(profile); return; }
-    if (route === "setup") renderSetup("tahan");
+    // Every other screen asks once what you can't eat, then carries on to the link that was opened
+    if (!profile && !open && route !== "setup") { renderSetup(location.hash.replace(/^#/, "") || "campus"); focusHeading(); guard(); if (typeof MakanTour !== "undefined") MakanTour.onRender(profile); return; }
+    if (route === "setup") renderSetup("campus");
+    else if (open) GIVE_UI.render(toolsUi(), route);
     else if (route === "plan") renderPlan();
     else if (route === "today") renderToday();
     else if (typeof MA_UI !== "undefined" && MA_UI.routes.includes(route)) MA_UI.render(route, toolsUi());
@@ -264,10 +288,10 @@
   function renderSetup(next) {
     const p = profile || defaultProfile();
     const slot = SLOT_WORD[mkSlotForHour(new Date().getHours())];
-    const toHome = String(next || "tahan").split("?")[0] === "home";
+    const toHome = String(next || "campus").split("?")[0] === "home";
     view.innerHTML = `
       <div class="page decide decide-rules">
-        <h1>${toHome ? `I'll decide<br>your ${slot}.` : "What can't<br>you eat?"}</h1>
+        <div class="th-hero"><h1>${toHome ? `I'll decide<br>your ${slot}.` : "What can't<br>you eat?"}</h1>${FoodArt.kind("noodle")}</div>
         <p class="lead" id="cant-lead">${toHome ? "First, tap what you can't eat." : "Tap everything that applies, or nothing."} I only ask once.</p>
         <form id="setup-form" novalidate>
           <div class="cant-eat" role="group" aria-labelledby="cant-lead">
@@ -292,7 +316,7 @@
       // The budget is still our guess, so it doesn't limit the first screen's answers until it's set
       if (first) markBudget(false);
       if (changed && !first) dropPlan("setup changed");
-      go(next || "tahan");
+      go(next || "campus");
     });
   }
   // Whether the weekly budget is the student's own number (profiles from before this flag had to set one)
@@ -306,8 +330,12 @@
   function openMenu() {
     const item = (href, ic, name, desc) => `<li><a class="menu-item" href="${href}">${icon(ic)}<span><strong>${name}</strong><small>${desc}</small></span></a></li>`;
     openSheet("Menu", `<ul class="menu-list">
+        ${item("#box", "pot", "Masak Apa", "What to cook from a donated box")}
+        ${item("#jom", "clock", "Jom Habis", "Share food left over, or go and get some")}
+        ${item("#dapur", "home", "Dapur", "Free food cupboards, and how to run one")}
+        ${item("#campus", "store", "APU cafeteria", "What's there now, for the money you have")}
         ${item("#tahan", "wallet", "Tahan", "Make your money last until more comes in")}
-        ${item("#home", "plate", "Decide for me", "One meal, right now")}
+        ${item("#home", "plate", "Decide for me", "One meal from a craving, anywhere")}
         ${item("#day", "today", "My day", "What you've eaten and spent")}
         ${item("#cook", "pot", "Cook what I have", "Tick your ingredients, get one dish and its steps")}
         ${item("#usuals", "pin", "My usual places", "Meals you really buy, so I pick those")}

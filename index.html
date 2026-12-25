@@ -5,7 +5,14 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Money running low before the next allowance? Type what's left and how long it must last. Makan Apa? plans every meal, starting with the food you already have. Built for students in Malaysia.">
+  <meta name="description" content="Cook a donated box before it spoils, share food left over from an event, find a free food cupboard, or see what your money buys at the APU cafeteria. Free, no sign-up. Made by a student.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Makan Apa?">
+  <meta property="og:title" content="Got food? Need food? Start here.">
+  <meta property="og:description" content="Cook a donated box before it spoils, share food left over from an event, find a free food cupboard, or see what your money buys at the APU cafeteria. Free, no sign-up. Made by a student.">
+  <meta property="og:image" content="https://ling2609.github.io/makan-apa/assets/share.png">
+  <meta property="og:image:alt" content="A wooden box of vegetables and the words: Makan Apa? Food that's already here, eaten in time.">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#254f3a">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/favicon/favicon.svg?v=1.6.0" type="image/svg+xml">
@@ -19,7 +26,11 @@
   <link rel="stylesheet" href="css/workspace.css">
   <link rel="stylesheet" href="css/polish.css">
   <title>Makan Apa?</title>
+  <link rel="stylesheet" href="css/landingart.css">
   <script src="js/main.js"></script>
+  <script src="js/foodart.js" defer></script>
+  <script src="js/giveart.js" defer></script>
+  <script src="js/landing.js" defer></script>
 </head>
 <body class="landing-shell">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -41,9 +52,9 @@
   <main id="main">
     <section class="hero cafe-hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <h1 id="hero-title">RM 23 left.<br>Six days to go.<br><em>Can tahan.</em></h1>
-        <p class="hero-lead">Type what's left and when more comes in. Get a meal for every slot until then, starting with the food you already have.</p>
-        <div class="btn-row"><a class="btn btn-lg btn-hero" href="app.html#tahan">Make my money last <span aria-hidden="true">→</span></a></div>
+        <h1 id="hero-title">Got food?<br>Need food?<br>Start here.</h1>
+        <p class="hero-lead">Cook a donated box before it spoils. Tell people about food left after an event. Find what's in a free food cupboard. Or see what RM 8 gets you at the APU cafeteria.</p>
+        <div class="btn-row"><a class="btn btn-lg btn-hero" href="app.html#start">Choose what you need <span aria-hidden="true">→</span></a></div>
         <div class="hero-trust"><span><b aria-hidden="true">✓</b> No sign-up</span><span><b aria-hidden="true">✓</b> Works offline</span><span><b aria-hidden="true">✓</b> Your data stays yours</span></div>
       </div>
       <figure class="hero-food" aria-labelledby="food-cap">
@@ -53,18 +64,20 @@
     </section>
 
     <section id="how" class="l-section">
-      <h2>How it gets you to payday.</h2>
-      <ol class="steps three">
-        <li><h3>Say what's left</h3><p>Your food money, the day more comes in, and what's in the cupboard. Half a bag of rice counts.</p></li>
-        <li><h3>Get every meal</h3><p>Food at home comes first, then one small shop, then a meal out when there's money for it. Works with only a kettle too.</p></li>
-        <li><h3>Say what really happened</h3><p>Spent RM 12 with friends? Type it in and the days after it change. If the money can't stretch, it says so and shows where to find free and RM 5 food.</p></li>
-      </ol>
+      <h2>Food that's already here, eaten in time.</h2>
+      <ul class="steps three parts">
+        <li><div class="step-art" data-food="crate"></div><h3><a href="app.html#box">Masak Apa</a></h3><p>Tap what came in a donated box. Get dishes that use all of it, with what spoils first at the top. In Malay and English, with cards volunteers can print and put in the box.</p></li>
+        <li><div class="step-art" data-food="cover"></div><h3><a href="app.html#jom">Jom Habis</a></h3><p>Thirty packs left after an event? Say what, where and until when, and send the link to a group chat. It counts down, and never runs past four hours after cooking.</p></li>
+        <li><div class="step-art" data-food="shelf"></div><h3><a href="app.html#dapur">Dapur</a></h3><p>Whoever runs a food cupboard lists what's inside and prints a code for the door. Students see what's there and ask privately.</p></li>
+      </ul>
     </section>
 
     <section id="more" class="l-section">
-      <h2>In the menu, when you want it</h2>
+      <h2>And for your own meals</h2>
       <ul class="l-more">
-        <li><a href="app.html#home">Decide for me</a><p>Can't choose? Tap what sounds good and get one meal, with what to say at the counter.</p></li>
+        <li><a href="app.html#campus">Lunch at APU</a><p>Tap what you can spend and see what the cafeteria has for it. Stalls and prices are samples until you type what you paid.</p></li>
+        <li><a href="app.html#tahan">Make it last</a><p>RM 23 left and six days to go? Get a meal for every slot until more comes in, and where to find free and RM 5 food.</p></li>
+        <li><a href="app.html#home">Decide for me</a><p>Not on campus? Tap what sounds good and get one meal, with what to say at the counter.</p></li>
         <li><a href="app.html#day">My day</a><p>The meals you accepted, and what you've spent this week.</p></li>
         <li><a href="app.html#cook">Cook what I have</a><p>Tick your ingredients and get one dish with its steps, even if all you have is a kettle.</p></li>
         <li><a href="app.html#friends">Eating with friends</a><p>One meal that fits everyone's rules.</p></li>
@@ -74,7 +87,7 @@
     </section>
 
     <section id="why" class="l-section why">
-      <h2>Why it starts with your money</h2>
+      <h2>Why it matters</h2>
       <ul class="facts">
         <li><span class="fact-num">62.8%</span><p>of 663 students in a 2019 to 2020 study at one Malaysian university were food-insecure: they couldn't count on having enough food. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8197461" target="_blank" rel="noopener">UPM study, 2021</a></p></li>
         <li><span class="fact-num">54%</span><p>of university students in one Malaysian study didn't always have enough food. Money and time were among the reasons. <a href="https://www.nutriweb.org.my/mjn/publication/25-1/f.pdf" target="_blank" rel="noopener">Mal J Nutr 2019</a></p></li>
@@ -85,13 +98,13 @@
     </section>
 
     <section class="l-cta">
-      <h2>How long must it last?</h2>
-      <div class="btn-row"><a class="btn btn-lg btn-hero" href="app.html#tahan">Make my money last <span aria-hidden="true">→</span></a></div>
+      <h2>What food do you have, or need?</h2>
+      <div class="btn-row"><a class="btn btn-lg btn-hero" href="app.html#start">Choose what you need <span aria-hidden="true">→</span></a></div>
     </section>
   </main>
 
   <footer class="l-foot small muted">
-    <p class="l-foot-in">Makan Apa? by <a href="https://github.com/Ling2609" target="_blank" rel="noopener">Low Wei Ling</a>. It started from <a href="https://github.com/sevenpluseight/eat-for-tomorrow" target="_blank" rel="noopener">Eat For Tomorrow</a>, a hackathon game by team Keluar (<a href="https://github.com/Ling2609" target="_blank" rel="noopener">Ling2609</a> and <a href="https://github.com/sevenpluseight" target="_blank" rel="noopener">sevenpluseight</a>); this version was rebuilt independently. MIT licence.</p>
+    <p class="l-foot-in">Makan Apa? by <a href="https://github.com/Ling2609" target="_blank" rel="noopener">Low Wei Ling</a>, a student. It isn't an official APU service. It started from <a href="https://github.com/sevenpluseight/eat-for-tomorrow" target="_blank" rel="noopener">Eat For Tomorrow</a>, a hackathon game by team Keluar (<a href="https://github.com/Ling2609" target="_blank" rel="noopener">Ling2609</a> and <a href="https://github.com/sevenpluseight" target="_blank" rel="noopener">sevenpluseight</a>); this version was rebuilt independently. MIT licence.</p>
   </footer>
 </body>
 </html>

@@ -1,8 +1,10 @@
+> v3.2 update: the app now opens on **the APU cafeteria**, and every dish has a drawing. The reason: the earlier screens worked from general price estimates and weren't tied to any place a student really eats. No published menu for the cafeteria was found on 23 December 2026, so the stalls and prices are samples, marked as such on screen, and each one is replaced when the person types what they paid. Prices stay on one device; sharing them between students would need a server.
+
 > v3.1 update: the app now opens on **Tahan**, which plans every meal until the next allowance from the money left and the food at home. The reason: running short of food money is a better-evidenced student problem than choosing a dish. In [a study of 663 students at one Malaysian university](https://pmc.ncbi.nlm.nih.gov/articles/PMC8197461) (2019 to 2020 data), 62.8% were food-insecure. It serves SDG target 2.1 (access to enough food) and, by using up food first, a small part of 12.3 (less food waste). Neither effect has been measured yet. Limits: portions are rough adult meals and not a nutrition plan, prices are estimates until corrected, oil and salt are assumed, and the app can stretch money but not create it.
 
 > v3.0 update: the app now opens on **Decide for me**. It asks what sounds good (two taps) and names one meal; the detailed pick, the day log and the weekly plan described below are behind the Menu button. First-run setup is one question, "what can't you eat?", and the budget is optional until you set it. The reason: on the default setup, the money-and-vegetables ranking picked economy rice for 30 of 30 weekday lunches, and nothing in the first visit asked what the person felt like eating. It also handles the two situations people are really in: **out**, with their own usual meals, a price limit and a map search, and **at home with some ingredients**, with one dish and its steps built from exactly those ingredients (`js/cook.js`).
 
-> v2.0 update: the app now focuses on Pick, Log and Plan. Learn's sub-pages, receipt scanning, My real week, stall notes, class mode and the practice-week game were removed, and the walkthrough is optional. The project contains 119 unit tests and 70 end-to-end tests, plus main-page and tour audits. Sections below that describe the removed features refer to the v1.x releases; their notes are in docs/history/.
+> v2.0 update: the app now focuses on Pick, Log and Plan. Learn's sub-pages, receipt scanning, My real week, stall notes, class mode and the practice-week game were removed, and the walkthrough is optional. The project contains 159 unit tests and 98 end-to-end tests, plus main-page and tour audits. Sections below that describe the removed features refer to the v1.x releases; their notes are in docs/history/.
 
 # Makan Apa? — Project Report
 
@@ -42,6 +44,9 @@ The research says the problem is real and specific:
 | **Also useful for** | Student-affairs and wellness offices, lecturers, parents | Evidence-labelled food facts, myth-busting, smart local swaps, and the practice-week game for a class activity |
 
 ## 3. Solution
+
+> v4.0 update: the app now opens on "What food do you have, or need?". Three parts come first: **Masak Apa** (cook a donated box before it spoils), **Jom Habis** (share food left after an event, up to four hours after it was cooked) and **Dapur** (what's inside a food cupboard, with private requests). Choosing your own meal is still here, behind the same screen. The four-hour limit follows advice from [Malaysia's Ministry of Health](https://www.utusan.com.my/gaya/kesihatan/2026/03/keselamatan-makanan-tanggungjawab-bersama-di-aidilfitri/); the [WHO](https://www.who.int/europe/news-room/fact-sheets/item/public-health-advice-on-food-safety-during-summer) says two hours is safer. Not yet tested with a food bank, a club or a food cupboard. The foods and recipes are a starting set, and the Malay needs checking by a fluent speaker.
+
 
 | Feature | What it does |
 |---|---|
@@ -105,22 +110,24 @@ An independent fact-check spot-checked about 30 claims and 10 foods against thei
 | Requirements | Owner interviews over several sessions (the "messy, no tour guide, no real target" feedback; the 选择困难 target; evidence-only rule; fit one screen); research on choice overload, food insecurity, gamification and allergen law |
 | Design | One-pick card, evidence labels, one card per screen, the original Eat For Tomorrow gradient kept as the wordmark; two rounds of independent UI critique |
 | Implementation | Plain HTML/CSS/JS, no build step; pure logic modules (`makan.js`, `foods.js`, `planner.js`, `checkin.js`) separate from screens |
-| Testing | 119 unit tests and 70 end-to-end tests (below); two rounds of independent code review and one fact-check; every critical and high finding fixed |
+| Testing | 159 unit tests and 98 end-to-end tests (below); two rounds of independent code review and one fact-check; every critical and high finding fixed |
 | Deployment | Not in scope. It's a static site: any static host works, with HTTPS needed for install and offline mode |
 
 ## 8. Testing
 
 ```bash
-npm run test:unit    # 119 unit tests
-npm run test:e2e     # 70 end-to-end tests (set CHROMIUM_PATH or run `npx playwright install chromium` first)
+npm run test:unit    # 159 unit tests
+npm run test:e2e     # 98 end-to-end tests (set CHROMIUM_PATH or run `npx playwright install chromium` first)
 ```
 
-- **119 unit tests**, including:
+- **159 unit tests**, including:
+  - thousands of the 262,143 boxes that can be made from 18 foods, each cooked with nothing left over (all of them were checked once); links that are cut, damaged or made by hand; the four-hour limit; QR codes;
   - an allergen sweep: every pick and backup for 14 allergy sets × 2 kitchens × 4 diets × 4 meals × 3 modes × 2 seeds, never breaking an allergy, halal, vegetarian or no-beef rule;
   - money never over what's left, variety, time and mood filters, the meal budget, the eaten log and Monday weeks, group picks, quiz answers checked against the data, the Plate check;
   - the knowledge data: built from its sources, every item has an evidence level and an https link, no mirror links, myths labelled myths, the kale and watercress fact kept honest;
   - the planner, check-in and spend-log tests carried over from Eat For Tomorrow.
-- **70 end-to-end tests** in Chromium:
+- **98 end-to-end tests** in Chromium:
+  - a donated box cooked to the last carrot, leftovers posted by a club and opened by a student, a food cupboard set up and asked;
   - first run, pick → eat → Home → remove;
   - allergies in the browser (no pick, backup or log option ever shows an allergen);
   - "Too pricey" chains, friends with the edit panel, the optional walkthrough;

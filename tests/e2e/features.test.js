@@ -17,7 +17,7 @@ test("phone chrome: top bar ≤ 68px, no tab bar, everything else is one Menu ta
   await openMenu(page);
   await checkScreen(page, "menu 390");
   const names = await page.$$eval(".menu-list strong", els => els.map(e => e.innerText.trim()));
-  assert.deepEqual(names, ["Tahan", "Decide for me", "My day", "Cook what I have", "My usual places", "Eating with friends", "Plan my week", "Browse meals", "Setup", "Show me around"]);
+  assert.deepEqual(names, ["Masak Apa", "Jom Habis", "Dapur", "APU cafeteria", "Tahan", "Decide for me", "My day", "Cook what I have", "My usual places", "Eating with friends", "Plan my week", "Browse meals", "Setup", "Show me around"]);
   assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById("view")).overflowY), "hidden", "page behind the sheet is locked");
   await page.click('.menu-item[href="#home"]');
   await page.waitForFunction(() => !document.getElementById("sheet").open, null, { timeout: 3000 });
