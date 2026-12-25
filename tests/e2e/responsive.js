@@ -52,6 +52,9 @@ module.exports = function responsiveSuite(test, colorScheme) {
       await s.page.waitForSelector("#setup-form");
       await checkScreen(s.page, L("setup"));
       await finishSetup(s.page);
+      // Lunch, whatever the time is here: at supper some cravings have one kind of food and skip the second question
+      await s.page.goto(env.url("app.html#home?s=L"));
+      await s.page.waitForSelector(".decide-ask");
       await checkScreen(s.page, L("decide craving"));
       await s.page.click(".decide-tile >> nth=0");
       await s.page.waitForSelector(".decide-back");
